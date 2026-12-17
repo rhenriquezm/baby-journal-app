@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Editar alerta</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+button,input{font-family:inherit}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #FBF7F2; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #26323A;">
+
+  <div style="padding: 20px 12px 0; display: flex; align-items: center; gap: 4px;">
+    <button aria-label="Volver" style="width: 44px; height: 44px; border: 0; background: none; color: #26323A; display: flex; align-items: center; justify-content: center;">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <h1 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 24px;">Editar alerta</h1>
+  </div>
+
+  <div style="margin: 14px 20px 0; padding: 16px; background: #FFFFFF; border: 1px solid #EDE4DA; border-radius: 18px; display: flex; flex-direction: column; gap: 16px;">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+      <div>
+        <div style="font-size: 16px; font-weight: 700;">Avisarme por correo</div>
+        <div style="margin-top: 2px; font-size: 13px; color: #5B6670;">Control de los 6 meses</div>
+      </div>
+      <div role="switch" aria-checked="true" aria-label="Alertas por correo activadas" style="width: 52px; height: 32px; border-radius: 16px; background: #2F6F5E; position: relative; flex: none;">
+        <div style="position: absolute; top: 3px; right: 3px; width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF;"></div>
+      </div>
+    </div>
+
+    <div>
+      <label for="fecha" style="display: block; font-size: 13px; font-weight: 600; color: #5B6670; margin-bottom: 6px;">Fecha del control</label>
+      <input id="fecha" type="text" value="Miércoles 20 de enero de 2027" style="width: 100%; box-sizing: border-box; min-height: 48px; padding: 0 14px; border: 1px solid #D9CEC1; border-radius: 12px; background: #FFFFFF; color: #26323A; font-size: 15px;">
+    </div>
+
+    <div>
+      <div style="font-size: 13px; font-weight: 600; color: #5B6670; margin-bottom: 8px;">Avisar con anticipación</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <button style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #D9CEC1; background: #FFFFFF; color: #26323A; font-weight: 600; font-size: 14px;">14 días</button>
+        <button aria-pressed="true" style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #2F6F5E; background: #2F6F5E; color: #FFFFFF; font-weight: 700; font-size: 14px;">7 días</button>
+        <button style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #D9CEC1; background: #FFFFFF; color: #26323A; font-weight: 600; font-size: 14px;">3 días</button>
+        <button aria-pressed="true" style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #2F6F5E; background: #2F6F5E; color: #FFFFFF; font-weight: 700; font-size: 14px;">1 día</button>
+      </div>
+    </div>
+
+    <div>
+      <div style="font-size: 13px; font-weight: 600; color: #5B6670; margin-bottom: 8px;">Enviar a</div>
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <div style="min-height: 44px; padding: 0 14px; border-radius: 12px; background: #E3EFF0; color: #20515A; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: space-between;">tu@correo.com<span style="font-size: 12px; font-weight: 600;">Tú</span></div>
+        <div style="min-height: 44px; padding: 0 14px; border-radius: 12px; background: #E3EFF0; color: #20515A; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: space-between;">pareja@correo.com<span style="font-size: 12px; font-weight: 600;">Editor</span></div>
+        <button style="min-height: 44px; border-radius: 12px; border: 1px dashed #2F6F5E; background: none; color: #2F6F5E; font-weight: 700; font-size: 14px;">+ Agregar correo</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin: 12px 20px 0; padding: 14px 16px; background: #F9DCC4; border-radius: 16px;">
+    <div style="font-size: 12px; font-weight: 600; color: #7A3E1D;">Así se verá el correo</div>
+    <div style="margin-top: 4px; font-size: 15px; font-weight: 700; color: #3B2616;">En 7 días: control de los 6 meses</div>
+    <div style="margin-top: 2px; font-size: 13px; color: #5C3A22;">Incluye fecha, lugar que anotes y enlace para ver el historial.</div>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px 24px; background: #FBF7F2; border-top: 1px solid #EDE4DA;">
+    <button style="width: 100%; min-height: 52px; border-radius: 14px; border: 0; background: #2F6F5E; color: #FFFFFF; font-weight: 700; font-size: 16px;">Guardar cambios</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

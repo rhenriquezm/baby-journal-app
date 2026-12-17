@@ -1,0 +1,33 @@
+export async function api(path, method = 'GET', body) {
+  const r = await fetch('/api' + path, {
+    method, headers: method === 'GET' ? {} : { 'Content-Type': 'application/json' }, // el servidor exige JSON en toda mutación (defensa CSRF)
+    body: method === 'GET' ? undefined : JSON.stringify(body ?? {}),
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || 'Ocurrió un error');
+  return data;
+}
+
+export const photoSrc = (babyId, id, kind = 'thumb') => `/api/babies/${babyId}/photos/${id}/${kind}`;
+
+// Comprime en el navegador antes de subir (menos datos, evita el límite de tamaño del hosting)
+export async function shrink(file, max = 1800) {
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+    return blob && blob.size < file.size ? new File([blob], 'foto.jpg', { type: 'image/jpeg' }) : file;
+  } catch { return file; } // p. ej. HEIC no decodificable: se envía el original
+}
+export async function uploadPhoto(babyId, file, milestoneId) {
+  const fd = new FormData();
+  fd.append('file', await shrink(file));
+  if (milestoneId) fd.append('milestone_id', milestoneId);
+  const r = await fetch(`/api/babies/${babyId}/photos`, { method: 'POST', body: fd });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'No se pudo subir la foto');
+  return d;
+}

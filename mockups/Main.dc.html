@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Línea de tiempo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #FBF7F2; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #26323A;">
+
+  <div style="padding: 28px 20px 0; display: flex; align-items: flex-start; justify-content: space-between;">
+    <div>
+      <div style="font-size: 13px; font-weight: 600; color: #5B6670; letter-spacing: 0.02em;">Diario de</div>
+      <h1 style="margin: 2px 0 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 32px; line-height: 1.1;">Tu bebé</h1>
+      <div style="margin-top: 6px; font-size: 14px; color: #5B6670;">5 meses · 12 hitos · 48 fotos</div>
+    </div>
+    <button aria-label="Cambiar de bebé" style="width: 44px; height: 44px; border-radius: 22px; border: 2px solid #FFFFFF; background: #F9DCC4; color: #7A3E1D; font-weight: 700; font-size: 16px; box-shadow: 0 0 0 1px #EDE4DA;">B</button>
+  </div>
+
+  <div style="margin: 18px 20px 0; padding: 14px 16px; border-radius: 16px; background: #F9DCC4; display: flex; align-items: center; gap: 12px;">
+    <div style="width: 40px; height: 40px; border-radius: 12px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; flex: none;">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7A3E1D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>
+    </div>
+    <div style="flex: 1; min-width: 0;">
+      <div style="font-size: 12px; font-weight: 600; color: #7A3E1D;">Próximo control</div>
+      <div style="font-size: 15px; font-weight: 700; color: #3B2616;">Control de los 6 meses</div>
+      <div style="font-size: 13px; color: #5C3A22;">Mié 20 de enero · aviso 7 días antes</div>
+    </div>
+  </div>
+
+  <div style="margin: 22px 20px 10px; display: flex; align-items: center; justify-content: space-between;">
+    <h2 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 20px;">Línea de tiempo</h2>
+    <button style="border: 0; background: none; color: #2F6F5E; font-weight: 600; font-size: 14px; min-height: 44px; padding: 0 4px;">Filtrar</button>
+  </div>
+
+  <div style="margin: 0 20px; display: flex; flex-direction: column; gap: 12px;">
+    <div style="background: #FFFFFF; border: 1px solid #EDE4DA; border-radius: 18px; overflow: hidden;">
+      <div data-picture-slot style="width: 100%; height: 124px; background: #E3EFF0; display: flex; align-items: center; justify-content: center; color: #4A5F66; font-size: 13px;">Foto destacada</div>
+      <div style="padding: 12px 14px 14px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+          <div style="font-size: 16px; font-weight: 700;">Primera sonrisa</div>
+          <span style="font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: #E3EFF0; color: #20515A;">4 m 2 sem</span>
+        </div>
+        <div style="margin-top: 4px; font-size: 13px; color: #5B6670;">3 de diciembre · Subido por la abuela</div>
+      </div>
+    </div>
+
+    <div style="background: #FFFFFF; border: 1px solid #EDE4DA; border-radius: 18px; padding: 12px 14px; display: flex; align-items: center; gap: 12px;">
+      <div style="width: 40px; height: 40px; border-radius: 12px; background: #E3EFF0; display: flex; align-items: center; justify-content: center; flex: none;">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#20515A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l5-6 4 3 4-8 5 4"/><path d="M3 4v16h18"/></svg>
+      </div>
+      <div style="flex: 1; min-width: 0;">
+        <div style="font-size: 15px; font-weight: 700;">Control de los 4 meses</div>
+        <div style="font-size: 13px; color: #5B6670;">Peso 6,4 kg · Talla 63 cm</div>
+      </div>
+      <span style="font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: #E3EFF0; color: #20515A;">Control</span>
+    </div>
+  </div>
+
+  <nav aria-label="Navegación principal" style="position: absolute; left: 0; right: 0; bottom: 0; height: 76px; background: #FFFFFF; border-top: 1px solid #EDE4DA; display: flex; align-items: center; justify-content: space-around; padding: 0 8px;">
+    <button style="border: 0; background: none; min-width: 56px; min-height: 52px; display: flex; flex-direction: column; align-items: center; gap: 3px; color: #2F6F5E; font-size: 11px; font-weight: 700;">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio
+    </button>
+    <button style="border: 0; background: none; min-width: 56px; min-height: 52px; display: flex; flex-direction: column; align-items: center; gap: 3px; color: #5B6670; font-size: 11px; font-weight: 600;">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v16h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>Controles
+    </button>
+    <button aria-label="Agregar hito o foto" style="width: 56px; height: 56px; margin-top: -26px; border-radius: 28px; border: 4px solid #FBF7F2; background: #2F6F5E; color: #FFFFFF; display: flex; align-items: center; justify-content: center;">
+      <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+    <button style="border: 0; background: none; min-width: 56px; min-height: 52px; display: flex; flex-direction: column; align-items: center; gap: 3px; color: #5B6670; font-size: 11px; font-weight: 600;">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Público
+    </button>
+    <button style="border: 0; background: none; min-width: 56px; min-height: 52px; display: flex; flex-direction: column; align-items: center; gap: 3px; color: #5B6670; font-size: 11px; font-weight: 600;">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Familia
+    </button>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

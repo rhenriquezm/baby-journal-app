@@ -1,0 +1,27 @@
+@import "tailwindcss";
+@theme {
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --color-cream: #FBF7F2;
+  --color-ink: #26323A;
+  --color-muted: #5B6670;
+  --color-line: #EDE4DA;
+  --color-field: #D9CEC1;
+  --color-sand: #F1E9DF;
+  --color-peach: #F9DCC4;
+  --color-peach-ink: #7A3E1D;
+  --color-peach-deep: #3B2616;
+  --color-mist: #E3EFF0;
+  --color-mist-ink: #20515A;
+  --color-brand: #2F6F5E;
+  --color-brand-dark: #245749;
+}
+html, body, #root { min-height: 100%; }
+body { margin: 0; background: var(--color-cream); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font-family: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #7FA9AE; outline-offset: 2px; }
+@media print {
+  @page { size: A4; margin: 0; }
+  body { background: #fff; }
+}

@@ -1,0 +1,44 @@
+const path = require('path');
+const express = require('express');
+const helmet = require('helmet');
+const env = require('./config/env');
+const { loadUser } = require('./middleware/auth');
+
+const app = express();
+app.disable('x-powered-by');
+app.use(helmet());
+app.use(express.json({ limit: '100kb' }));
+app.use(loadUser);
+
+// CSRF básico: las mutaciones deben ser JSON (un form cross-site no puede enviarlo) con cookie SameSite=Lax
+app.use('/api', (req, res, next) => {
+  const ct = (req.headers['content-type'] || '').toLowerCase();
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !ct.startsWith('application/json') && !ct.startsWith('multipart/form-data') && req.path !== '/unsubscribe') return res.status(415).json({ error: 'Content-Type debe ser application/json' });
+  next();
+});
+
+app.get('/api/health', (req, res) => res.json({ ok: true }));
+app.use('/api/auth', require('./routes/auth'));
+app.use('/api/babies/:babyId/photos', require('./routes/photos'));
+const { readUnsubToken, esc } = require('./services/mailer');
+const unsubscribe = async (req, res, next) => {
+  try {
+    const t = readUnsubToken(req.query.t);
+    if (!t) return res.status(400).type('html').send('<p>Enlace inválido.</p>');
+    await require('./config/db').query('INSERT IGNORE INTO unsubscribes (baby_id, email) VALUES (?, ?)', [t.babyId, t.email]);
+    res.type('html').send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:system-ui;background:#FBF7F2;color:#26323A;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center;padding:24px"><div><h1 style="font-family:Georgia,serif">Listo</h1><p>${esc(t.email)} ya no recibirá estos avisos.</p></div>`);
+  } catch (e) { next(e); }
+};
+app.get('/api/unsubscribe', unsubscribe);
+app.post('/api/unsubscribe', unsubscribe);
+app.use('/api/public', require('./routes/public'));
+app.use('/api/babies', require('./routes/babies'));
+
+const dist = path.join(__dirname, '..', 'client', 'dist');
+app.use(express.static(dist));
+app.get(/^(?!\/api).*/, (req, res, next) => res.sendFile(path.join(dist, 'index.html'), e => e && next()));
+
+app.use((err, req, res, next) => { console.error(err); res.status(500).json({ error: 'Error interno' }); });
+
+const port = +env.PORT || 3000;
+app.listen(port, () => console.log(`API en http://localhost:${port}`));

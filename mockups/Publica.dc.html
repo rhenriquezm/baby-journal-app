@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Página pública</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #FBF7F2; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #26323A;">
+
+  <div data-picture-slot style="width: 100%; height: 300px; background: #E3EFF0; display: flex; align-items: center; justify-content: center; color: #4A5F66; font-size: 14px;">Foto de portada</div>
+
+  <div style="margin: -36px 16px 0; position: relative; padding: 18px 18px 16px; background: #FFFFFF; border: 1px solid #EDE4DA; border-radius: 22px; text-align: center;">
+    <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #5B6670;">LA HISTORIA DE</div>
+    <h1 style="margin: 4px 0 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 34px; line-height: 1.1;">Tu bebé</h1>
+    <div style="margin-top: 8px; display: inline-block; padding: 4px 12px; border-radius: 999px; background: #F9DCC4; color: #7A3E1D; font-size: 13px; font-weight: 700;">5 meses de vida</div>
+  </div>
+
+  <div style="margin: 22px 20px 10px;">
+    <h2 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 20px;">Momentos favoritos</h2>
+  </div>
+
+  <div style="margin: 0 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
+    <div style="background: #FFFFFF; border: 1px solid #EDE4DA; border-radius: 16px; overflow: hidden;">
+      <div data-picture-slot style="width: 100%; height: 110px; background: #F1E9DF; display: flex; align-items: center; justify-content: center; color: #6B5A4A; font-size: 12px;">Foto</div>
+      <div style="padding: 10px 12px 12px;">
+        <div style="font-size: 14px; font-weight: 700;">Primera sonrisa</div>
+        <div style="margin-top: 2px; font-size: 12px; color: #5B6670;">4 meses</div>
+      </div>
+    </div>
+    <div style="background: #FFFFFF; border: 1px solid #EDE4DA; border-radius: 16px; overflow: hidden;">
+      <div data-picture-slot style="width: 100%; height: 110px; background: #F1E9DF; display: flex; align-items: center; justify-content: center; color: #6B5A4A; font-size: 12px;">Foto</div>
+      <div style="padding: 10px 12px 12px;">
+        <div style="font-size: 14px; font-weight: 700;">Se dio vuelta</div>
+        <div style="margin-top: 2px; font-size: 12px; color: #5B6670;">5 meses</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin: 14px 20px 0; padding: 14px 16px; background: #FFFFFF; border: 1px solid #EDE4DA; border-radius: 16px; display: flex; align-items: center; gap: 12px;">
+    <div style="width: 40px; height: 40px; border-radius: 12px; background: #E3EFF0; display: flex; align-items: center; justify-content: center; flex: none;">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#20515A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v16h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>
+    </div>
+    <div style="flex: 1;">
+      <div style="font-size: 15px; font-weight: 700;">Creciendo sano</div>
+      <div style="font-size: 13px; color: #5B6670;">Resumen de su crecimiento</div>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 20px; text-align: center; font-size: 12px; color: #5B6670; line-height: 1.5;">
+    Solo se muestra lo que su familia eligió compartir.<br>Hecho con Diario de hitos
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

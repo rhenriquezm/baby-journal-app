@@ -1,0 +1,105 @@
+import { useEffect, useState } from 'react';
+
+const P = {
+  home: <path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
+  chart: <><path d="M3 4v16h18" /><path d="M7 15l4-5 3 3 5-7" /></>,
+  plus: <path d="M12 5v14M5 12h14" />,
+  globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></>,
+  user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
+  bell: <><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10 21a2 2 0 0 0 4 0" /></>,
+  back: <path d="M15 5l-7 7 7 7" />,
+  doc: <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></>,
+  close: <path d="M6 6l12 12M18 6L6 18" />,
+  copy: <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></>,
+  edit: <><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" /><path d="M14 6l4 4" /></>,
+  trash: <><path d="M4 7h16M10 11v6M14 11v6" /><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4h6v3" /></>,
+  out: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5M21 12H9" /></>,
+};
+export const Icon = ({ name, size = 24, stroke = 1.8, className = '' }) => (
+  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" className={className}>{P[name]}</svg>
+);
+
+export const Card = ({ className = '', children, ...p }) => <div className={`rounded-[18px] border border-line bg-white ${className}`} {...p}>{children}</div>;
+export const Pill = ({ tone = 'mist', className = '', children }) => (
+  <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-[3px] text-xs font-semibold ${tone === 'peach' ? 'bg-peach text-peach-ink' : 'bg-mist text-mist-ink'} ${className}`}>{children}</span>
+);
+export const IconBox = ({ name, tone = 'mist' }) => (
+  <div className={`flex size-10 flex-none items-center justify-center rounded-xl ${tone === 'peach' ? 'bg-white text-peach-ink' : 'bg-mist text-mist-ink'}`}><Icon name={name} size={22} /></div>
+);
+export const PageHeader = ({ title, subtitle, children }) => (
+  <header className="mb-7 lg:mb-9">
+    <div className="flex items-start justify-between gap-4">
+      <div className="min-w-0">
+        <h1 className="font-display text-[32px] font-semibold leading-[1.1] lg:text-5xl">{title}</h1>
+        {subtitle && <p className="mt-2 text-sm leading-relaxed text-muted lg:text-base">{subtitle}</p>}
+      </div>
+      {children}
+    </div>
+  </header>
+);
+export const H1 = ({ children, className = '' }) => <h1 className={`font-display text-[32px] font-semibold leading-[1.1] ${className}`}>{children}</h1>;
+export const H2 = ({ children, className = '' }) => <h2 className={`font-display text-xl font-semibold ${className}`}>{children}</h2>;
+export const PhotoSlot = ({ children = 'Foto', className = '', tone = 'mist' }) => (
+  <div className={`flex items-center justify-center text-[13px] ${tone === 'mist' ? 'bg-mist text-[#4A5F66]' : 'bg-sand text-[#6B5A4A]'} ${className}`}>{children}</div>
+);
+
+const btn = {
+  primary: 'bg-brand text-white hover:bg-brand-dark',
+  soft: 'bg-white text-peach-ink hover:bg-white/80',
+  ghost: 'border border-field bg-white text-ink hover:bg-sand',
+};
+export const Button = ({ variant = 'primary', className = '', ...p }) => (
+  <button className={`min-h-12 rounded-[14px] px-5 text-base font-bold transition-colors disabled:opacity-50 ${btn[variant]} ${className}`} {...p} />
+);
+
+export const Field = ({ label, children }) => (
+  <label className="block"><span className="mb-2 block text-[13px] font-semibold text-muted">{label}</span>{children}</label>
+);
+export const inputCls = 'min-h-12 w-full rounded-xl border border-field bg-white px-3.5 text-[15px] text-ink placeholder:text-muted/70';
+
+export function Switch({ checked, onChange, label }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)}
+      className={`relative h-8 w-[52px] flex-none rounded-2xl transition-colors ${checked ? 'bg-brand' : 'bg-field'}`}>
+      <span className={`absolute top-[3px] size-[26px] rounded-full bg-white transition-all ${checked ? 'left-[23px]' : 'left-[3px]'}`} />
+    </button>
+  );
+}
+
+export function Modal({ title, onClose, children }) {
+  useEffect(() => {
+    const k = (e) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', k);
+    document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', k); document.body.style.overflow = ''; };
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label={title} className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-cream p-5 sm:max-w-lg sm:rounded-3xl sm:p-7">
+        <div className="mb-6 flex items-center justify-between gap-3">
+          <H2 className="!text-2xl">{title}</H2>
+          <button aria-label="Cerrar" onClick={onClose} className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sand"><Icon name="close" /></button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function ConfirmModal({ title, children, confirmLabel = 'Eliminar', onConfirm, onClose }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const go = async () => { setBusy(true); setErr(''); try { await onConfirm(); onClose(); } catch (e) { setErr(e.message); setBusy(false); } };
+  return (
+    <Modal title={title} onClose={onClose}>
+      <div className="text-[15px] leading-relaxed text-ink/80">{children}</div>
+      {err && <div className="mt-3"><ErrorText>{err}</ErrorText></div>}
+      <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <Button variant="ghost" onClick={onClose} disabled={busy}>Cancelar</Button>
+        <button onClick={go} disabled={busy} className="min-h-12 rounded-[14px] bg-red-700 px-5 text-base font-bold text-white hover:bg-red-800 disabled:opacity-50">{busy ? 'Eliminando…' : confirmLabel}</button>
+      </div>
+    </Modal>
+  );
+}
+export const ErrorText = ({ children }) => children ? <p role="alert" className="text-sm font-medium text-red-700">{children}</p> : null;
+export const initial = (s = '?') => s.trim().charAt(0).toUpperCase();

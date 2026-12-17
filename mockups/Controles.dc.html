@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Controles y crecimiento</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #FBF7F2; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #26323A;">
+
+  <div style="padding: 28px 20px 0;">
+    <h1 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 32px; line-height: 1.1;">Controles</h1>
+    <div style="margin-top: 6px; font-size: 14px; color: #5B6670;">Crecimiento según curvas de la OMS</div>
+  </div>
+
+  <div role="tablist" aria-label="Medida" style="margin: 16px 20px 0; padding: 4px; background: #F1E9DF; border-radius: 14px; display: flex; gap: 4px;">
+    <button role="tab" aria-selected="true" style="flex: 1; min-height: 44px; border: 0; border-radius: 10px; background: #FFFFFF; color: #26323A; font-weight: 700; font-size: 14px; box-shadow: 0 1px 2px rgba(38,50,58,0.12);">Peso</button>
+    <button role="tab" aria-selected="false" style="flex: 1; min-height: 44px; border: 0; border-radius: 10px; background: none; color: #5B6670; font-weight: 600; font-size: 14px;">Talla</button>
+    <button role="tab" aria-selected="false" style="flex: 1; min-height: 44px; border: 0; border-radius: 10px; background: none; color: #5B6670; font-weight: 600; font-size: 14px;">Perímetro</button>
+  </div>
+
+  <div style="margin: 14px 20px 0; padding: 14px 14px 10px; background: #FFFFFF; border: 1px solid #EDE4DA; border-radius: 18px;">
+    <div style="display: flex; align-items: baseline; justify-content: space-between;">
+      <div style="font-size: 15px; font-weight: 700;">Peso (kg)</div>
+      <div style="font-size: 12px; color: #5B6670;">Zona sombreada: percentil 3 a 97</div>
+    </div>
+    <svg role="img" aria-label="Gráfico de peso del bebé entre 0 y 6 meses dentro de la zona normal de la OMS" viewBox="0 0 350 184" width="100%" style="display: block; margin-top: 6px;">
+      <g stroke="#EDE4DA" stroke-width="1">
+        <line x1="36" y1="20" x2="340" y2="20"/><line x1="36" y1="60" x2="340" y2="60"/><line x1="36" y1="101" x2="340" y2="101"/><line x1="36" y1="150" x2="340" y2="150"/>
+      </g>
+      <polygon points="36,141.9 86.7,127.3 137.3,111 188,99.7 238.7,91.6 289.3,85.1 340,78.6 340,19.5 289.3,27.6 238.7,37.4 188,48.8 137.3,66.6 86.7,89.4 36,110.5" fill="#E3EFF0"/>
+      <polyline points="36,128.9 86.7,109.4 137.3,91.6 188,78.6 238.7,68.9 289.3,60.8 340,54.3" fill="none" stroke="#7FA9AE" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <polyline points="36,127.3 137.3,101.3 238.7,78.6" fill="none" stroke="#2F6F5E" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="36" cy="127.3" r="5" fill="#2F6F5E"/><circle cx="137.3" cy="101.3" r="5" fill="#2F6F5E"/>
+      <circle cx="238.7" cy="78.6" r="7" fill="#FFFFFF" stroke="#2F6F5E" stroke-width="3"/>
+      <g font-size="11" fill="#5B6670" font-family="Plus Jakarta Sans, system-ui, sans-serif" text-anchor="end">
+        <text x="30" y="24">10</text><text x="30" y="64">8</text><text x="30" y="105">6</text><text x="30" y="154">3</text>
+      </g>
+      <g font-size="11" fill="#5B6670" font-family="Plus Jakarta Sans, system-ui, sans-serif" text-anchor="middle">
+        <text x="36" y="170">0</text><text x="137.3" y="170">2</text><text x="238.7" y="170">4</text><text x="340" y="170">6 meses</text>
+      </g>
+    </svg>
+  </div>
+
+  <div style="margin: 12px 20px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;">
+    <div style="background: #FFFFFF; border: 1px solid #EDE4DA; border-radius: 16px; padding: 12px;">
+      <div style="font-size: 12px; font-weight: 600; color: #5B6670;">Peso</div>
+      <div style="margin-top: 2px; font-size: 20px; font-weight: 700;">6,4 kg</div>
+      <div style="margin-top: 2px; font-size: 12px; font-weight: 600; color: #20515A;">P50 aprox.</div>
+    </div>
+    <div style="background: #FFFFFF; border: 1px solid #EDE4DA; border-radius: 16px; padding: 12px;">
+      <div style="font-size: 12px; font-weight: 600; color: #5B6670;">Talla</div>
+      <div style="margin-top: 2px; font-size: 20px; font-weight: 700;">63 cm</div>
+      <div style="margin-top: 2px; font-size: 12px; font-weight: 600; color: #20515A;">Normal</div>
+    </div>
+    <div style="background: #FFFFFF; border: 1px solid #EDE4DA; border-radius: 16px; padding: 12px;">
+      <div style="font-size: 12px; font-weight: 600; color: #5B6670;">Cabeza</div>
+      <div style="margin-top: 2px; font-size: 20px; font-weight: 700;">41 cm</div>
+      <div style="margin-top: 2px; font-size: 12px; font-weight: 600; color: #20515A;">Normal</div>
+    </div>
+  </div>
+
+  <div style="margin: 12px 20px 0; padding: 12px 14px; background: #F9DCC4; border-radius: 16px; display: flex; align-items: center; gap: 12px;">
+    <div style="flex: 1; min-width: 0;">
+      <div style="font-size: 12px; font-weight: 600; color: #7A3E1D;">Próximo control</div>
+      <div style="font-size: 15px; font-weight: 700; color: #3B2616;">6 meses · Mié 20 de enero</div>
+    </div>
+    <button style="min-height: 44px; padding: 0 14px; border-radius: 12px; border: 0; background: #FFFFFF; color: #7A3E1D; font-weight: 700; font-size: 14px;">Editar alerta</button>
+  </div>
+
+  <button style="margin: 14px 20px 0; width: calc(100% - 40px); min-height: 52px; border-radius: 14px; border: 0; background: #2F6F5E; color: #FFFFFF; font-weight: 700; font-size: 16px;">Registrar control</button>
+
+  <nav aria-label="Navegación principal" style="position: absolute; left: 0; right: 0; bottom: 0; height: 76px; background: #FFFFFF; border-top: 1px solid #EDE4DA; display: flex; align-items: center; justify-content: space-around; padding: 0 8px;">
+    <button style="border: 0; background: none; min-width: 56px; min-height: 52px; display: flex; flex-direction: column; align-items: center; gap: 3px; color: #5B6670; font-size: 11px; font-weight: 600;">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio
+    </button>
+    <button style="border: 0; background: none; min-width: 56px; min-height: 52px; display: flex; flex-direction: column; align-items: center; gap: 3px; color: #2F6F5E; font-size: 11px; font-weight: 700;">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v16h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>Controles
+    </button>
+    <button aria-label="Agregar hito o foto" style="width: 56px; height: 56px; margin-top: -26px; border-radius: 28px; border: 4px solid #FBF7F2; background: #2F6F5E; color: #FFFFFF; display: flex; align-items: center; justify-content: center;">
+      <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+    <button style="border: 0; background: none; min-width: 56px; min-height: 52px; display: flex; flex-direction: column; align-items: center; gap: 3px; color: #5B6670; font-size: 11px; font-weight: 600;">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Público
+    </button>
+    <button style="border: 0; background: none; min-width: 56px; min-height: 52px; display: flex; flex-direction: column; align-items: center; gap: 3px; color: #5B6670; font-size: 11px; font-weight: 600;">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Familia
+    </button>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

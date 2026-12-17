@@ -1,0 +1,67 @@
+const router = require('express').Router({ mergeParams: true });
+const multer = require('multer');
+const { rateLimit } = require('express-rate-limit');
+const { z } = require('zod');
+const db = require('../config/db');
+const storage = require('../services/storage');
+const { requireAuth, requireMembership } = require('../middleware/auth');
+
+const EDIT = ['owner', 'editor'];
+const wrap = (fn) => (req, res, next) => fn(req, res).catch(next);
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024, files: 1 } });
+const uploadLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false });
+
+router.use(requireAuth);
+
+router.get('/', requireMembership(), wrap(async (req, res) => {
+  const [rows] = await db.query('SELECT id, milestone_id, featured FROM photos WHERE baby_id = ? ORDER BY featured DESC, id', [+req.params.babyId]);
+  const [[b]] = await db.query('SELECT cover_photo_id FROM babies WHERE id = ?', [+req.params.babyId]);
+  res.json({ photos: rows, cover_photo_id: b?.cover_photo_id ?? null });
+}));
+
+router.post('/', requireMembership(EDIT), uploadLimiter, upload.single('file'), wrap(async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'Falta el archivo' });
+  const babyId = +req.params.babyId;
+  const mid = req.body.milestone_id ? +req.body.milestone_id : null;
+  if (mid) { const [[m]] = await db.query('SELECT id FROM milestones WHERE id = ? AND baby_id = ?', [mid, babyId]); if (!m) return res.status(404).json({ error: 'Hito no encontrado' }); }
+  let saved;
+  try { saved = await storage.saveImage(req.file.buffer); } catch { return res.status(400).json({ error: 'El archivo no es una imagen válida' }); }
+  const [[has]] = mid ? await db.query('SELECT COUNT(*) AS n FROM photos WHERE milestone_id = ? AND featured = 1', [mid]) : [[{ n: 1 }]];
+  const [r] = await db.query('INSERT INTO photos (baby_id, milestone_id, file, thumb, featured) VALUES (?, ?, ?, ?, ?)', [babyId, mid, saved.file, saved.thumb, has.n ? 0 : 1]);
+  res.status(201).json({ id: r.insertId, milestone_id: mid, featured: has.n ? 0 : 1 });
+}));
+
+router.patch('/:id', requireMembership(EDIT), wrap(async (req, res) => {
+  const p = z.object({ featured: z.literal(true).optional(), cover: z.boolean().optional() }).safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: 'Datos inválidos' });
+  const babyId = +req.params.babyId, id = +req.params.id;
+  const [[ph]] = await db.query('SELECT id, milestone_id FROM photos WHERE id = ? AND baby_id = ?', [id, babyId]);
+  if (!ph) return res.status(404).json({ error: 'No encontrado' });
+  if (p.data.featured && ph.milestone_id) {
+    await db.query('UPDATE photos SET featured = (id = ?) WHERE milestone_id = ?', [id, ph.milestone_id]);
+  }
+  if (p.data.cover !== undefined) await db.query('UPDATE babies SET cover_photo_id = ? WHERE id = ?', [p.data.cover ? id : null, babyId]);
+  res.json({ ok: true });
+}));
+
+router.delete('/:id', requireMembership(EDIT), wrap(async (req, res) => {
+  const babyId = +req.params.babyId, id = +req.params.id;
+  const [[ph]] = await db.query('SELECT id, file, milestone_id, featured FROM photos WHERE id = ? AND baby_id = ?', [id, babyId]);
+  if (!ph) return res.status(404).json({ error: 'No encontrado' });
+  await db.query('UPDATE babies SET cover_photo_id = NULL WHERE id = ? AND cover_photo_id = ?', [babyId, id]);
+  await db.query('DELETE FROM photos WHERE id = ?', [id]);
+  await storage.remove(ph.file);
+  if (ph.featured && ph.milestone_id) await db.query('UPDATE photos SET featured = 1 WHERE milestone_id = ? ORDER BY id LIMIT 1', [ph.milestone_id]);
+  res.json({ ok: true });
+}));
+
+// Fotos privadas: solo las sirve el backend tras comprobar la membresía
+const serve = (kind) => wrap(async (req, res) => {
+  const [[ph]] = await db.query('SELECT file FROM photos WHERE id = ? AND baby_id = ?', [+req.params.id, +req.params.babyId]);
+  if (!ph) return res.status(404).end();
+  res.set('Cache-Control', 'private, max-age=86400');
+  res.type('jpeg').sendFile(storage.filePath(kind, ph.file));
+});
+router.get('/:id/file', requireMembership(), serve('photo'));
+router.get('/:id/thumb', requireMembership(), serve('thumb'));
+module.exports = router;
