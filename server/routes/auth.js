@@ -1,5 +1,5 @@
 const router = require('express').Router();
-const argon2 = require('argon2');
+const argon2 = require('@node-rs/argon2');
 const { z } = require('zod');
 const { rateLimit } = require('express-rate-limit');
 const db = require('../config/db');
@@ -13,7 +13,7 @@ router.post('/register', limiter, async (req, res, next) => {
     if (process.env.ALLOW_REGISTRATION === 'false') return res.status(403).json({ error: 'El registro está cerrado. Pide a quien administra el diario que cree tu cuenta.' });
     const p = creds.safeParse(req.body);
     if (!p.success) return res.status(400).json({ error: 'Datos inválidos (contraseña mínima: 10 caracteres)' });
-    const hash = await argon2.hash(p.data.password, { type: argon2.argon2id });
+    const hash = await argon2.hash(p.data.password, { memoryCost: 65536, timeCost: 3 });
     try {
       const [r] = await db.query('INSERT INTO users (email, password_hash) VALUES (?, ?)', [p.data.email, hash]);
       await createSession(res, r.insertId);

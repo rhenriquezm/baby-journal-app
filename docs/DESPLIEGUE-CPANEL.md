@@ -192,8 +192,8 @@ npm ci --omit=dev --ignore-scripts
 
 (El botón **Run NPM Install** de la app también sirve: el paquete incluye `server/.npmrc` con `ignore-scripts=true`.)
 
-> **Por qué `--ignore-scripts`:** `argon2` y `sharp` traen sus binarios ya compilados para Linux; el script de instalación
-> de `argon2` solo intenta compilar si faltan, y en hostings compartidos suele fallar con
+> **Por qué `--ignore-scripts`:** `@node-rs/argon2` y `sharp` traen sus binarios ya compilados para Linux; el script de instalación
+> evitan compilar nada; en algunos hostings los scripts de instalación fallan con
 > `cross-env: Permiso denegado` (código 126). Omitirlo es seguro: lo comprobarás en 7.3.
 
 > Si ves errores con `sharp` o `argon2`, ve a [Problemas frecuentes](#14-problemas-frecuentes).
@@ -209,7 +209,7 @@ Debe imprimir `aplicada 001_init.sql`, `002_ui.sql`, `003_alerts.sql`.
 
 ### 7.3 Verificar
 ```bash
-node -e "require('sharp'); require('argon2'); console.log('módulos nativos OK')"
+node -e "require('sharp'); require('@node-rs/argon2'); console.log('módulos nativos OK')"
 ```
 
 ### 7.4 Si no tienes terminal
@@ -347,8 +347,8 @@ Un respaldo en el mismo hosting no te salva si el hosting falla. Una vez por sem
 |---|---|---|
 | Página de error de Passenger / 503 | La app no arrancó | Mira `stderr.log` en `bebe-diario/server/`. Casi siempre es `.env` incompleto o dependencias sin instalar. |
 | `Cannot find module '@img/sharp-linux-x64'` o `GLIBC_2.xx not found` | Servidor con librerías viejas | Pide a soporte un servidor con AlmaLinux/CloudLinux 8+ o Node más reciente; si no, sección 16. |
-| `npm error … cross-env: Permiso denegado` (código 126) al instalar `argon2` | El script de instalación no puede ejecutarse en ese servidor | Instala con `npm ci --omit=dev --ignore-scripts` (ver 7.1). Después verifica con 7.3. |
-| `argon2` no carga | Falta el binario precompilado | Reinstala (`npm ci --omit=dev`). Si persiste: cambiar a `@node-rs/argon2` (otro paquete, sin compilación) — avísame y lo adapto. |
+| `npm error … cross-env: Permiso denegado` (código 126) | Era el script de instalación del paquete `argon2`, que ya no se usa | Actualiza a la última versión (el despliegue por CI la sube) y vuelve a instalar. |
+| `@node-rs/argon2` o `sharp` no cargan | Falta el binario precompilado de tu plataforma | Reinstala con `npm install --omit=dev --ignore-scripts` y verifica con 7.3. Si persiste, avísame con el error. |
 | `Server does not support secure connection` | Está definido `DB_SSL=true` | Quita `DB_SSL` del `.env`. |
 | `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED` | MySQL 8 con usuario `caching_sha2_password` y conexión sin TLS | Agrega `DB_ALLOW_PUBLIC_KEY=true` al `.env` (o `DB_SSL=true` si tu MySQL tiene TLS) y reinicia. |
 | `ER_ACCESS_DENIED_ERROR` | Usuario/base sin el prefijo de cPanel, o sin privilegios | Usa `USUARIO_bebe` y `USUARIO_bebe_diario`; revisa *Add User To Database*. |
