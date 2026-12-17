@@ -5,6 +5,7 @@ import { ageMonthsFloat, ageShort, cm, fmtDayYear, fmtShort, kg } from '../lib/d
 import { METRICS, status } from '../lib/growth.js';
 import GrowthChart from '../components/GrowthChart.jsx';
 import AddCheckup from '../components/AddCheckup.jsx';
+import ReminderModal from '../components/ReminderModal.jsx';
 import { NextCheckup } from './Home.jsx';
 import { api } from '../lib/api.js';
 import { Button, Card, ConfirmModal, Icon, PageHeader } from '../components/ui.jsx';
@@ -15,6 +16,7 @@ export default function Controles() {
   const [editing, setEditing] = useState(null);
   const [metric, setMetric] = useState('weight');
   const [adding, setAdding] = useState(false);
+  const [scheduling, setScheduling] = useState(false);
   const nav = useNavigate();
   if (!baby) return null;
   const latest = (key) => checkups.find(c => c[key] != null);
@@ -56,6 +58,7 @@ export default function Controles() {
           </div>
           <NextCheckup />
           {canEdit && <Button className="w-full" onClick={() => setAdding(true)}>Registrar control</Button>}
+          {canEdit && <Button variant="ghost" className="w-full" onClick={() => setScheduling(true)}>Programar otro control</Button>}
         </aside>
       </div>
       <section className="min-w-0">
@@ -101,6 +104,7 @@ export default function Controles() {
         </ConfirmModal>
       )}
       {adding && <AddCheckup onClose={() => setAdding(false)} />}
+      {scheduling && <ReminderModal onClose={() => setScheduling(false)} />}
       {editing && <AddCheckup checkup={editing} onClose={() => setEditing(null)} />}
     </div>
   );

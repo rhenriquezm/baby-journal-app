@@ -8,11 +8,11 @@ const n = (v) => v === '' ? null : Number(String(v).replace(',', '.'));
 
 export default function AddCheckup({ onClose, checkup }) {
   const editing = !!checkup;
-  const { baby, loadData, reminder } = useApp();
+  const { baby, loadData, reminders } = useApp();
   const show = (v) => v == null ? '' : String(v).replace('.', ',');
   const [f, setF] = useState(editing ? {
     date: checkup.date, weight_kg: show(checkup.weight_kg), height_cm: show(checkup.height_cm), head_cm: show(checkup.head_cm), notes: checkup.notes || '',
-    next_checkup_date: checkup.next_checkup_date || '', next_title: reminder && reminder.due_date === checkup.next_checkup_date ? reminder.title : '',
+    next_checkup_date: checkup.next_checkup_date || '', next_title: reminders.find(r => r.checkup_id === checkup.id)?.title || '',
   } : { date: today(), weight_kg: '', height_cm: '', head_cm: '', notes: '', next_checkup_date: '', next_title: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);

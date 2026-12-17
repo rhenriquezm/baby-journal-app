@@ -81,42 +81,77 @@ router.delete('/:babyId/milestones/:id', requireMembership(EDIT), wrap(async (re
   res.json({ ok: true, photos_deleted: photos.length });
 }));
 
-// ---- Recordatorio (el del próximo control)
-async function currentReminder(babyId) {
-  const [[r]] = await db.query('SELECT id, title, due_date, days_before, recipients, enabled FROM reminders WHERE baby_id = ? AND sent_at IS NULL ORDER BY id DESC LIMIT 1', [babyId]);
-  return r || null;
-}
-async function upsertReminder(babyId, { title, due_date, days_before, recipients, enabled }, defaultEmail) {
-  const cur = await currentReminder(babyId);
-  if (cur) {
-    await db.query('UPDATE reminders SET title = ?, due_date = ?, days_before = ?, recipients = ?, enabled = ? WHERE id = ?', [
-      title ?? cur.title, due_date ?? cur.due_date, days_before ?? cur.days_before, recipients ?? cur.recipients, enabled ?? cur.enabled, cur.id]);
-  } else {
-    await db.query('INSERT INTO reminders (baby_id, title, due_date, days_before, recipients, enabled) VALUES (?, ?, ?, ?, ?, ?)', [
-      babyId, title ?? 'Próximo control', due_date, days_before ?? '7,1', recipients ?? defaultEmail, enabled ?? 1]);
-  }
+// ---- Próximos controles (cada uno con su aviso por correo)
+const MAX_REMINDERS = 20;
+const toReminder = (r) => ({
+  id: r.id, checkup_id: r.checkup_id, title: r.title, due_date: r.due_date, enabled: !!r.enabled,
+  days_before: r.days_before.split(',').map(Number).filter(n => !Number.isNaN(n)),
+  recipients: r.recipients.split(',').filter(Boolean),
+});
+const listReminders = async (babyId) => {
+  const [rows] = await db.query('SELECT id, checkup_id, title, due_date, days_before, recipients, enabled FROM reminders WHERE baby_id = ? AND sent_at IS NULL ORDER BY due_date, id', [babyId]);
+  return rows.map(toReminder);
+};
+const getReminder = async (babyId, id) => {
+  const [[r]] = await db.query('SELECT id, checkup_id, title, due_date, days_before, recipients, enabled FROM reminders WHERE id = ? AND baby_id = ?', [id, babyId]);
+  return r ? toReminder(r) : null;
+};
+const reminderBody = z.object({
+  enabled: z.boolean(), title: z.string().trim().min(1).max(200), due_date: date,
+  days_before: z.array(z.number().int().min(0).max(90)).max(6),
+  recipients: z.array(z.string().email().max(255)).min(1).max(10),
+});
+const reminderCols = (d) => ({
+  title: d.title, due_date: d.due_date, enabled: d.enabled ? 1 : 0,
+  days_before: [...new Set(d.days_before)].sort((a, b) => b - a).join(',') || '1', recipients: [...new Set(d.recipients)].join(','),
+});
+// Un aviso ligado a un control (se crea o se mueve junto con él)
+async function syncCheckupReminder(babyId, checkupId, nextDate, title, defaultEmail) {
+  const [[cur]] = await db.query('SELECT id FROM reminders WHERE baby_id = ? AND checkup_id = ? AND sent_at IS NULL ORDER BY id DESC LIMIT 1', [babyId, checkupId]);
+  if (!nextDate) { if (cur) await db.query('DELETE FROM reminders WHERE id = ?', [cur.id]); return; }
+  if (cur) await db.query('UPDATE reminders SET due_date = ?, title = COALESCE(?, title) WHERE id = ?', [nextDate, title || null, cur.id]);
+  else await db.query('INSERT INTO reminders (baby_id, checkup_id, title, due_date, days_before, recipients, enabled) VALUES (?, ?, ?, ?, ?, ?, 1)',
+    [babyId, checkupId, title || 'Próximo control', nextDate, '7,1', defaultEmail]);
 }
 
-router.get('/:babyId/reminder', requireMembership(), wrap(async (req, res) => {
-  res.json(await currentReminder(+req.params.babyId));
+router.get('/:babyId/reminders', requireMembership(), wrap(async (req, res) => {
+  res.json(await listReminders(+req.params.babyId));
 }));
 
-router.put('/:babyId/reminder', requireMembership(EDIT), wrap(async (req, res) => {
-  const p = z.object({
-    enabled: z.boolean(), title: z.string().trim().min(1).max(200), due_date: date,
-    days_before: z.array(z.number().int().min(0).max(90)).max(6),
-    recipients: z.array(z.string().email().max(255)).min(1).max(10),
-  }).safeParse(req.body);
+router.post('/:babyId/reminders', requireMembership(EDIT), wrap(async (req, res) => {
+  const p = reminderBody.strict().safeParse(req.body);
   if (!p.success) return bad(res);
-  const d = p.data;
-  await upsertReminder(+req.params.babyId, { title: d.title, due_date: d.due_date, enabled: d.enabled ? 1 : 0,
-    days_before: [...new Set(d.days_before)].sort((a, b) => b - a).join(',') || '1', recipients: [...new Set(d.recipients)].join(',') }, req.user.email);
-  res.json(await currentReminder(+req.params.babyId));
+  const babyId = +req.params.babyId;
+  if ((await listReminders(babyId)).length >= MAX_REMINDERS) return res.status(400).json({ error: `Puedes tener hasta ${MAX_REMINDERS} controles programados.` });
+  const c = reminderCols(p.data);
+  const [r] = await db.query('INSERT INTO reminders (baby_id, title, due_date, days_before, recipients, enabled) VALUES (?, ?, ?, ?, ?, ?)',
+    [babyId, c.title, c.due_date, c.days_before, c.recipients, c.enabled]);
+  res.status(201).json(await getReminder(babyId, r.insertId));
 }));
 
-router.post('/:babyId/reminder/test', requireMembership(EDIT), wrap(async (req, res) => {
-  const r = await currentReminder(+req.params.babyId);
-  if (!r) return res.status(404).json({ error: 'Aún no hay un control programado' });
+router.put('/:babyId/reminders/:id', requireMembership(EDIT), wrap(async (req, res) => {
+  const p = reminderBody.strict().safeParse(req.body);
+  if (!p.success) return bad(res);
+  const babyId = +req.params.babyId, id = +req.params.id;
+  const c = reminderCols(p.data);
+  // Si se cambia la fecha, los avisos ya enviados dejan de valer para la nueva fecha
+  const prev = await getReminder(babyId, id);
+  if (!prev) return res.status(404).json({ error: 'No encontrado' });
+  await db.query('UPDATE reminders SET title = ?, due_date = ?, days_before = ?, recipients = ?, enabled = ?, sent_at = NULL WHERE id = ? AND baby_id = ?',
+    [c.title, c.due_date, c.days_before, c.recipients, c.enabled, id, babyId]);
+  if (prev.due_date !== c.due_date) await db.query('DELETE FROM reminder_sends WHERE reminder_id = ?', [id]);
+  res.json(await getReminder(babyId, id));
+}));
+
+router.delete('/:babyId/reminders/:id', requireMembership(EDIT), wrap(async (req, res) => {
+  const [r] = await db.query('DELETE FROM reminders WHERE id = ? AND baby_id = ?', [+req.params.id, +req.params.babyId]);
+  if (!r.affectedRows) return res.status(404).json({ error: 'No encontrado' });
+  res.json({ ok: true });
+}));
+
+router.post('/:babyId/reminders/:id/test', requireMembership(EDIT), wrap(async (req, res) => {
+  const r = await getReminder(+req.params.babyId, +req.params.id);
+  if (!r) return res.status(404).json({ error: 'No encontrado' });
   const [[b]] = await db.query('SELECT name FROM babies WHERE id = ?', [+req.params.babyId]);
   const left = Math.round((new Date(r.due_date + 'T00:00:00') - new Date(new Date().toDateString())) / 864e5);
   try { await sendReminder(req.user.email, { babyName: b.name, title: r.title, dueDate: r.due_date, daysLeft: left, babyId: +req.params.babyId, test: true }); }
@@ -137,7 +172,7 @@ router.post('/:babyId/checkups', requireMembership(EDIT), wrap(async (req, res) 
   const d = p.data, babyId = +req.params.babyId;
   const [r] = await db.query('INSERT INTO checkups (baby_id, date, weight_kg, height_cm, head_cm, notes, next_checkup_date) VALUES (?, ?, ?, ?, ?, ?, ?)',
     [babyId, d.date, d.weight_kg ?? null, d.height_cm ?? null, d.head_cm ?? null, d.notes ?? null, d.next_checkup_date ?? null]);
-  if (d.next_checkup_date) await upsertReminder(babyId, { title: d.next_title || 'Próximo control', due_date: d.next_checkup_date }, req.user.email);
+  if (d.next_checkup_date) await syncCheckupReminder(babyId, r.insertId, d.next_checkup_date, d.next_title, req.user.email);
   res.status(201).json({ id: r.insertId });
 }));
 
@@ -153,7 +188,7 @@ router.patch('/:babyId/checkups/:id', requireMembership(EDIT), wrap(async (req, 
   const sets = [], vals = [];
   for (const k of ['date', 'weight_kg', 'height_cm', 'head_cm', 'notes', 'next_checkup_date']) if (d[k] !== undefined) { sets.push(`${k} = ?`); vals.push(d[k] === '' ? null : d[k]); }
   if (sets.length) await db.query(`UPDATE checkups SET ${sets.join(', ')} WHERE id = ? AND baby_id = ?`, [...vals, id, babyId]);
-  if (d.next_checkup_date) await upsertReminder(babyId, { title: d.next_title || 'Próximo control', due_date: d.next_checkup_date }, req.user.email);
+  if (d.next_checkup_date !== undefined) await syncCheckupReminder(babyId, id, d.next_checkup_date || null, d.next_title, req.user.email);
   res.json({ ok: true });
 }));
 

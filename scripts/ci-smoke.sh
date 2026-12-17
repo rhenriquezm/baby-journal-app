@@ -35,9 +35,11 @@ call "crear hito" 201 -b "$TMP/a" -H "$J" -d '{"date":"2026-12-03","title":"Prim
 call "editar hito" 200 -b "$TMP/a" -H "$J" -X PATCH -d '{"title":"Primera sonrisa ✔","note":"nota"}' "$B/api/babies/$BID/milestones/$MID"
 call "listar hitos" 200 -b "$TMP/a" "$B/api/babies/$BID/milestones"; has 'Primera sonrisa ✔' "el hito editado aparece"
 call "crear control + próximo control" 201 -b "$TMP/a" -H "$J" -d '{"date":"2026-11-12","weight_kg":6.4,"height_cm":63,"head_cm":41,"next_checkup_date":"2027-01-20","next_title":"Control 6 meses"}' "$B/api/babies/$BID/checkups"; CID=$(field "['id']")
-call "alerta creada desde el control" 200 -b "$TMP/a" "$B/api/babies/$BID/reminder"; has '2027-01-20' "fecha de la alerta"
+call "alerta creada desde el control" 200 -b "$TMP/a" "$B/api/babies/$BID/reminders"; has '2027-01-20' "fecha de la alerta"
 call "editar control" 200 -b "$TMP/a" -H "$J" -X PATCH -d '{"weight_kg":6.5,"next_checkup_date":"2027-01-27"}' "$B/api/babies/$BID/checkups/$CID"
-call "la alerta sigue al control" 200 -b "$TMP/a" "$B/api/babies/$BID/reminder"; has '2027-01-27' "alerta movida a 27 de enero"
+call "la alerta sigue al control" 200 -b "$TMP/a" "$B/api/babies/$BID/reminders"; has '2027-01-27' "alerta movida a 27 de enero"
+rcount() { python3 -c "import json; print(len(json.load(open('$TMP/body'))))"; }
+[ "$(rcount)" = "1" ] && echo "  ✔ sigue habiendo una sola alerta" || { echo "  ✘ se duplicó la alerta"; FAILS=$((FAILS+1)); }
 call "control sin medidas → 400" 400 -b "$TMP/a" -H "$J" -X PATCH -d '{"weight_kg":null,"height_cm":null,"head_cm":null}' "$B/api/babies/$BID/checkups/$CID"
 
 echo "Fotos"
@@ -66,6 +68,21 @@ call "pública muestra el hito" 200 "$B/api/public/$SLUG"; has 'Primera sonrisa'
 call "foto pública del hito" 200 "$B/api/public/$SLUG/photo/$PID"
 call "pausar página" 200 -b "$TMP/a" -H "$J" -X PUT -d '{"active":false,"sections":{"growth":true}}' "$B/api/babies/$BID/public"
 call "pausada → 404" 404 "$B/api/public/$SLUG"
+
+echo "Varios controles a futuro"
+call "programar 2º control" 201 -b "$TMP/a" -H "$J" -d '{"enabled":true,"title":"Control 9 meses","due_date":"2027-04-20","days_before":[7,1],"recipients":["ci@example.com"]}' "$B/api/babies/$BID/reminders"; R2=$(field "['id']")
+call "programar 3er control" 201 -b "$TMP/a" -H "$J" -d '{"enabled":false,"title":"Control 12 meses","due_date":"2027-07-20","days_before":[14],"recipients":["ci@example.com"]}' "$B/api/babies/$BID/reminders"; R3=$(field "['id']")
+call "listar controles programados" 200 -b "$TMP/a" "$B/api/babies/$BID/reminders"
+python3 -c "import json; r=json.load(open('$TMP/body')); d=[x['due_date'] for x in r]; assert len(r)==3 and d==sorted(d), r" && echo "  ✔ 3 controles, ordenados por fecha" || { echo "  ✘ lista de controles"; FAILS=$((FAILS+1)); }
+call "mover fecha de un control" 200 -b "$TMP/a" -H "$J" -X PUT -d '{"enabled":true,"title":"Control 9 meses","due_date":"2027-05-04","days_before":[3],"recipients":["ci@example.com"]}' "$B/api/babies/$BID/reminders/$R2"; has '2027-05-04' "fecha movida"
+call "sin anticipación válida → 400" 400 -b "$TMP/a" -H "$J" -d '{"enabled":true,"title":"x","due_date":"2027-01-01","days_before":[999],"recipients":["ci@example.com"]}' "$B/api/babies/$BID/reminders"
+call "correo inválido → 400" 400 -b "$TMP/a" -H "$J" -d '{"enabled":true,"title":"x","due_date":"2027-01-01","days_before":[1],"recipients":["no-es-correo"]}' "$B/api/babies/$BID/reminders"
+call "otra cuenta no ve los controles → 404" 404 -b "$TMP/b" "$B/api/babies/$BID/reminders"
+call "otra cuenta no borra → 404" 404 -b "$TMP/b" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/reminders/$R2"
+call "borrar un control programado" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/reminders/$R3"
+call "borrar inexistente → 404" 404 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/reminders/$R3"
+call "quitar la fecha del control quita su alerta" 200 -b "$TMP/a" -H "$J" -X PATCH -d '{"next_checkup_date":null}' "$B/api/babies/$BID/checkups/$CID"
+call "quedan las programadas a mano" 200 -b "$TMP/a" "$B/api/babies/$BID/reminders"; [ "$(rcount)" = "1" ] && echo "  ✔ solo queda el control de 9 meses" || { echo "  ✘ cantidad de alertas"; FAILS=$((FAILS+1)); }
 
 echo "Mi historia (nacimiento y familia)"
 call "historia vacía" 200 -b "$TMP/a" "$B/api/babies/$BID/story"; has '"relatives":\[\]' "sin familiares al inicio"

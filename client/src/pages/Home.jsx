@@ -9,19 +9,19 @@ import AddMilestone from '../components/AddMilestone.jsx';
 import { api, photoSrc } from '../lib/api.js';
 
 export function NextCheckup({ className = '' }) {
-  const { reminder, baby, checkups } = useApp();
+  const { upcoming } = useApp();
   const nav = useNavigate();
-  const next = reminder?.enabled ? reminder : null;
-  const due = reminder?.due_date || checkups.find(c => c.next_checkup_date)?.next_checkup_date;
-  const first = reminder?.days_before?.split(',')[0];
+  const [next, ...rest] = upcoming;
+  const first = next?.days_before?.[0];
   return (
     <button onClick={() => nav('/alerta')} className={`flex w-full min-w-0 items-center gap-3 rounded-3xl bg-peach p-4 text-left ${className}`}>
-      <div className="flex size-10 flex-none items-center justify-center rounded-xl bg-white text-peach-ink"><Icon name="bell" size={22} /></div>
+      <div className="flex size-10 flex-none items-center justify-center rounded-2xl bg-white text-peach-ink"><Icon name="bell" size={22} /></div>
       <div className="min-w-0 flex-1">
-        <div className="text-xs font-semibold text-peach-ink">Próximo control</div>
-        {due ? <>
-          <div className="truncate text-[15px] font-bold text-peach-deep">{reminder?.title || 'Control'}</div>
-          <div className="text-[13px] text-peach-ink">{fmtWeekday(due)}{next && first ? ` · aviso ${first} días antes` : ' · sin aviso'}</div>
+        <div className="text-xs font-semibold text-peach-ink">{upcoming.length > 1 ? `Próximos controles (${upcoming.length})` : 'Próximo control'}</div>
+        {next ? <>
+          <div className="truncate text-[15px] font-bold text-peach-deep">{next.title}</div>
+          <div className="text-[13px] text-peach-ink">{fmtWeekday(next.due_date)}{next.enabled && first != null ? ` · aviso ${first} ${first === 1 ? 'día' : 'días'} antes` : ' · sin aviso'}</div>
+          {rest.length > 0 && <div className="mt-1 text-xs font-bold text-peach-ink">y {rest.length} más · ver todos</div>}
         </> : <div className="text-[15px] font-bold text-peach-deep">Aún no hay uno programado</div>}
       </div>
     </button>
