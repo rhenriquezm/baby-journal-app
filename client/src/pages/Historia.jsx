@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { fmtLong } from '../lib/dates.js';
 import { useApp } from '../lib/store.jsx';
+import FamilyTree from '../components/FamilyTree.jsx';
 import { Button, Card, ConfirmModal, ErrorText, Field, H2, Icon, Modal, PageHeader, Pill, inputCls, initial } from '../components/ui.jsx';
 
 const REL = {
@@ -10,9 +11,7 @@ const REL = {
   hermano: 'Hermano/a', tio: 'Tío/a', padrino: 'Padrino', madrina: 'Madrina', otro: 'Otro familiar',
 };
 const GROUPS = [
-  ['Mis padres', ['madre', 'padre']],
-  ['Mis abuelos', ['abuela_materna', 'abuelo_materno', 'abuela_paterna', 'abuelo_paterno']],
-  ['Mi otra familia', ['hermano', 'tio', 'padrino', 'madrina', 'otro']],
+  ['Hermanos, tíos y más', ['hermano', 'tio', 'padrino', 'madrina', 'otro']],
 ];
 const comma = (v) => String(v).replace('.', ',');
 const num = (v) => v === '' ? null : Number(String(v).replace(',', '.'));
@@ -100,6 +99,25 @@ function RelativeModal({ baby, relative, defaultRelation, onClose, onSaved }) {
   );
 }
 
+function RelativeDetail({ relative, canEdit, onEdit, onDelete, onClose }) {
+  return (
+    <Modal title={relative.name} onClose={onClose}>
+      <div className="flex items-center gap-3.5">
+        <span className="flex size-14 flex-none items-center justify-center rounded-full bg-peach text-xl font-bold text-peach-ink">{initial(relative.name)}</span>
+        <Pill tone="lilac">{REL[relative.relation]}</Pill>
+      </div>
+      {relative.note ? <p className="mt-5 whitespace-pre-line text-[15px] leading-relaxed text-ink/80">{relative.note}</p>
+        : <p className="mt-5 text-sm text-muted">Sin notas todavía.</p>}
+      {canEdit && (
+        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <button onClick={onDelete} className="min-h-12 rounded-full px-5 text-base font-bold text-red-700 hover:bg-white/60">Eliminar</button>
+          <Button onClick={onEdit}>Editar</Button>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
 export default function Historia() {
   const { baby, canEdit } = useApp();
   const [story, setStory] = useState(null);
@@ -107,6 +125,7 @@ export default function Historia() {
   const [birthOpen, setBirthOpen] = useState(false);
   const [rel, setRel] = useState(null); // { relative?, defaultRelation? }
   const [deleting, setDeleting] = useState(null);
+  const [viewing, setViewing] = useState(null);
   const id = baby?.id;
   const load = useCallback(async () => {
     if (!id) return;
@@ -116,7 +135,6 @@ export default function Historia() {
   if (!baby) return null;
   const b = story?.birth;
   const hasBirth = b && BIRTH_FIELDS.some(k => b[k] != null && b[k] !== '');
-  const none = !story?.relatives.length;
 
   return (
     <div>
@@ -148,13 +166,20 @@ export default function Historia() {
           </section>
 
           <section className="min-w-0 space-y-8">
+            <div>
+              <H2>Árbol genealógico</H2>
+              <p className="mb-5 mt-1 text-sm text-muted">{canEdit ? 'Toca un espacio vacío para agregar a alguien, o a una persona para ver más.' : 'Toca a una persona para ver más.'}</p>
+              <Card className="p-3 sm:p-5">
+                <FamilyTree relatives={story.relatives} babyName={baby.name} canEdit={canEdit} onOpen={setViewing} onAdd={(r) => setRel({ defaultRelation: r })} />
+              </Card>
+            </div>
             {GROUPS.map(([title, keys]) => {
               const list = story.relatives.filter(r => keys.includes(r.relation));
               return (
                 <div key={title}>
                   <div className="mb-4 flex items-center justify-between gap-3">
                     <H2>{title}</H2>
-                    {canEdit && <button onClick={() => setRel({ defaultRelation: keys[0] })} className="flex min-h-11 items-center gap-1.5 px-1 text-sm font-bold text-brand"><Icon name="plus" size={18} stroke={2.2} />Agregar</button>}
+                    {canEdit && <button onClick={() => setRel({ defaultRelation: keys[0] })} className="flex min-h-11 items-center gap-1.5 px-1 text-sm font-bold text-brand"><Icon name="plus" size={18} stroke={2.2} />Agregar familiar</button>}
                   </div>
                   {list.length === 0 ? <p className="rounded-2xl border border-dashed border-field px-4 py-5 text-sm text-muted">Nadie agregado todavía.</p> : (
                     <div className="flex flex-col gap-3">
@@ -179,12 +204,13 @@ export default function Historia() {
                 </div>
               );
             })}
-            {none && !canEdit && <p className="text-sm text-muted">Quien edita el diario puede agregar a la familia.</p>}
           </section>
         </div>
       )}
 
       {birthOpen && <BirthModal baby={baby} birth={b} onClose={() => setBirthOpen(false)} onSaved={load} />}
+      {viewing && <RelativeDetail relative={viewing} canEdit={canEdit} onClose={() => setViewing(null)}
+        onEdit={() => { setRel({ relative: viewing }); setViewing(null); }} onDelete={() => { setDeleting(viewing); setViewing(null); }} />}
       {rel && <RelativeModal baby={baby} relative={rel.relative} defaultRelation={rel.defaultRelation} onClose={() => setRel(null)} onSaved={load} />}
       {deleting && (
         <ConfirmModal title="Eliminar familiar" onClose={() => setDeleting(null)}
