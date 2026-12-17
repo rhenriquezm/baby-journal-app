@@ -50,14 +50,14 @@ export default function Home() {
         <div>
           <div className="text-[13px] font-semibold tracking-[0.02em] text-muted">Diario de</div>
           <H1 className="mt-0.5">{baby.name}</H1>
-          <div className="mt-2 text-sm text-muted">{ageLong(baby.birth_date)} · {milestones.length} hitos · {photos.length} fotos</div>
+          <div className="mt-2 text-sm text-muted">{ageLong(baby.birth_date)} · {milestones.length} {milestones.length === 1 ? 'hito' : 'hitos'} · {photos.length} {photos.length === 1 ? 'foto' : 'fotos'}</div>
         </div>
         <BabySwitcher />
       </header>
       <header className="hidden lg:block">
         <div className="text-sm font-semibold text-muted">Diario de</div>
         <H1 className="!text-5xl">{baby.name}</H1>
-        <div className="mt-3 text-base text-muted">{ageLong(baby.birth_date)} · {milestones.length} hitos · {photos.length} fotos</div>
+        <div className="mt-3 text-base text-muted">{ageLong(baby.birth_date)} · {milestones.length} {milestones.length === 1 ? 'hito' : 'hitos'} · {photos.length} {photos.length === 1 ? 'foto' : 'fotos'}</div>
       </header>
 
       <div className="mt-7 grid gap-7 lg:mt-10 lg:grid-cols-[1fr_320px] lg:items-start lg:gap-10">

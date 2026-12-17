@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @theme {
-  --font-display: 'Fredoka', 'Nunito', system-ui, sans-serif;
-  --font-sans: 'Nunito', system-ui, sans-serif;
+  --font-display: 'Google Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Google Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --color-cream: #FFFAF5;
   --color-ink: #2E3445;
   --color-muted: #5E6578;
@@ -36,6 +36,8 @@ body {
   background-attachment: fixed;
 }
 button, input, select, textarea { font-family: inherit; }
+/* Títulos con peso medio y un poco más compactos, como en las apps de Google */
+h1.font-display, h2.font-display { font-weight: 500; letter-spacing: -0.015em; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid #9AA3F0; outline-offset: 2px; }
 @keyframes dh-float { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-6px) rotate(4deg); } }
