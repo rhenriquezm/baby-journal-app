@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { fmtDayYear, ageLong } from '../lib/dates.js';
 import { useApp } from '../lib/store.jsx';
-import { Button, Card, ErrorText, Field, H2, PageHeader, Pill, inputCls, initial } from '../components/ui.jsx';
+import { Button, Card, ErrorText, Field, H2, Icon, PageHeader, Pill, inputCls, initial } from '../components/ui.jsx';
 
 const ROLE = { owner: 'Dueño', editor: 'Editor', viewer: 'Lector' };
 
@@ -53,6 +53,11 @@ export default function Familia() {
             <div className="mt-2 text-sm text-muted">Nació el {fmtDayYear(baby.birth_date)} · {ageLong(baby.birth_date)}</div>
             <button onClick={() => nav('/nuevo-bebe')} className="mt-4 min-h-11 text-sm font-bold text-brand">+ Agregar otro bebé</button>
           </Card>
+          <Link to="/publico" className="flex min-h-14 items-center gap-3.5 rounded-[18px] border border-line bg-white px-4 py-3 lg:hidden">
+            <span className="flex size-10 flex-none items-center justify-center rounded-xl bg-mist text-mist-ink"><Icon name="globe" size={22} /></span>
+            <span className="min-w-0 flex-1"><span className="block text-[15px] font-bold">Página pública</span><span className="block text-[13px] text-muted">Comparte hitos con quien quieras</span></span>
+            <Icon name="back" size={18} className="rotate-180 text-muted" />
+          </Link>
           <button onClick={onLogout} className="min-h-11 text-sm font-semibold text-muted underline lg:hidden">Cerrar sesión</button>
         </section>
       </div>
