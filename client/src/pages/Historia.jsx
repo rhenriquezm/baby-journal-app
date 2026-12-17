@@ -56,8 +56,8 @@ function BirthModal({ baby, birth, onClose, onSaved }) {
       <form onSubmit={submit} className="space-y-5">
         <Field label="Lugar (clínica u hospital, ciudad)"><input className={inputCls} placeholder="Hospital Sótero del Río, Santiago" value={f.birth_place} onChange={set('birth_place')} maxLength={200} /></Field>
         <div className="grid grid-cols-2 gap-3.5">
-          <Field label="Hora"><input className={inputCls} type="time" value={f.birth_time} onChange={set('birth_time')} /></Field>
-          <Field label="Semanas de gestación"><input className={inputCls} type="number" inputMode="numeric" min="22" max="45" placeholder="39" value={f.birth_gestation_weeks} onChange={set('birth_gestation_weeks')} /></Field>
+          <Field label="Hora"><input className={`${inputCls} appearance-none text-left`} type="time" value={f.birth_time} onChange={set('birth_time')} /></Field>
+          <Field label="Gestación (sem.)"><input className={inputCls} type="number" inputMode="numeric" min="22" max="45" placeholder="39" value={f.birth_gestation_weeks} onChange={set('birth_gestation_weeks')} /></Field>
         </div>
         <div className="grid grid-cols-3 gap-3.5">
           <Field label="Peso (kg)"><input {...dec} placeholder="3,45" value={f.weight_kg} onChange={set('weight_kg')} /></Field>

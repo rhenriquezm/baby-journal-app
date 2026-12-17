@@ -54,7 +54,7 @@ export const Button = ({ variant = 'primary', className = '', ...p }) => (
 );
 
 export const Field = ({ label, children }) => (
-  <label className="block"><span className="mb-2 block text-[13px] font-semibold text-muted">{label}</span>{children}</label>
+  <label className="block min-w-0"><span className="mb-2 block text-[13px] font-semibold text-muted">{label}</span>{children}</label>
 );
 export const inputCls = 'min-h-12 w-full rounded-xl border border-field bg-white px-3.5 text-[15px] text-ink placeholder:text-muted/70';
 
