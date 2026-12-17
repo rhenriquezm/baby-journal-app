@@ -206,7 +206,8 @@ const relOrder = (r) => RELATIONS.indexOf(r);
 router.get('/:babyId/story', requireMembership(), wrap(async (req, res) => {
   const id = +req.params.babyId;
   const [[b]] = await db.query(`SELECT ${BIRTH_COLS.join(', ')} FROM babies WHERE id = ?`, [id]);
-  const [rel] = await db.query('SELECT id, relation, name, note FROM relatives WHERE baby_id = ? ORDER BY id', [id]);
+  const [rel0] = await db.query('SELECT id, relation, name, note, sex, photo_file FROM relatives WHERE baby_id = ? ORDER BY id', [id]);
+  const rel = rel0.map(({ photo_file, ...r }) => ({ ...r, photo_v: photo_file ? photo_file.slice(0, 8) : null }));
   rel.sort((a, c) => relOrder(a.relation) - relOrder(c.relation) || a.id - c.id);
   res.json({
     birth: { ...b, birth_time: b.birth_time ? String(b.birth_time).slice(0, 5) : null, birth_length_cm: b.birth_length_cm && +b.birth_length_cm, birth_head_cm: b.birth_head_cm && +b.birth_head_cm },
@@ -230,25 +231,27 @@ router.put('/:babyId/birth', requireMembership(EDIT), wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-const relative = z.object({ relation: z.enum(RELATIONS), name: z.string().trim().min(1).max(160), note: z.string().trim().max(1000).nullish() });
+const relative = z.object({ relation: z.enum(RELATIONS), name: z.string().trim().min(1).max(160), note: z.string().trim().max(1000).nullish(), sex: z.enum(['f', 'm']).nullish() });
 
 router.post('/:babyId/relatives', requireMembership(EDIT), wrap(async (req, res) => {
   const p = relative.strict().safeParse(req.body);
   if (!p.success) return bad(res);
-  const [r] = await db.query('INSERT INTO relatives (baby_id, relation, name, note) VALUES (?, ?, ?, ?)', [+req.params.babyId, p.data.relation, p.data.name, p.data.note || null]);
+  const [r] = await db.query('INSERT INTO relatives (baby_id, relation, name, note, sex) VALUES (?, ?, ?, ?, ?)', [+req.params.babyId, p.data.relation, p.data.name, p.data.note || null, p.data.sex || null]);
   res.status(201).json({ id: r.insertId });
 }));
 
 router.patch('/:babyId/relatives/:id', requireMembership(EDIT), wrap(async (req, res) => {
   const p = relative.strict().safeParse(req.body);
   if (!p.success) return bad(res);
-  const [r] = await db.query('UPDATE relatives SET relation = ?, name = ?, note = ? WHERE id = ? AND baby_id = ?', [p.data.relation, p.data.name, p.data.note || null, +req.params.id, +req.params.babyId]);
+  const [r] = await db.query('UPDATE relatives SET relation = ?, name = ?, note = ?, sex = ? WHERE id = ? AND baby_id = ?', [p.data.relation, p.data.name, p.data.note || null, p.data.sex || null, +req.params.id, +req.params.babyId]);
   if (!r.affectedRows) return res.status(404).json({ error: 'No encontrado' });
   res.json({ ok: true });
 }));
 
 router.delete('/:babyId/relatives/:id', requireMembership(EDIT), wrap(async (req, res) => {
+  const [[r]] = await db.query('SELECT photo_file FROM relatives WHERE id = ? AND baby_id = ?', [+req.params.id, +req.params.babyId]);
   await db.query('DELETE FROM relatives WHERE id = ? AND baby_id = ?', [+req.params.id, +req.params.babyId]);
+  if (r?.photo_file) await storage.remove(r.photo_file).catch(() => {});
   res.json({ ok: true });
 }));
 

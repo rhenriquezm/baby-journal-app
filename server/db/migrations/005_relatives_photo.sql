@@ -1,0 +1,3 @@
+ALTER TABLE relatives
+  ADD COLUMN sex CHAR(1) NULL,
+  ADD COLUMN photo_file VARCHAR(255) NULL

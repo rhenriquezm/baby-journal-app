@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import { api } from '../lib/api.js';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { api, uploadRelativePhoto } from '../lib/api.js';
 import { fmtLong } from '../lib/dates.js';
 import { useApp } from '../lib/store.jsx';
 import FamilyTree from '../components/FamilyTree.jsx';
-import { Button, Card, ConfirmModal, ErrorText, Field, H2, Icon, Modal, PageHeader, Pill, inputCls, initial } from '../components/ui.jsx';
+import { AMBIGUOUS, PersonAvatar } from '../components/PersonAvatar.jsx';
+import { Button, Card, ConfirmModal, ErrorText, Field, H2, Icon, Modal, PageHeader, Pill, inputCls } from '../components/ui.jsx';
 
 const REL = {
   madre: 'Madre', padre: 'Padre',
@@ -73,23 +75,52 @@ function BirthModal({ baby, birth, onClose, onSaved }) {
 
 function RelativeModal({ baby, relative, defaultRelation, onClose, onSaved }) {
   const editing = !!relative;
-  const [f, setF] = useState({ relation: relative?.relation || defaultRelation || 'madre', name: relative?.name || '', note: relative?.note || '' });
+  const [f, setF] = useState({ relation: relative?.relation || defaultRelation || 'madre', name: relative?.name || '', note: relative?.note || '', sex: relative?.sex || '' });
+  const [file, setFile] = useState(null);
+  const [removePhoto, setRemovePhoto] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const pick = useRef(null);
+  const preview = useMemo(() => file ? URL.createObjectURL(file) : null, [file]);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const ambiguous = AMBIGUOUS.includes(f.relation);
+  const hasPhoto = !removePhoto && (file || relative?.photo_v);
+  const shown = { ...(relative || {}), relation: f.relation, sex: ambiguous ? f.sex || null : null, photo_v: removePhoto || file ? null : relative?.photo_v };
   const submit = async (e) => {
     e.preventDefault(); setErr(''); setBusy(true);
     try {
-      await api(editing ? `/babies/${baby.id}/relatives/${relative.id}` : `/babies/${baby.id}/relatives`, editing ? 'PATCH' : 'POST', { relation: f.relation, name: f.name, note: f.note || null });
+      const body = { relation: f.relation, name: f.name, note: f.note || null, sex: ambiguous && f.sex ? f.sex : null };
+      let rid = relative?.id;
+      if (editing) await api(`/babies/${baby.id}/relatives/${rid}`, 'PATCH', body);
+      else rid = (await api(`/babies/${baby.id}/relatives`, 'POST', body)).id;
+      if (removePhoto && editing && !file) await api(`/babies/${baby.id}/relatives/${rid}/photo`, 'DELETE');
+      if (file) await uploadRelativePhoto(baby.id, rid, file);
       await onSaved(); onClose();
     } catch (e) { setErr(e.message); setBusy(false); }
   };
   return (
     <Modal title={editing ? 'Editar familiar' : 'Agregar familiar'} onClose={onClose}>
       <form onSubmit={submit} className="space-y-5">
+        <div className="flex items-center gap-4">
+          <button type="button" onClick={() => pick.current?.click()} aria-label="Elegir foto" className="relative flex-none rounded-full">
+            {preview ? <img src={preview} alt="" className="size-20 rounded-full object-cover" /> : <PersonAvatar person={shown} babyId={baby.id} size={80} />}
+            <span className="absolute -bottom-1 -right-1 flex size-8 items-center justify-center rounded-full border-2 border-white bg-brand text-white"><Icon name="camera" size={16} /></span>
+          </button>
+          <input ref={pick} type="file" accept="image/*" hidden onChange={e => { const x = e.target.files?.[0]; if (x) { setFile(x); setRemovePhoto(false); } e.target.value = ''; }} />
+          <div className="min-w-0">
+            <button type="button" onClick={() => pick.current?.click()} className="min-h-11 text-sm font-bold text-brand">{hasPhoto ? 'Cambiar foto' : 'Agregar foto'}</button>
+            {hasPhoto && <button type="button" onClick={() => { setFile(null); setRemovePhoto(true); }} className="ml-3 min-h-11 text-sm font-semibold text-muted">Quitar</button>}
+          </div>
+        </div>
         <Field label="Parentesco"><select className={inputCls} value={f.relation} onChange={set('relation')}>
           {Object.entries(REL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select></Field>
+        {ambiguous && (
+          <Field label="Imagen si no hay foto"><select className={inputCls} value={f.sex} onChange={set('sex')}>
+            <option value="">Neutra</option><option value="f">Mujer</option><option value="m">Hombre</option>
+          </select></Field>
+        )}
         <Field label="Nombre"><input className={inputCls} value={f.name} onChange={set('name')} maxLength={160} required autoFocus /></Field>
         <Field label="Algo sobre esta persona (opcional)"><textarea className={`${inputCls} py-3`} rows={3} placeholder="De dónde es, a qué se dedica, qué le gusta hacer contigo…" value={f.note} onChange={set('note')} maxLength={1000} /></Field>
         <ErrorText>{err}</ErrorText>
@@ -99,15 +130,29 @@ function RelativeModal({ baby, relative, defaultRelation, onClose, onSaved }) {
   );
 }
 
-function RelativeDetail({ relative, canEdit, onEdit, onDelete, onClose }) {
+function RelativeDetail({ baby, relative, canEdit, onChanged, onEdit, onDelete, onClose }) {
+  const pick = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const upload = async (file) => {
+    setBusy(true); setErr('');
+    try { await uploadRelativePhoto(baby.id, relative.id, file); await onChanged(); } catch (e) { setErr(e.message); } finally { setBusy(false); }
+  };
   return (
     <Modal title={relative.name} onClose={onClose}>
-      <div className="flex items-center gap-3.5">
-        <span className="flex size-14 flex-none items-center justify-center rounded-full bg-peach text-xl font-bold text-peach-ink">{initial(relative.name)}</span>
-        <Pill tone="lilac">{REL[relative.relation]}</Pill>
+      <div className="flex items-center gap-4">
+        {canEdit ? (
+          <button type="button" onClick={() => pick.current?.click()} disabled={busy} aria-label={relative.photo_v ? 'Cambiar foto' : 'Agregar foto'} className="relative flex-none rounded-full disabled:opacity-60">
+            <PersonAvatar person={relative} babyId={baby.id} size={80} />
+            <span className="absolute -bottom-1 -right-1 flex size-8 items-center justify-center rounded-full border-2 border-white bg-brand text-white"><Icon name="camera" size={16} /></span>
+          </button>
+        ) : <PersonAvatar person={relative} babyId={baby.id} size={80} />}
+        <input ref={pick} type="file" accept="image/*" hidden onChange={e => { const x = e.target.files?.[0]; if (x) upload(x); e.target.value = ''; }} />
+        <div className="min-w-0"><Pill tone="lilac">{REL[relative.relation]}</Pill>{canEdit && <div className="mt-1 text-xs text-muted">{busy ? 'Subiendo foto…' : 'Toca el círculo para cambiar la foto'}</div>}</div>
       </div>
-      {relative.note ? <p className="mt-5 whitespace-pre-line text-[15px] leading-relaxed text-ink/80">{relative.note}</p>
-        : <p className="mt-5 text-sm text-muted">Sin notas todavía.</p>}
+      <div className="mt-3"><ErrorText>{err}</ErrorText></div>
+      {relative.note ? <p className="mt-4 whitespace-pre-line text-[15px] leading-relaxed text-ink/80">{relative.note}</p>
+        : <p className="mt-4 text-sm text-muted">Sin notas todavía.</p>}
       {canEdit && (
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <button onClick={onDelete} className="min-h-12 rounded-full px-5 text-base font-bold text-red-700 hover:bg-white/60">Eliminar</button>
@@ -125,7 +170,10 @@ export default function Historia() {
   const [birthOpen, setBirthOpen] = useState(false);
   const [rel, setRel] = useState(null); // { relative?, defaultRelation? }
   const [deleting, setDeleting] = useState(null);
-  const [viewing, setViewing] = useState(null);
+  const [viewing, setViewing] = useState(null); // id del familiar abierto
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('ver') === 'familia' ? 'familia' : 'nacimiento';
+  const goTab = (t) => setParams(t === 'familia' ? { ver: 'familia' } : {}, { replace: true });
   const id = baby?.id;
   const load = useCallback(async () => {
     if (!id) return;
@@ -134,17 +182,24 @@ export default function Historia() {
   useEffect(() => { setStory(null); load(); }, [load]);
   if (!baby) return null;
   const b = story?.birth;
+  const viewingRel = viewing ? story?.relatives.find(r => r.id === viewing) : null;
   const hasBirth = b && BIRTH_FIELDS.some(k => b[k] != null && b[k] !== '');
 
   return (
     <div>
-      <PageHeader title="Mi historia" subtitle={`Quién es la familia de ${baby.name} y cómo fue su llegada`} />
+      <PageHeader title={tab === 'familia' ? 'Mi familia' : 'Mi nacimiento'} subtitle={tab === 'familia' ? `Quiénes son los papás, abuelos y demás familia de ${baby.name}` : `Cómo fue la llegada de ${baby.name}`} />
+      <div role="tablist" aria-label="Sección" className="mb-7 flex max-w-sm gap-1 rounded-full bg-lilac/60 p-1">
+        {[['nacimiento', 'Nacimiento'], ['familia', 'Familia']].map(([k, l]) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => goTab(k)}
+            className={`min-h-11 flex-1 rounded-full text-sm ${tab === k ? 'bg-white font-bold shadow-[0_1px_2px_rgba(38,50,58,0.12)]' : 'font-semibold text-muted'}`}>{l}</button>
+        ))}
+      </div>
       <ErrorText>{err}</ErrorText>
       {story && (
-        <div className="grid gap-8 lg:grid-cols-2 lg:items-start lg:gap-10">
-          <section className="min-w-0">
+        <div className="grid gap-8 lg:items-start lg:gap-10">
+          {tab === 'nacimiento' && <section className="mx-auto w-full min-w-0 max-w-2xl lg:mx-0">
             <div className="mb-4 flex items-center justify-between gap-3">
-              <H2>Mi nacimiento</H2>
+              <H2>Datos del nacimiento</H2>
               {canEdit && <button onClick={() => setBirthOpen(true)} className="flex min-h-11 items-center gap-1.5 px-1 text-sm font-bold text-brand"><Icon name="edit" size={18} />{hasBirth ? 'Editar' : 'Agregar datos'}</button>}
             </div>
             <Card className="p-5 lg:p-6">
@@ -163,14 +218,14 @@ export default function Historia() {
                 </>
               ) : <p className="mt-4 text-sm leading-relaxed text-muted">Aún no hay datos. Agrega el lugar, el peso, la talla y cómo fue el día.</p>}
             </Card>
-          </section>
+          </section>}
 
-          <section className="min-w-0 space-y-8">
+          {tab === 'familia' && <section className="mx-auto w-full min-w-0 max-w-3xl space-y-8 lg:mx-0">
             <div>
               <H2>Árbol genealógico</H2>
               <p className="mb-5 mt-1 text-sm text-muted">{canEdit ? 'Toca un espacio vacío para agregar a alguien, o a una persona para ver más.' : 'Toca a una persona para ver más.'}</p>
               <Card className="p-3 sm:p-5">
-                <FamilyTree relatives={story.relatives} babyName={baby.name} canEdit={canEdit} onOpen={setViewing} onAdd={(r) => setRel({ defaultRelation: r })} />
+                <FamilyTree relatives={story.relatives} babyName={baby.name} babyId={baby.id} canEdit={canEdit} onOpen={setViewing} onAdd={(r) => setRel({ defaultRelation: r })} />
               </Card>
             </div>
             {GROUPS.map(([title, keys]) => {
@@ -185,7 +240,7 @@ export default function Historia() {
                     <div className="flex flex-col gap-3">
                       {list.map(r => (
                         <Card key={r.id} className="flex items-start gap-3.5 px-4 py-3.5">
-                          <span className="flex size-10 flex-none items-center justify-center rounded-full bg-peach font-bold text-peach-ink">{initial(r.name)}</span>
+                          <button type="button" onClick={() => setViewing(r.id)} aria-label={`Ver a ${r.name}`} className="flex-none rounded-full"><PersonAvatar person={r} babyId={baby.id} size={44} /></button>
                           <div className="min-w-0 flex-1">
                             <div className="break-words text-[15px] font-bold">{r.name}</div>
                             <Pill className="mt-1">{REL[r.relation]}</Pill>
@@ -204,13 +259,13 @@ export default function Historia() {
                 </div>
               );
             })}
-          </section>
+          </section>}
         </div>
       )}
 
       {birthOpen && <BirthModal baby={baby} birth={b} onClose={() => setBirthOpen(false)} onSaved={load} />}
-      {viewing && <RelativeDetail relative={viewing} canEdit={canEdit} onClose={() => setViewing(null)}
-        onEdit={() => { setRel({ relative: viewing }); setViewing(null); }} onDelete={() => { setDeleting(viewing); setViewing(null); }} />}
+      {viewingRel && <RelativeDetail baby={baby} relative={viewingRel} canEdit={canEdit} onChanged={load} onClose={() => setViewing(null)}
+        onEdit={() => { setRel({ relative: viewingRel }); setViewing(null); }} onDelete={() => { setDeleting(viewingRel); setViewing(null); }} />}
       {rel && <RelativeModal baby={baby} relative={rel.relative} defaultRelation={rel.defaultRelation} onClose={() => setRel(null)} onSaved={load} />}
       {deleting && (
         <ConfirmModal title="Eliminar familiar" onClose={() => setDeleting(null)}

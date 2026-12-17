@@ -24,6 +24,7 @@ app.use('/api', (req, res, next) => {
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/babies/:babyId/photos', require('./routes/photos'));
+app.use('/api/babies/:babyId/relatives', require('./routes/relativePhotos'));
 const { readUnsubToken, esc } = require('./services/mailer');
 const unsubscribe = async (req, res, next) => {
   try {
