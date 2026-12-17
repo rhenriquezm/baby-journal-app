@@ -67,6 +67,21 @@ call "foto pública del hito" 200 "$B/api/public/$SLUG/photo/$PID"
 call "pausar página" 200 -b "$TMP/a" -H "$J" -X PUT -d '{"active":false,"sections":{"growth":true}}' "$B/api/babies/$BID/public"
 call "pausada → 404" 404 "$B/api/public/$SLUG"
 
+echo "Mi historia (nacimiento y familia)"
+call "historia vacía" 200 -b "$TMP/a" "$B/api/babies/$BID/story"; has '"relatives":\[\]' "sin familiares al inicio"
+call "guardar datos de nacimiento" 200 -b "$TMP/a" -H "$J" -X PUT -d '{"birth_place":"Hospital Test","birth_time":"08:45","birth_weight_g":3450,"birth_length_cm":50.5,"birth_head_cm":34,"birth_gestation_weeks":39,"birth_notes":"Un martes"}' "$B/api/babies/$BID/birth"
+call "peso fuera de rango → 400" 400 -b "$TMP/a" -H "$J" -X PUT -d '{"birth_weight_g":99999}' "$B/api/babies/$BID/birth"
+call "agregar abuela" 201 -b "$TMP/a" -H "$J" -d '{"relation":"abuela_materna","name":"Rosa","note":"Cocina rico"}' "$B/api/babies/$BID/relatives"; RID=$(field "['id']")
+call "agregar madre" 201 -b "$TMP/a" -H "$J" -d '{"relation":"madre","name":"Camila"}' "$B/api/babies/$BID/relatives"
+call "parentesco inválido → 400" 400 -b "$TMP/a" -H "$J" -d '{"relation":"vecino","name":"x"}' "$B/api/babies/$BID/relatives"
+call "historia completa" 200 -b "$TMP/a" "$B/api/babies/$BID/story"; has '"birth_weight_g":3450' "peso guardado"; has '"birth_time":"08:45"' "hora guardada"
+python3 -c "import json; r=json.load(open('$TMP/body'))['relatives']; assert [x['relation'] for x in r]==['madre','abuela_materna'], r" && echo "  ✔ familiares ordenados (madre antes que abuela)" || { echo "  ✘ orden de familiares"; FAILS=$((FAILS+1)); }
+call "editar familiar" 200 -b "$TMP/a" -H "$J" -X PATCH -d '{"relation":"abuela_paterna","name":"Rosa M.","note":null}' "$B/api/babies/$BID/relatives/$RID"
+call "otra cuenta no ve la historia → 404" 404 -b "$TMP/b" "$B/api/babies/$BID/story"
+call "otra cuenta no edita nacimiento → 404" 404 -b "$TMP/b" -H "$J" -X PUT -d '{"birth_place":"x"}' "$B/api/babies/$BID/birth"
+call "otra cuenta no borra familiar → 404" 404 -b "$TMP/b" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/relatives/$RID"
+call "borrar familiar" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/relatives/$RID"
+
 echo "Borrado"
 call "borrar hito (con sus fotos)" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/milestones/$MID"; has '"photos_deleted":1' "se eliminó 1 foto"
 call "foto ya no existe → 404" 404 -b "$TMP/a" "$B/api/babies/$BID/photos/$PID/thumb"

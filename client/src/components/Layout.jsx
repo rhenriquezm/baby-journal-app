@@ -7,6 +7,7 @@ import AddMilestone from './AddMilestone.jsx';
 const NAV = [
   { to: '/', label: 'Inicio', icon: 'home', end: true },
   { to: '/controles', label: 'Controles', icon: 'chart' },
+  { to: '/historia', label: 'Mi historia', icon: 'heart' },
   { to: '/publico', label: 'Público', icon: 'globe' },
   { to: '/familia', label: 'Familia', icon: 'user' },
 ];
@@ -39,7 +40,7 @@ export { BabySwitcher };
 export default function Layout() {
   const { baby, canEdit, user, onLogout } = useApp();
   const [adding, setAdding] = useState(false);
-  const link = ({ isActive }) => `flex min-h-[52px] min-w-14 flex-col items-center justify-center gap-[3px] text-[11px] ${isActive ? 'font-bold text-brand' : 'font-semibold text-muted'}`;
+  const link = ({ isActive }) => `flex min-h-[52px] min-w-12 flex-col items-center justify-center gap-[3px] text-[11px] ${isActive ? 'font-bold text-brand' : 'font-semibold text-muted'}`;
   const side = ({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-[15px] font-semibold transition-colors ${isActive ? 'bg-white text-brand shadow-[0_0_0_1px_#EDE4DA]' : 'text-muted hover:bg-sand'}`;
 
   return (
@@ -70,6 +71,7 @@ export default function Layout() {
       <nav aria-label="Navegación principal" className="fixed inset-x-0 bottom-0 z-20 flex h-[76px] items-center justify-around border-t border-line bg-white px-2 lg:hidden print:hidden">
         <NavLink to="/" end className={link}><Icon name="home" />Inicio</NavLink>
         <NavLink to="/controles" className={link}><Icon name="chart" />Controles</NavLink>
+        <NavLink to="/historia" className={link}><Icon name="heart" />Historia</NavLink>
         <button aria-label="Agregar hito o foto" disabled={!canEdit} onClick={() => setAdding(true)}
           className="-mt-[26px] flex size-14 items-center justify-center rounded-full border-4 border-cream bg-brand text-white disabled:opacity-40"><Icon name="plus" size={26} stroke={2.2} /></button>
         <NavLink to="/publico" className={link}><Icon name="globe" />Público</NavLink>

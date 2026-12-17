@@ -1,0 +1,198 @@
+import { useCallback, useEffect, useState } from 'react';
+import { api } from '../lib/api.js';
+import { fmtLong } from '../lib/dates.js';
+import { useApp } from '../lib/store.jsx';
+import { Button, Card, ConfirmModal, ErrorText, Field, H2, Icon, Modal, PageHeader, Pill, inputCls, initial } from '../components/ui.jsx';
+
+const REL = {
+  madre: 'Madre', padre: 'Padre',
+  abuela_materna: 'Abuela materna', abuelo_materno: 'Abuelo materno', abuela_paterna: 'Abuela paterna', abuelo_paterno: 'Abuelo paterno',
+  hermano: 'Hermano/a', tio: 'Tío/a', padrino: 'Padrino', madrina: 'Madrina', otro: 'Otro familiar',
+};
+const GROUPS = [
+  ['Mis padres', ['madre', 'padre']],
+  ['Mis abuelos', ['abuela_materna', 'abuelo_materno', 'abuela_paterna', 'abuelo_paterno']],
+  ['Mi otra familia', ['hermano', 'tio', 'padrino', 'madrina', 'otro']],
+];
+const comma = (v) => String(v).replace('.', ',');
+const num = (v) => v === '' ? null : Number(String(v).replace(',', '.'));
+
+function Dato({ label, children }) {
+  return (
+    <div className="min-w-0 rounded-2xl bg-sand/60 p-3.5">
+      <div className="text-xs font-semibold text-muted">{label}</div>
+      <div className="mt-0.5 break-words text-[17px] font-bold">{children}</div>
+    </div>
+  );
+}
+
+function BirthModal({ baby, birth, onClose, onSaved }) {
+  const [f, setF] = useState({
+    birth_place: birth.birth_place || '', birth_time: birth.birth_time || '',
+    weight_kg: birth.birth_weight_g ? comma(birth.birth_weight_g / 1000) : '',
+    birth_length_cm: birth.birth_length_cm ? comma(birth.birth_length_cm) : '', birth_head_cm: birth.birth_head_cm ? comma(birth.birth_head_cm) : '',
+    birth_gestation_weeks: birth.birth_gestation_weeks ?? '', birth_notes: birth.birth_notes || '',
+  });
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const dec = { className: inputCls, type: 'text', inputMode: 'decimal' };
+  const submit = async (e) => {
+    e.preventDefault(); setErr(''); setBusy(true);
+    const kg = num(f.weight_kg);
+    try {
+      await api(`/babies/${baby.id}/birth`, 'PUT', {
+        birth_place: f.birth_place || null, birth_time: f.birth_time || null,
+        birth_weight_g: kg == null ? null : Math.round(kg * 1000),
+        birth_length_cm: num(f.birth_length_cm), birth_head_cm: num(f.birth_head_cm),
+        birth_gestation_weeks: f.birth_gestation_weeks === '' ? null : Number(f.birth_gestation_weeks),
+        birth_notes: f.birth_notes || null,
+      });
+      await onSaved(); onClose();
+    } catch (e) { setErr(e.message.includes('inválidos') ? 'Revisa los valores: peso entre 0,3 y 7 kg, talla entre 20 y 70 cm, semanas entre 22 y 45.' : e.message); setBusy(false); }
+  };
+  return (
+    <Modal title="Datos de mi nacimiento" onClose={onClose}>
+      <form onSubmit={submit} className="space-y-5">
+        <Field label="Lugar (clínica u hospital, ciudad)"><input className={inputCls} placeholder="Hospital Sótero del Río, Santiago" value={f.birth_place} onChange={set('birth_place')} maxLength={200} /></Field>
+        <div className="grid grid-cols-2 gap-3.5">
+          <Field label="Hora"><input className={inputCls} type="time" value={f.birth_time} onChange={set('birth_time')} /></Field>
+          <Field label="Semanas de gestación"><input className={inputCls} type="number" inputMode="numeric" min="22" max="45" placeholder="39" value={f.birth_gestation_weeks} onChange={set('birth_gestation_weeks')} /></Field>
+        </div>
+        <div className="grid grid-cols-3 gap-3.5">
+          <Field label="Peso (kg)"><input {...dec} placeholder="3,45" value={f.weight_kg} onChange={set('weight_kg')} /></Field>
+          <Field label="Talla (cm)"><input {...dec} placeholder="50" value={f.birth_length_cm} onChange={set('birth_length_cm')} /></Field>
+          <Field label="Cabeza (cm)"><input {...dec} placeholder="34" value={f.birth_head_cm} onChange={set('birth_head_cm')} /></Field>
+        </div>
+        <Field label="Cómo fue (opcional)"><textarea className={`${inputCls} py-3`} rows={4} placeholder="Quién estuvo, la anécdota del día, el origen del nombre…" value={f.birth_notes} onChange={set('birth_notes')} maxLength={5000} /></Field>
+        <ErrorText>{err}</ErrorText>
+        <Button className="w-full" disabled={busy}>Guardar</Button>
+      </form>
+    </Modal>
+  );
+}
+
+function RelativeModal({ baby, relative, defaultRelation, onClose, onSaved }) {
+  const editing = !!relative;
+  const [f, setF] = useState({ relation: relative?.relation || defaultRelation || 'madre', name: relative?.name || '', note: relative?.note || '' });
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const submit = async (e) => {
+    e.preventDefault(); setErr(''); setBusy(true);
+    try {
+      await api(editing ? `/babies/${baby.id}/relatives/${relative.id}` : `/babies/${baby.id}/relatives`, editing ? 'PATCH' : 'POST', { relation: f.relation, name: f.name, note: f.note || null });
+      await onSaved(); onClose();
+    } catch (e) { setErr(e.message); setBusy(false); }
+  };
+  return (
+    <Modal title={editing ? 'Editar familiar' : 'Agregar familiar'} onClose={onClose}>
+      <form onSubmit={submit} className="space-y-5">
+        <Field label="Parentesco"><select className={inputCls} value={f.relation} onChange={set('relation')}>
+          {Object.entries(REL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select></Field>
+        <Field label="Nombre"><input className={inputCls} value={f.name} onChange={set('name')} maxLength={160} required autoFocus /></Field>
+        <Field label="Algo sobre esta persona (opcional)"><textarea className={`${inputCls} py-3`} rows={3} placeholder="De dónde es, a qué se dedica, qué le gusta hacer contigo…" value={f.note} onChange={set('note')} maxLength={1000} /></Field>
+        <ErrorText>{err}</ErrorText>
+        <Button className="w-full" disabled={busy}>{editing ? 'Guardar cambios' : 'Agregar'}</Button>
+      </form>
+    </Modal>
+  );
+}
+
+export default function Historia() {
+  const { baby, canEdit } = useApp();
+  const [story, setStory] = useState(null);
+  const [err, setErr] = useState('');
+  const [birthOpen, setBirthOpen] = useState(false);
+  const [rel, setRel] = useState(null); // { relative?, defaultRelation? }
+  const [deleting, setDeleting] = useState(null);
+  const id = baby?.id;
+  const load = useCallback(async () => {
+    if (!id) return;
+    try { setStory(await api(`/babies/${id}/story`)); setErr(''); } catch (e) { setErr(e.message); }
+  }, [id]);
+  useEffect(() => { setStory(null); load(); }, [load]);
+  if (!baby) return null;
+  const b = story?.birth;
+  const hasBirth = b && BIRTH_FIELDS.some(k => b[k] != null && b[k] !== '');
+  const none = !story?.relatives.length;
+
+  return (
+    <div>
+      <PageHeader title="Mi historia" subtitle={`Quién es la familia de ${baby.name} y cómo fue su llegada`} />
+      <ErrorText>{err}</ErrorText>
+      {story && (
+        <div className="grid gap-8 lg:grid-cols-2 lg:items-start lg:gap-10">
+          <section className="min-w-0">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <H2>Mi nacimiento</H2>
+              {canEdit && <button onClick={() => setBirthOpen(true)} className="flex min-h-11 items-center gap-1.5 px-1 text-sm font-bold text-brand"><Icon name="edit" size={18} />{hasBirth ? 'Editar' : 'Agregar datos'}</button>}
+            </div>
+            <Card className="p-5 lg:p-6">
+              <div className="text-sm text-muted">Nací el</div>
+              <div className="mt-0.5 font-display text-2xl font-semibold leading-snug">{fmtLong(baby.birth_date)}{b.birth_time && <span className="text-muted"> · {b.birth_time} h</span>}</div>
+              {hasBirth ? (
+                <>
+                  {b.birth_place && <div className="mt-4 flex items-start gap-2 text-[15px]"><span className="font-semibold text-muted">En</span><span className="font-bold">{b.birth_place}</span></div>}
+                  <div className="mt-5 grid grid-cols-2 gap-3">
+                    {b.birth_weight_g != null && <Dato label="Peso">{comma(b.birth_weight_g / 1000)} kg</Dato>}
+                    {b.birth_length_cm != null && <Dato label="Talla">{comma(b.birth_length_cm)} cm</Dato>}
+                    {b.birth_head_cm != null && <Dato label="Cabeza">{comma(b.birth_head_cm)} cm</Dato>}
+                    {b.birth_gestation_weeks != null && <Dato label="Gestación">{b.birth_gestation_weeks} semanas</Dato>}
+                  </div>
+                  {b.birth_notes && <p className="mt-5 whitespace-pre-line text-[15px] leading-relaxed text-ink/80">{b.birth_notes}</p>}
+                </>
+              ) : <p className="mt-4 text-sm leading-relaxed text-muted">Aún no hay datos. Agrega el lugar, el peso, la talla y cómo fue el día.</p>}
+            </Card>
+          </section>
+
+          <section className="min-w-0 space-y-8">
+            {GROUPS.map(([title, keys]) => {
+              const list = story.relatives.filter(r => keys.includes(r.relation));
+              return (
+                <div key={title}>
+                  <div className="mb-4 flex items-center justify-between gap-3">
+                    <H2>{title}</H2>
+                    {canEdit && <button onClick={() => setRel({ defaultRelation: keys[0] })} className="flex min-h-11 items-center gap-1.5 px-1 text-sm font-bold text-brand"><Icon name="plus" size={18} stroke={2.2} />Agregar</button>}
+                  </div>
+                  {list.length === 0 ? <p className="rounded-2xl border border-dashed border-field px-4 py-5 text-sm text-muted">Nadie agregado todavía.</p> : (
+                    <div className="flex flex-col gap-3">
+                      {list.map(r => (
+                        <Card key={r.id} className="flex items-start gap-3.5 px-4 py-3.5">
+                          <span className="flex size-10 flex-none items-center justify-center rounded-full bg-peach font-bold text-peach-ink">{initial(r.name)}</span>
+                          <div className="min-w-0 flex-1">
+                            <div className="break-words text-[15px] font-bold">{r.name}</div>
+                            <Pill className="mt-1">{REL[r.relation]}</Pill>
+                            {r.note && <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink/75">{r.note}</p>}
+                          </div>
+                          {canEdit && (
+                            <div className="flex flex-none gap-1">
+                              <button aria-label={`Editar a ${r.name}`} onClick={() => setRel({ relative: r })} className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sand"><Icon name="edit" size={20} /></button>
+                              <button aria-label={`Eliminar a ${r.name}`} onClick={() => setDeleting(r)} className="flex size-11 items-center justify-center rounded-full text-red-700 hover:bg-sand"><Icon name="trash" size={20} /></button>
+                            </div>
+                          )}
+                        </Card>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {none && !canEdit && <p className="text-sm text-muted">Quien edita el diario puede agregar a la familia.</p>}
+          </section>
+        </div>
+      )}
+
+      {birthOpen && <BirthModal baby={baby} birth={b} onClose={() => setBirthOpen(false)} onSaved={load} />}
+      {rel && <RelativeModal baby={baby} relative={rel.relative} defaultRelation={rel.defaultRelation} onClose={() => setRel(null)} onSaved={load} />}
+      {deleting && (
+        <ConfirmModal title="Eliminar familiar" onClose={() => setDeleting(null)}
+          onConfirm={async () => { await api(`/babies/${baby.id}/relatives/${deleting.id}`, 'DELETE'); await load(); }}>
+          ¿Eliminar a <b>{deleting.name}</b> de la familia?
+        </ConfirmModal>
+      )}
+    </div>
+  );
+}
+const BIRTH_FIELDS = ['birth_place', 'birth_time', 'birth_weight_g', 'birth_length_cm', 'birth_head_cm', 'birth_gestation_weeks', 'birth_notes'];

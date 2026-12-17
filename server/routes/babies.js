@@ -163,6 +163,60 @@ router.delete('/:babyId/checkups/:id', requireMembership(EDIT), wrap(async (req,
   res.json({ ok: true });
 }));
 
+// ---- Sobre el bebé: datos del nacimiento y familiares
+const BIRTH_COLS = ['birth_place', 'birth_time', 'birth_weight_g', 'birth_length_cm', 'birth_head_cm', 'birth_gestation_weeks', 'birth_notes'];
+const RELATIONS = ['madre', 'padre', 'abuela_materna', 'abuelo_materno', 'abuela_paterna', 'abuelo_paterno', 'hermano', 'tio', 'padrino', 'madrina', 'otro'];
+const relOrder = (r) => RELATIONS.indexOf(r);
+
+router.get('/:babyId/story', requireMembership(), wrap(async (req, res) => {
+  const id = +req.params.babyId;
+  const [[b]] = await db.query(`SELECT ${BIRTH_COLS.join(', ')} FROM babies WHERE id = ?`, [id]);
+  const [rel] = await db.query('SELECT id, relation, name, note FROM relatives WHERE baby_id = ? ORDER BY id', [id]);
+  rel.sort((a, c) => relOrder(a.relation) - relOrder(c.relation) || a.id - c.id);
+  res.json({
+    birth: { ...b, birth_time: b.birth_time ? String(b.birth_time).slice(0, 5) : null, birth_length_cm: b.birth_length_cm && +b.birth_length_cm, birth_head_cm: b.birth_head_cm && +b.birth_head_cm },
+    relatives: rel,
+  });
+}));
+
+router.put('/:babyId/birth', requireMembership(EDIT), wrap(async (req, res) => {
+  const p = z.object({
+    birth_place: z.string().trim().max(200).nullish(),
+    birth_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullish(),
+    birth_weight_g: z.number().int().min(300).max(7000).nullish(),
+    birth_length_cm: z.number().min(20).max(70).nullish(),
+    birth_head_cm: z.number().min(20).max(50).nullish(),
+    birth_gestation_weeks: z.number().int().min(22).max(45).nullish(),
+    birth_notes: z.string().trim().max(5000).nullish(),
+  }).strict().safeParse(req.body);
+  if (!p.success) return bad(res);
+  const vals = BIRTH_COLS.map(k => p.data[k] === undefined || p.data[k] === '' ? null : p.data[k]);
+  await db.query(`UPDATE babies SET ${BIRTH_COLS.map(k => `${k} = ?`).join(', ')} WHERE id = ?`, [...vals, +req.params.babyId]);
+  res.json({ ok: true });
+}));
+
+const relative = z.object({ relation: z.enum(RELATIONS), name: z.string().trim().min(1).max(160), note: z.string().trim().max(1000).nullish() });
+
+router.post('/:babyId/relatives', requireMembership(EDIT), wrap(async (req, res) => {
+  const p = relative.strict().safeParse(req.body);
+  if (!p.success) return bad(res);
+  const [r] = await db.query('INSERT INTO relatives (baby_id, relation, name, note) VALUES (?, ?, ?, ?)', [+req.params.babyId, p.data.relation, p.data.name, p.data.note || null]);
+  res.status(201).json({ id: r.insertId });
+}));
+
+router.patch('/:babyId/relatives/:id', requireMembership(EDIT), wrap(async (req, res) => {
+  const p = relative.strict().safeParse(req.body);
+  if (!p.success) return bad(res);
+  const [r] = await db.query('UPDATE relatives SET relation = ?, name = ?, note = ? WHERE id = ? AND baby_id = ?', [p.data.relation, p.data.name, p.data.note || null, +req.params.id, +req.params.babyId]);
+  if (!r.affectedRows) return res.status(404).json({ error: 'No encontrado' });
+  res.json({ ok: true });
+}));
+
+router.delete('/:babyId/relatives/:id', requireMembership(EDIT), wrap(async (req, res) => {
+  await db.query('DELETE FROM relatives WHERE id = ? AND baby_id = ?', [+req.params.id, +req.params.babyId]);
+  res.json({ ok: true });
+}));
+
 // ---- Familia
 router.get('/:babyId/members', requireMembership(), wrap(async (req, res) => {
   const [rows] = await db.query('SELECT u.id, u.email, m.role FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.baby_id = ? ORDER BY FIELD(m.role, "owner", "editor", "viewer"), u.email', [+req.params.babyId]);
