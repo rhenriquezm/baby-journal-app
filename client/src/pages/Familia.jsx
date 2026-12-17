@@ -39,7 +39,7 @@ export default function Familia() {
         </section>
         <section className="min-w-0 space-y-6">
           {owner && (
-            <form onSubmit={invite} className="space-y-5 rounded-[18px] border border-line bg-white p-5 lg:p-6">
+            <form onSubmit={invite} className="space-y-5 rounded-[22px] border border-line bg-white p-5 lg:p-6">
               <H2>Dar acceso</H2>
               <p className="-mt-2 text-[13px] leading-relaxed text-muted">La persona debe haberse registrado antes con su correo.</p>
               <Field label="Correo"><input className={inputCls} type="email" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} required /></Field>
@@ -53,7 +53,7 @@ export default function Familia() {
             <div className="mt-2 text-sm text-muted">Nació el {fmtDayYear(baby.birth_date)} · {ageLong(baby.birth_date)}</div>
             <button onClick={() => nav('/nuevo-bebe')} className="mt-4 min-h-11 text-sm font-bold text-brand">+ Agregar otro bebé</button>
           </Card>
-          <Link to="/publico" className="flex min-h-14 items-center gap-3.5 rounded-[18px] border border-line bg-white px-4 py-3 lg:hidden">
+          <Link to="/publico" className="flex min-h-14 items-center gap-3.5 rounded-[22px] border border-line bg-white px-4 py-3 lg:hidden">
             <span className="flex size-10 flex-none items-center justify-center rounded-xl bg-mist text-mist-ink"><Icon name="globe" size={22} /></span>
             <span className="min-w-0 flex-1"><span className="block text-[15px] font-bold">Página pública</span><span className="block text-[13px] text-muted">Comparte hitos con quien quieras</span></span>
             <Icon name="back" size={18} className="rotate-180 text-muted" />

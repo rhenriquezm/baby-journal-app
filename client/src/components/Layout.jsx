@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useApp } from '../lib/store.jsx';
 import { Icon, initial } from './ui.jsx';
 import AddMilestone from './AddMilestone.jsx';
+import { Doodles, Logo } from './Brand.jsx';
 
 const NAV = [
   { to: '/', label: 'Inicio', icon: 'home', end: true },
@@ -20,7 +21,7 @@ function BabySwitcher({ align = 'right' }) {
   return (
     <div className="relative">
       <button aria-label="Cambiar de bebé" aria-expanded={open} onClick={() => setOpen(!open)}
-        className="flex size-11 items-center justify-center rounded-full border-2 border-white bg-peach text-base font-bold text-peach-ink shadow-[0_0_0_1px_#EDE4DA]">{initial(baby.name)}</button>
+        className="flex size-11 items-center justify-center rounded-full border-2 border-white bg-peach text-base font-bold text-peach-ink shadow-[0_0_0_1px_var(--color-line)]">{initial(baby.name)}</button>
       {open && (
         <div className={`absolute z-30 mt-2 w-56 rounded-2xl border border-line bg-white p-1.5 shadow-lg ${align === 'right' ? 'right-0' : 'left-0'}`}>
           {babies.map(b => (
@@ -41,14 +42,14 @@ export default function Layout() {
   const { baby, canEdit, user, onLogout } = useApp();
   const [adding, setAdding] = useState(false);
   const link = ({ isActive }) => `flex min-h-[52px] flex-col items-center justify-center gap-[3px] text-[11px] ${isActive ? 'font-bold text-brand' : 'font-semibold text-muted'}`;
-  const side = ({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-[15px] font-semibold transition-colors ${isActive ? 'bg-white text-brand shadow-[0_0_0_1px_#EDE4DA]' : 'text-muted hover:bg-sand'}`;
+  const side = ({ isActive }) => `flex min-h-11 items-center gap-3 rounded-2xl px-3.5 text-[15px] font-semibold transition-colors ${isActive ? 'bg-white text-brand shadow-[0_4px_12px_-6px_rgba(110,90,190,0.45)]' : 'text-muted hover:bg-white/60'}`;
 
   return (
     <div className="min-h-screen lg:flex">
       {/* Barra lateral (escritorio) */}
-      <aside className="sticky top-0 hidden h-screen w-[264px] flex-none flex-col border-r border-line bg-[#F7F1E9] p-5 lg:flex print:hidden">
-        <div className="font-display text-xl font-semibold">Diario de hitos</div>
-        {baby && <div className="mt-5 flex items-center gap-3 rounded-2xl bg-white p-3 shadow-[0_0_0_1px_#EDE4DA]">
+      <aside className="sticky top-0 hidden h-screen w-[264px] flex-none flex-col border-r border-line bg-gradient-to-b from-pink/70 via-lilac/60 to-mist/70 p-5 lg:flex print:hidden">
+        <Logo size={40} />
+        {baby && <div className="mt-5 flex items-center gap-3 rounded-2xl bg-white p-3 shadow-[0_0_0_1px_var(--color-line)]">
           <BabySwitcher align="left" />
           <div className="min-w-0"><div className="text-xs font-semibold text-muted">Diario de</div><div className="truncate text-[15px] font-bold">{baby.name}</div></div>
         </div>}
@@ -56,7 +57,7 @@ export default function Layout() {
           {NAV.map(n => <NavLink key={n.to} to={n.to} end={n.end} className={side}><Icon name={n.icon} size={22} />{n.label}</NavLink>)}
           <NavLink to="/pdf" className={side}><Icon name="doc" size={22} />PDF del historial</NavLink>
         </nav>
-        {canEdit && <button onClick={() => setAdding(true)} className="mt-6 flex min-h-12 items-center justify-center gap-2 rounded-[14px] bg-brand text-[15px] font-bold text-white hover:bg-brand-dark"><Icon name="plus" size={20} stroke={2.2} />Agregar hito</button>}
+        {canEdit && <button onClick={() => setAdding(true)} className="mt-6 flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand text-[15px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(90,103,216,0.7)] hover:bg-brand-dark"><Icon name="plus" size={20} stroke={2.2} />Agregar hito</button>}
         <div className="mt-auto border-t border-line pt-4">
           <div className="truncate text-xs text-muted">{user.email}</div>
           <button onClick={onLogout} className="mt-1 flex min-h-11 items-center gap-2 text-sm font-semibold text-muted hover:text-ink"><Icon name="out" size={18} />Cerrar sesión</button>
@@ -64,11 +65,11 @@ export default function Layout() {
       </aside>
 
       <main className="min-w-0 flex-1 pb-28 lg:pb-12">
-        <div className="mx-auto w-full max-w-[1080px] px-5 pt-8 lg:px-12 lg:pt-12"><Outlet context={{ openAdd: () => setAdding(true) }} /></div>
+        <div className="relative mx-auto w-full max-w-[1080px] px-5 pt-8 lg:px-12 lg:pt-12"><Doodles className="absolute right-5 top-6 hidden h-24 w-32 sm:block lg:right-12 lg:top-10" /><Outlet context={{ openAdd: () => setAdding(true) }} /></div>
       </main>
 
       {/* Barra inferior (móvil) */}
-      <nav aria-label="Navegación principal" className="fixed inset-x-0 bottom-0 z-20 grid h-[76px] grid-cols-5 items-center border-t border-line bg-white px-2 lg:hidden print:hidden">
+      <nav aria-label="Navegación principal" className="fixed inset-x-0 bottom-0 z-20 grid h-[76px] grid-cols-5 items-center rounded-t-[28px] border-t border-line bg-white/95 px-2 shadow-[0_-10px_30px_-18px_rgba(110,90,190,0.5)] backdrop-blur lg:hidden print:hidden">
         <NavLink to="/" end className={link}><Icon name="home" />Inicio</NavLink>
         <NavLink to="/controles" className={link}><Icon name="chart" />Controles</NavLink>
         <button aria-label="Agregar hito o foto" disabled={!canEdit} onClick={() => setAdding(true)}

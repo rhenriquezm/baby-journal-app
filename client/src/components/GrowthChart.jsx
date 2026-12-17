@@ -23,18 +23,18 @@ export default function GrowthChart({ metric, baby, checkups }) {
 
   return (
     <svg role="img" aria-label={`Gráfico de ${m.label.toLowerCase()} del bebé entre 0 y ${xmax} meses frente a la zona normal de la OMS`} viewBox="0 0 350 184" width="100%" className="mt-1.5 block">
-      <g stroke="#EDE4DA" strokeWidth="1">{ticksY.map((v) => <line key={v} x1={X0} x2={X1} y1={sy(v)} y2={sy(v)} />)}</g>
-      <polygon points={band} fill="#E3EFF0" />
-      <polyline points={p50.map((v, i) => `${sx(i)},${sy(v)}`).join(' ')} fill="none" stroke="#7FA9AE" strokeWidth="1.5" strokeDasharray="4 4" />
-      {pts.length > 1 && <polyline points={pts.map(p => `${sx(p.x)},${sy(p.y)}`).join(' ')} fill="none" stroke="#2F6F5E" strokeWidth="2.5" strokeLinejoin="round" />}
+      <g stroke="#F0E4EC" strokeWidth="1">{ticksY.map((v) => <line key={v} x1={X0} x2={X1} y1={sy(v)} y2={sy(v)} />)}</g>
+      <polygon points={band} fill="#E9E1FB" />
+      <polyline points={p50.map((v, i) => `${sx(i)},${sy(v)}`).join(' ')} fill="none" stroke="#9AA3F0" strokeWidth="1.5" strokeDasharray="4 4" />
+      {pts.length > 1 && <polyline points={pts.map(p => `${sx(p.x)},${sy(p.y)}`).join(' ')} fill="none" stroke="#5A67D8" strokeWidth="2.5" strokeLinejoin="round" />}
       {pts.map((p, i) => i === pts.length - 1
-        ? <circle key={i} cx={sx(p.x)} cy={sy(p.y)} r="7" fill="#fff" stroke="#2F6F5E" strokeWidth="3" />
-        : <circle key={i} cx={sx(p.x)} cy={sy(p.y)} r="5" fill="#2F6F5E" />)}
-      <g fontSize="11" fill="#5B6670" textAnchor="end">{ticksY.map((v) => <text key={v} x="30" y={sy(v) + 4}>{f(v)}</text>)}</g>
-      <g fontSize="11" fill="#5B6670" textAnchor="middle">{ticksX.map((v, i) => i === ticksX.length - 1
+        ? <circle key={i} cx={sx(p.x)} cy={sy(p.y)} r="7" fill="#fff" stroke="#5A67D8" strokeWidth="3" />
+        : <circle key={i} cx={sx(p.x)} cy={sy(p.y)} r="5" fill="#5A67D8" />)}
+      <g fontSize="11" fill="#5E6578" textAnchor="end">{ticksY.map((v) => <text key={v} x="30" y={sy(v) + 4}>{f(v)}</text>)}</g>
+      <g fontSize="11" fill="#5E6578" textAnchor="middle">{ticksX.map((v, i) => i === ticksX.length - 1
         ? <text key={v} x={sx(v) + 8} y="170" textAnchor="end">{v} meses</text>
         : <text key={v} x={sx(v)} y="170">{v}</text>)}</g>
-      {!last && <text x="188" y="92" textAnchor="middle" fontSize="12" fill="#5B6670">Aún no hay mediciones</text>}
+      {!last && <text x="188" y="92" textAnchor="middle" fontSize="12" fill="#5E6578">Aún no hay mediciones</text>}
     </svg>
   );
 }

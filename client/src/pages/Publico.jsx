@@ -38,7 +38,7 @@ export default function Publico() {
             </div>
             {!pub.active && !pub.slug && (
               <label className="flex items-start gap-3 rounded-xl bg-peach p-3 text-sm text-peach-deep">
-                <input type="checkbox" className="mt-0.5 size-5 flex-none accent-[#2F6F5E]" checked={consent} onChange={e => setConsent(e.target.checked)} />
+                <input type="checkbox" className="mt-0.5 size-5 flex-none accent-brand" checked={consent} onChange={e => setConsent(e.target.checked)} />
                 Entiendo que cualquier persona con el enlace verá lo que elija mostrar de {baby.name} y que tengo derecho a compartirlo.
               </label>
             )}
@@ -67,7 +67,7 @@ export default function Publico() {
               {milestones.length === 0 && <p className="text-sm text-muted">Aún no hay hitos. Agrega uno desde Inicio.</p>}
               {milestones.map(m => (
                 <label key={m.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-2 hover:bg-sand">
-                  <input type="checkbox" className="size-5 accent-[#2F6F5E]" disabled={!owner} checked={!!m.is_public} onChange={() => toggleMilestone(m)} />
+                  <input type="checkbox" className="size-5 accent-brand" disabled={!owner} checked={!!m.is_public} onChange={() => toggleMilestone(m)} />
                   <span className="flex-1 text-[15px] font-semibold">{m.title}</span>
                   {!!m.is_public && <Pill>Público</Pill>}
                 </label>

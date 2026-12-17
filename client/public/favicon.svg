@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="dh-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#CFE5FF"/><stop offset="1" stop-color="#EBDDFF"/></linearGradient>
+    <mask id="dh-cut"><rect width="64" height="64" fill="#fff"/><circle cx="41" cy="27" r="14" fill="#000"/></mask>
+  </defs>
+  <rect width="64" height="64" rx="18" fill="url(#dh-bg)"/>
+  <circle cx="29" cy="35" r="17" fill="#FFD36E" mask="url(#dh-cut)"/>
+  <path d="M17 38q2.800 2.800 5.600 0M24.500 45.500q1.600 1.400 3.200 0" fill="none" stroke="#8A5A00" stroke-width="1.600" stroke-linecap="round"/>
+  <circle cx="15.500" cy="42" r="2.200" fill="#FF9DB8" opacity=".85"/>
+  <path d="M47 12.500L48.940 17.330L54.130 17.680L50.140 21.020L51.410 26.070L47 23.300L42.590 26.070L43.860 21.020L39.870 17.680L45.060 17.330Z" fill="#FF9DB8" stroke="#FF9DB8" stroke-width="1.500" stroke-linejoin="round"/>
+  <circle cx="52" cy="38" r="1.600" fill="#fff"/><circle cx="14" cy="16" r="1.400" fill="#fff"/><circle cx="50" cy="51" r="1.200" fill="#fff"/>
+</svg>

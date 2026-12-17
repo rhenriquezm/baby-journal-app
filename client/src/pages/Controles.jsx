@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../lib/store.jsx';
-import { ageMonthsFloat, ageShort, cm, fmtDayYear, kg } from '../lib/dates.js';
+import { ageMonthsFloat, ageShort, cm, fmtDayYear, fmtShort, kg } from '../lib/dates.js';
 import { METRICS, status } from '../lib/growth.js';
 import GrowthChart from '../components/GrowthChart.jsx';
 import AddCheckup from '../components/AddCheckup.jsx';
@@ -29,10 +29,10 @@ export default function Controles() {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px] lg:items-start lg:gap-8">
         <div className="min-w-0">
-          <div role="tablist" aria-label="Medida" className="flex gap-1 rounded-[14px] bg-sand p-1">
+          <div role="tablist" aria-label="Medida" className="flex gap-1 rounded-full bg-lilac/60 p-1">
             {Object.entries(METRICS).map(([k, m]) => (
               <button key={k} role="tab" aria-selected={metric === k} onClick={() => setMetric(k)}
-                className={`min-h-11 flex-1 rounded-[10px] text-sm ${metric === k ? 'bg-white font-bold shadow-[0_1px_2px_rgba(38,50,58,0.12)]' : 'font-semibold text-muted'}`}>{m.label}</button>
+                className={`min-h-11 flex-1 rounded-full text-sm ${metric === k ? 'bg-white font-bold shadow-[0_1px_2px_rgba(38,50,58,0.12)]' : 'font-semibold text-muted'}`}>{m.label}</button>
             ))}
           </div>
           <Card className="mt-4 px-4 pb-3 pt-4">
@@ -61,11 +61,31 @@ export default function Controles() {
       <section className="min-w-0">
         <h2 className="mb-4 mt-10 font-display text-xl font-semibold lg:mt-12">Historial de controles</h2>
         {checkups.length > 0 && (
-          <Card className="relative overflow-x-auto">
-            <table className="w-full min-w-[460px] border-collapse text-sm">
-              <thead><tr className="bg-sand text-left"><th className="px-4 py-3 font-bold">Fecha</th><th className="px-4 py-3 font-bold">Edad</th><th className="px-4 py-3 font-bold">Peso</th><th className="px-4 py-3 font-bold">Talla</th><th className="px-4 py-3 font-bold">Cabeza</th>{canEdit && <th className="w-24 px-2 py-3"><span className="sr-only">Acciones</span></th>}</tr></thead>
+          <div className="flex flex-col gap-3 sm:hidden">
+            {checkups.map(c => (
+              <Card key={c.id} className="px-4 py-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0"><div className="text-[15px] font-bold">{fmtDayYear(c.date)}</div><div className="mt-0.5 text-xs font-semibold text-muted">{ageShort(baby.birth_date, c.date)}</div></div>
+                  {canEdit && <div className="-mr-2 flex flex-none">
+                    <button aria-label={`Editar control del ${fmtDayYear(c.date)}`} onClick={() => setEditing(c)} className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sand hover:text-brand"><Icon name="edit" size={20} /></button>
+                    <button aria-label={`Eliminar control del ${fmtDayYear(c.date)}`} onClick={() => setDeleting(c)} className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sand hover:text-red-700"><Icon name="trash" size={20} /></button>
+                  </div>}
+                </div>
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  {[['Peso', kg(c.weight_kg)], ['Talla', cm(c.height_cm)], ['Cabeza', cm(c.head_cm)]].map(([l, v]) => (
+                    <div key={l} className="rounded-2xl bg-sand/70 px-3 py-2"><div className="text-[11px] font-semibold text-muted">{l}</div><div className="text-sm font-bold">{v}</div></div>
+                  ))}
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+        {checkups.length > 0 && (
+          <Card className="relative hidden overflow-x-auto sm:block">
+            <table className="w-full min-w-[340px] border-collapse text-[13px] sm:text-sm">
+              <thead><tr className="bg-sand text-left"><th className="px-2.5 py-3 sm:px-4 font-bold">Fecha</th><th className="px-2.5 py-3 sm:px-4 font-bold">Edad</th><th className="px-2.5 py-3 sm:px-4 font-bold">Peso</th><th className="px-2.5 py-3 sm:px-4 font-bold">Talla</th><th className="px-2.5 py-3 sm:px-4 font-bold">Cabeza</th>{canEdit && <th className="w-20 px-1 py-3"><span className="sr-only">Acciones</span></th>}</tr></thead>
               <tbody>{checkups.map(c => (
-                <tr key={c.id} className="border-t border-line"><td className="px-4 py-3">{fmtDayYear(c.date)}</td><td className="px-4 py-3">{ageShort(baby.birth_date, c.date)}</td><td className="px-4 py-3">{kg(c.weight_kg)}</td><td className="px-4 py-3">{cm(c.height_cm)}</td><td className="px-4 py-3">{cm(c.head_cm)}</td>{canEdit && <td className="px-2 py-1.5"><div className="flex justify-end">
+                <tr key={c.id} className="border-t border-line"><td className="whitespace-nowrap px-2.5 py-3 sm:px-4">{fmtShort(c.date)}</td><td className="px-2.5 py-3 sm:px-4">{ageShort(baby.birth_date, c.date)}</td><td className="whitespace-nowrap px-2.5 py-3 sm:px-4">{kg(c.weight_kg)}</td><td className="whitespace-nowrap px-2.5 py-3 sm:px-4">{cm(c.height_cm)}</td><td className="whitespace-nowrap px-2.5 py-3 sm:px-4">{cm(c.head_cm)}</td>{canEdit && <td className="px-2 py-1.5"><div className="flex justify-end">
                   <button aria-label={`Editar control del ${fmtDayYear(c.date)}`} onClick={() => setEditing(c)} className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-sand hover:text-brand"><Icon name="edit" size={18} /></button>
                   <button aria-label={`Eliminar control del ${fmtDayYear(c.date)}`} onClick={() => setDeleting(c)} className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-sand hover:text-red-700"><Icon name="trash" size={18} /></button>
                 </div></td>}</tr>

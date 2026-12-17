@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../lib/api.js';
+import { Logo, LogoMark } from '../components/Brand.jsx';
 import { Button, ErrorText, Field, inputCls } from '../components/ui.jsx';
 
 export default function Auth({ onDone }) {
@@ -12,17 +13,21 @@ export default function Auth({ onDone }) {
   };
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-2">
-      <div className="hidden flex-col justify-between bg-peach p-14 lg:flex">
-        <div className="font-display text-xl font-semibold text-peach-deep">Diario de hitos</div>
-        <div>
-          <h1 className="font-display text-6xl font-semibold leading-[1.05] text-peach-deep">Cada primera vez,<br />en un solo lugar.</h1>
-          <p className="mt-5 max-w-md text-lg text-peach-ink">Hitos, controles, curvas de crecimiento y avisos por correo para toda la familia. Privado por defecto.</p>
+      <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-pink via-lilac to-mist p-14 lg:flex">
+        <span aria-hidden="true" className="dh-float absolute -right-10 top-24 size-48 rounded-full bg-white/40" />
+        <span aria-hidden="true" className="dh-float absolute -left-12 bottom-28 size-40 rounded-full bg-butter/70 [animation-delay:2s]" />
+        <span aria-hidden="true" className="dh-float absolute right-24 bottom-40 size-16 rounded-full bg-mint/80 [animation-delay:4s]" />
+        <Logo size={48} textClass="text-2xl" className="relative" />
+        <div className="relative">
+          <h1 className="font-display text-6xl font-semibold leading-[1.05] text-lilac-ink">Cada primera vez,<br />en un solo lugar.</h1>
+          <p className="mt-5 max-w-md text-lg text-ink/75">Hitos, controles, curvas de crecimiento y avisos por correo para toda la familia. Privado por defecto.</p>
         </div>
-        <div className="text-sm text-peach-ink">Solo se comparte lo que tú decides.</div>
+        <div className="relative text-sm font-semibold text-ink/70">Solo se comparte lo que tú decides.</div>
       </div>
       <div className="flex min-h-screen items-center justify-center p-6 lg:min-h-0">
         <form onSubmit={submit} className="w-full max-w-sm space-y-4">
-          <div>
+          <div className="flex justify-center lg:hidden"><LogoMark size={72} /></div>
+          <div className="text-center lg:text-left">
             <h2 className="font-display text-[32px] font-semibold leading-tight">{mode === 'login' ? 'Bienvenida de vuelta' : 'Crea tu cuenta'}</h2>
             <p className="mt-1 text-sm text-muted">{mode === 'login' ? 'Entra para ver el diario de tu bebé.' : 'Empieza a guardar los momentos importantes.'}</p>
           </div>

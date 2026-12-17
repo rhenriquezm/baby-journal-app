@@ -3,7 +3,7 @@ import { useNavigate, useOutletContext } from 'react-router-dom';
 import { useApp } from '../lib/store.jsx';
 import { ageLong, ageShort, cm, daysBetween, fmtDay, fmtWeekday, kg, today } from '../lib/dates.js';
 import { BabySwitcher } from '../components/Layout.jsx';
-import { Card, ConfirmModal, H1, H2, IconBox, Icon, PhotoSlot, Pill } from '../components/ui.jsx';
+import { Card, ConfirmModal, H1, H2, IconBox, Icon, PhotoSlot, Pill, toneFor } from '../components/ui.jsx';
 import PhotoViewer from '../components/PhotoViewer.jsx';
 import AddMilestone from '../components/AddMilestone.jsx';
 import { api, photoSrc } from '../lib/api.js';
@@ -15,13 +15,13 @@ export function NextCheckup({ className = '' }) {
   const due = reminder?.due_date || checkups.find(c => c.next_checkup_date)?.next_checkup_date;
   const first = reminder?.days_before?.split(',')[0];
   return (
-    <button onClick={() => nav('/alerta')} className={`flex w-full min-w-0 items-center gap-3 rounded-2xl bg-peach p-4 text-left ${className}`}>
+    <button onClick={() => nav('/alerta')} className={`flex w-full min-w-0 items-center gap-3 rounded-3xl bg-peach p-4 text-left ${className}`}>
       <div className="flex size-10 flex-none items-center justify-center rounded-xl bg-white text-peach-ink"><Icon name="bell" size={22} /></div>
       <div className="min-w-0 flex-1">
         <div className="text-xs font-semibold text-peach-ink">Próximo control</div>
         {due ? <>
           <div className="truncate text-[15px] font-bold text-peach-deep">{reminder?.title || 'Control'}</div>
-          <div className="text-[13px] text-[#5C3A22]">{fmtWeekday(due)}{next && first ? ` · aviso ${first} días antes` : ' · sin aviso'}</div>
+          <div className="text-[13px] text-peach-ink">{fmtWeekday(due)}{next && first ? ` · aviso ${first} días antes` : ' · sin aviso'}</div>
         </> : <div className="text-[15px] font-bold text-peach-deep">Aún no hay uno programado</div>}
       </div>
     </button>
@@ -81,7 +81,7 @@ export default function Home() {
             <Card className="p-8 text-center">
               <div className="font-display text-xl font-semibold">Aquí empezará la historia de {baby.name}</div>
               <p className="mt-1 text-sm text-muted">Agrega el primer hito: una sonrisa, un diente, un paseo.</p>
-              {canEdit && <button onClick={openAdd} className="mt-4 min-h-12 rounded-[14px] bg-brand px-6 font-bold text-white">Agregar hito</button>}
+              {canEdit && <button onClick={openAdd} className="mt-4 min-h-12 rounded-full bg-brand px-6 font-bold text-white shadow-[0_8px_18px_-8px_rgba(90,103,216,0.7)]">Agregar hito</button>}
             </Card>
           ) : (
             <div className="flex flex-col gap-4">
@@ -103,12 +103,12 @@ export default function Home() {
                         </div>}
                       </div>
                     </div>
-                    <div className="mt-1.5 text-[13px] text-muted">{fmtDay(i.date)}{i.m.category ? ` · ${i.m.category}` : ''}</div>
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-muted">{fmtDay(i.date)}{i.m.category && <Pill tone={toneFor(i.m.category)}>{i.m.category}</Pill>}</div>
                     {i.m.note && <p className="mt-3 text-sm leading-relaxed text-ink/80">{i.m.note}</p>}
                   </div>
                 </Card>
               ) : (
-                <Card key={i.id} onClick={() => nav('/controles')} className="flex cursor-pointer items-center gap-3.5 px-4 py-3.5 hover:bg-[#FFFCF8]">
+                <Card key={i.id} onClick={() => nav('/controles')} className="flex cursor-pointer items-center gap-3.5 px-4 py-3.5 hover:bg-sand/60">
                   <IconBox name="chart" />
                   <div className="min-w-0 flex-1">
                     <div className="text-[15px] font-bold">Control · {ageShort(baby.birth_date, i.date)}</div>

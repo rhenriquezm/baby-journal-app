@@ -8,6 +8,8 @@ export const mes = (s) => MESES[parse(s).getMonth()];
 export const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export const fmtDay = (s) => { const d = parse(s); return `${d.getDate()} de ${MESES[d.getMonth()]}`; };
+// "10 sep 2026" (compacta, para tablas)
+export const fmtShort = (s) => { const d = parse(s); return `${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`; };
 export const fmtDayYear = (s) => `${fmtDay(s)} de ${parse(s).getFullYear()}`;
 export const fmtWeekday = (s) => { const d = parse(s); return `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`; };
 export const fmtLong = (s) => { const d = parse(s); return `${DIAS_LARGO[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`; };

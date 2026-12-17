@@ -98,7 +98,7 @@ export default function Alerta() {
       <div className="mt-5 rounded-2xl bg-peach p-5">
         <div className="text-xs font-semibold text-peach-ink">Así se verá el correo</div>
         <div className="mt-1 text-[15px] font-bold text-peach-deep">En {first} {first === 1 ? 'día' : 'días'}: {f.title.toLowerCase()}</div>
-        <div className="mt-0.5 text-[13px] text-[#5C3A22]">Incluye fecha, lugar que anotes y enlace para ver el historial.</div>
+        <div className="mt-0.5 text-[13px] text-peach-ink">Incluye fecha, lugar que anotes y enlace para ver el historial.</div>
       </div>
       <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1"><button onClick={sendTest} disabled={!reminder} className="min-h-11 text-sm font-bold text-brand underline disabled:opacity-40 disabled:no-underline">Enviarme un correo de prueba</button><span className="text-sm text-muted">{testMsg}</span></div>
       <p className="mt-2 text-xs leading-relaxed text-muted">Guarda los cambios antes de probar. Los avisos reales los envía una tarea programada cada 15 minutos.</p>

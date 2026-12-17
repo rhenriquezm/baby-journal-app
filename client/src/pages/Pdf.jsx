@@ -18,7 +18,7 @@ export default function Pdf() {
   const timeline = useMemo(() => [...ms.map(m => ({ d: m.date, t: m.title + (m.note ? `. ${m.note}` : '') })), ...cs.map(c => ({ d: c.date, t: 'Control médico' + (c.notes ? `. ${c.notes}` : '') }))].sort((a, b) => b.d.localeCompare(a.d)), [ms, cs]);
   if (!baby) return null;
   const h2 = 'mb-2 font-display text-lg font-semibold';
-  const toggle = (k, l) => <label className="flex min-h-11 items-center gap-2.5 text-sm font-semibold"><input type="checkbox" className="size-5 accent-[#2F6F5E]" checked={sec[k]} onChange={e => setSec({ ...sec, [k]: e.target.checked })} />{l}</label>;
+  const toggle = (k, l) => <label className="flex min-h-11 items-center gap-2.5 text-sm font-semibold"><input type="checkbox" className="size-5 accent-brand" checked={sec[k]} onChange={e => setSec({ ...sec, [k]: e.target.checked })} />{l}</label>;
 
   return (
     <div className="lg:grid lg:grid-cols-[300px_1fr] lg:gap-8 print:block">

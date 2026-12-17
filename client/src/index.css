@@ -1,27 +1,47 @@
 @import "tailwindcss";
 @theme {
-  --font-display: 'Fraunces', Georgia, serif;
-  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
-  --color-cream: #FBF7F2;
-  --color-ink: #26323A;
-  --color-muted: #5B6670;
-  --color-line: #EDE4DA;
-  --color-field: #D9CEC1;
-  --color-sand: #F1E9DF;
-  --color-peach: #F9DCC4;
-  --color-peach-ink: #7A3E1D;
-  --color-peach-deep: #3B2616;
-  --color-mist: #E3EFF0;
-  --color-mist-ink: #20515A;
-  --color-brand: #2F6F5E;
-  --color-brand-dark: #245749;
+  --font-display: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  --font-sans: 'Nunito', system-ui, sans-serif;
+  --color-cream: #FFFAF5;
+  --color-ink: #2E3445;
+  --color-muted: #5E6578;
+  --color-line: #F0E4EC;
+  --color-field: #D9CCDC;
+  --color-sand: #F6F0FB;
+  --color-peach: #FFE3D3;
+  --color-peach-ink: #8A4220;
+  --color-peach-deep: #4A2412;
+  --color-mist: #DDEFFC;
+  --color-mist-ink: #245B80;
+  --color-lilac: #E9E1FB;
+  --color-lilac-ink: #4B3F94;
+  --color-mint: #D7F2E6;
+  --color-mint-ink: #1F6049;
+  --color-butter: #FFF1C2;
+  --color-butter-ink: #7A5A00;
+  --color-pink: #FFDCE7;
+  --color-pink-ink: #94304F;
+  --color-brand: #5A67D8;
+  --color-brand-dark: #4A56BD;
 }
 html, body, #root { min-height: 100%; }
-body { margin: 0; background: var(--color-cream); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+body {
+  margin: 0; color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased;
+  background-color: var(--color-cream);
+  background-image:
+    radial-gradient(560px 380px at 0% 0%, #FFE6EF 0%, transparent 70%),
+    radial-gradient(520px 380px at 100% 6%, #E1F0FF 0%, transparent 70%),
+    radial-gradient(560px 420px at 100% 100%, #FFF1C9 0%, transparent 70%),
+    radial-gradient(480px 360px at 0% 100%, #E5F7EC 0%, transparent 70%);
+  background-attachment: fixed;
+}
 button, input, select, textarea { font-family: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 3px solid #7FA9AE; outline-offset: 2px; }
+:focus-visible { outline: 3px solid #9AA3F0; outline-offset: 2px; }
+@keyframes dh-float { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-6px) rotate(4deg); } }
+.dh-float { animation: dh-float 6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .dh-float { animation: none; } }
 @media print {
   @page { size: A4; margin: 0; }
-  body { background: #fff; }
+  body { background: #fff !important; background-image: none !important; }
 }

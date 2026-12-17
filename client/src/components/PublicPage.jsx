@@ -1,5 +1,6 @@
 import { ageLong, ageLongAt, cm, kg } from '../lib/dates.js';
 import { Icon, IconBox, PhotoSlot } from './ui.jsx';
+import { LogoMark } from './Brand.jsx';
 
 // Vista de la página pública (la ve cualquiera con el enlace). Mockup 4.
 export default function PublicPage({ baby, milestones, growth, preview = false, photoUrl = () => null }) {
@@ -10,7 +11,7 @@ export default function PublicPage({ baby, milestones, growth, preview = false, 
         ? <img src={cover} alt={`Foto de ${baby.name}`} className={`w-full object-cover ${preview ? 'h-52' : 'h-[300px] md:h-[380px]'}`} />
         : <PhotoSlot className={`w-full ${preview ? 'h-52' : 'h-[300px] md:h-[380px]'}`}>Foto de portada</PhotoSlot>}
       <div className="mx-auto max-w-3xl px-4">
-        <div className="relative -mt-9 rounded-[22px] border border-line bg-white px-[18px] pb-4 pt-[18px] text-center">
+        <div className="relative -mt-9 rounded-[28px] border border-line bg-white px-[18px] pb-4 pt-[18px] text-center shadow-[0_12px_30px_-16px_rgba(110,90,190,0.45)]">
           <div className="text-xs font-bold tracking-[0.06em] text-muted">LA HISTORIA DE</div>
           <h1 className="mt-1 font-display text-[34px] font-semibold leading-[1.1] md:text-5xl">{baby.name}</h1>
           <div className="mt-2 inline-block rounded-full bg-peach px-3 py-1 text-[13px] font-bold text-peach-ink">{ageLong(baby.birth_date)} de vida</div>
@@ -40,7 +41,7 @@ export default function PublicPage({ baby, milestones, growth, preview = false, 
           </div>
         )}
 
-        <p className="pb-8 pt-8 text-center text-xs leading-normal text-muted">Solo se muestra lo que su familia eligió compartir.<br />Hecho con Diario de hitos</p>
+        <div className="flex flex-col items-center gap-2 pb-10 pt-8 text-center text-xs leading-normal text-muted"><LogoMark size={36} /><p>Solo se muestra lo que su familia eligió compartir.<br />Hecho con Diario de hitos</p></div>
       </div>
     </div>
   );
