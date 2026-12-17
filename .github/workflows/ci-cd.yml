@@ -1,0 +1,171 @@
+name: CI/CD
+
+# - En cada push y pull request: instala, revisa la sintaxis, compila el cliente y corre la prueba de humo de la API
+#   contra un MySQL 8 real (scripts/ci-smoke.sh).
+# - En cada push a main (si las pruebas pasan): sube la app al hosting por FTP. El despliegue se OMITE solo
+#   mientras no estén configurados los secretos del FTP (ver docs/CICD.md).
+# La configuración real (.env, base de datos, claves) vive SOLO en el servidor: este flujo nunca la toca ni la lee.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+          MYSQL_DATABASE: bebe_ci
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci"
+          --health-interval=5s --health-timeout=5s --health-retries=24
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+            client/package-lock.json
+
+      - name: Dependencias del servidor (igual que en producción)
+        working-directory: server
+        run: npm ci --omit=dev --ignore-scripts
+
+      - name: Revisar sintaxis del servidor
+        run: find server -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
+
+      - name: Compilar el cliente
+        working-directory: client
+        run: |
+          npm ci
+          npm run build
+
+      - name: Levantar la API y correr la prueba de humo
+        env:
+          PORT: 3000
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_USER: root
+          DB_PASSWORD: ci
+          DB_NAME: bebe_ci
+          DB_ALLOW_PUBLIC_KEY: 'true'
+          AUTO_MIGRATE: 'true'
+          APP_SECRET: ci-secreto-de-prueba
+          APP_URL: http://localhost:3000
+          STORAGE_DIR: ${{ runner.temp }}/storage
+        run: |
+          (cd server && node app.js > "$RUNNER_TEMP/server.log" 2>&1 &)
+          for i in $(seq 1 30); do curl -fs http://localhost:3000/api/health >/dev/null && break; sleep 1; done
+          if ! ./scripts/ci-smoke.sh; then echo '--- log del servidor ---'; cat "$RUNNER_TEMP/server.log"; exit 1; fi
+
+  deploy:
+    name: Despliegue por FTP
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: ¿Están configurados los secretos del FTP?
+        id: cfg
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          if [ -n "$FTP_SERVER" ] && [ -n "$FTP_USERNAME" ] && [ -n "$FTP_PASSWORD" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Despliegue omitido: faltan los secretos FTP_SERVER, FTP_USERNAME y FTP_PASSWORD (ver docs/CICD.md)."
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.cfg.outputs.enabled == 'true'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Compilar el cliente
+        if: steps.cfg.outputs.enabled == 'true'
+        working-directory: client
+        run: |
+          npm ci
+          npm run build
+
+      - name: Armar lo que se sube (sin .env, sin node_modules, sin fotos)
+        if: steps.cfg.outputs.enabled == 'true'
+        run: |
+          mkdir -p out/server out/client
+          rsync -a --exclude node_modules --exclude .env --exclude tmp server/ out/server/
+          cp -R client/dist out/client/dist
+          # Passenger reinicia la app cuando cambia tmp/restart.txt: se sube uno distinto en cada despliegue
+          mkdir -p out/server/tmp
+          echo "${GITHUB_SHA} $(date -u +%FT%TZ)" > out/server/tmp/restart.txt
+
+      - name: Subir por FTP
+        if: steps.cfg.outputs.enabled == 'true'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          port: ${{ secrets.FTP_PORT || 21 }}
+          # Seguro por defecto. Si tu FTP no tiene TLS, define la variable FTP_PROTOCOL=ftp bajo tu propio riesgo (docs/CICD.md).
+          protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+          security: ${{ vars.FTP_SECURITY || 'strict' }}
+          local-dir: ./out/
+          server-dir: ${{ secrets.FTP_SERVER_DIR || '/bebe_diario/' }}
+          state-name: .ftp-deploy-sync-state.json
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            **/.env
+            **/storage/**
+            **/*.log
+
+      - name: ¿Cambiaron las dependencias del servidor?
+        if: steps.cfg.outputs.enabled == 'true'
+        run: |
+          BEFORE="${{ github.event.before }}"
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then BEFORE="HEAD~1"; fi
+          if git diff --name-only "$BEFORE" "$GITHUB_SHA" 2>/dev/null | grep -qE '^server/package(-lock)?\.json$'; then
+            echo "::warning::Cambiaron las dependencias del servidor: entra a cPanel → Setup Node.js App y pulsa «Run NPM Install» (el FTP no puede instalarlas)."
+            echo "### ⚠️ Falta un paso manual" >> "$GITHUB_STEP_SUMMARY"
+            echo "Cambiaron las dependencias del servidor. En cPanel → *Setup Node.js App* pulsa **Run NPM Install** y luego **Restart**." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Verificar que la app responde
+        if: steps.cfg.outputs.enabled == 'true'
+        env:
+          DEPLOY_URL: ${{ secrets.DEPLOY_URL }}
+        run: |
+          if [ -z "$DEPLOY_URL" ]; then echo "::notice::Sin DEPLOY_URL: no se verifica la salud de la app."; exit 0; fi
+          # La primera petición tras el reinicio arranca la app (y aplica migraciones si AUTO_MIGRATE=true)
+          curl -fsS --retry 12 --retry-delay 8 --retry-all-errors --max-time 30 "${DEPLOY_URL%/}/api/health"
+          echo "✔ La app responde"

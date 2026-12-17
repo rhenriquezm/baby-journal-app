@@ -45,4 +45,11 @@ app.get(/^(?!\/api).*/, (req, res, next) => res.sendFile(path.join(dist, 'index.
 app.use((err, req, res, next) => { console.error(err); res.status(500).json({ error: 'Error interno' }); });
 
 const port = +env.PORT || 3000;
-app.listen(port, () => console.log(`API en http://localhost:${port}`));
+(async () => {
+  // Despliegue por FTP (sin terminal): con AUTO_MIGRATE=true la app aplica sola las migraciones pendientes al arrancar.
+  if (env.AUTO_MIGRATE === 'true') {
+    const applied = await require('./db/migrate').migrate();
+    if (applied) console.log(`Migraciones aplicadas al arrancar: ${applied}`);
+  }
+  app.listen(port, () => console.log(`API en http://localhost:${port}`));
+})().catch(e => { console.error('No se pudo iniciar (migraciones):', e); process.exit(1); });

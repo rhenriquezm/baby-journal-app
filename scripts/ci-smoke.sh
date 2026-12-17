@@ -1,0 +1,76 @@
+#!/bin/bash
+# Prueba de humo de la API contra un servidor ya levantado (BASE_URL, por defecto http://localhost:3000).
+# Recorre el flujo principal: registro, sesión, bebés, hitos, controles, alertas, fotos, permisos, página pública y borrado.
+set -uo pipefail
+B="${BASE_URL:-http://localhost:3000}"
+TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+J='Content-Type: application/json'
+FAILS=0
+EMAIL="ci-$RANDOM$RANDOM@example.com"; PASS="clave-segura-123"; EMAIL2="otro-$RANDOM$RANDOM@example.com"
+
+# call NOMBRE CODIGO_ESPERADO curl-args...   → deja el cuerpo en $TMP/body
+call() {
+  local name="$1" want="$2"; shift 2
+  local got; got=$(curl -s -o "$TMP/body" -w '%{http_code}' "$@")
+  if [ "$got" = "$want" ]; then echo "  ✔ $name"; else echo "  ✘ $name (esperaba $want, recibí $got): $(head -c 200 "$TMP/body")"; FAILS=$((FAILS+1)); fi
+}
+field() { python3 -c "import json,sys; d=json.load(open('$TMP/body')); print(d$1)"; }
+has() { grep -q "$1" "$TMP/body" && echo "  ✔ $2" || { echo "  ✘ $2"; FAILS=$((FAILS+1)); }; }
+
+echo "Servidor y frontend"
+call "health" 200 "$B/api/health"
+call "SPA servida en /" 200 "$B/"; has 'id="root"' "index.html del cliente compilado"
+
+echo "Cuentas y sesión"
+call "registro" 201 -c "$TMP/a" -H "$J" -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" "$B/api/auth/register"
+call "registro duplicado → 409" 409 -H "$J" -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" "$B/api/auth/register"
+call "login con clave mala → 401" 401 -H "$J" -d "{\"email\":\"$EMAIL\",\"password\":\"incorrecta-123\"}" "$B/api/auth/login"
+call "login" 200 -c "$TMP/a" -H "$J" -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" "$B/api/auth/login"
+call "mutación sin JSON → 415" 415 -b "$TMP/a" -X POST -d 'x=1' "$B/api/babies"
+call "sin sesión → 401" 401 "$B/api/babies"
+
+echo "Bebé, hitos y controles"
+call "crear bebé" 201 -b "$TMP/a" -H "$J" -d '{"name":"Test","birth_date":"2026-07-12","sex":"f"}' "$B/api/babies"; BID=$(field "['id']")
+call "crear hito" 201 -b "$TMP/a" -H "$J" -d '{"date":"2026-12-03","title":"Primera sonrisa"}' "$B/api/babies/$BID/milestones"; MID=$(field "['id']")
+call "editar hito" 200 -b "$TMP/a" -H "$J" -X PATCH -d '{"title":"Primera sonrisa ✔","note":"nota"}' "$B/api/babies/$BID/milestones/$MID"
+call "listar hitos" 200 -b "$TMP/a" "$B/api/babies/$BID/milestones"; has 'Primera sonrisa ✔' "el hito editado aparece"
+call "crear control + próximo control" 201 -b "$TMP/a" -H "$J" -d '{"date":"2026-11-12","weight_kg":6.4,"height_cm":63,"head_cm":41,"next_checkup_date":"2027-01-20","next_title":"Control 6 meses"}' "$B/api/babies/$BID/checkups"; CID=$(field "['id']")
+call "alerta creada desde el control" 200 -b "$TMP/a" "$B/api/babies/$BID/reminder"; has '2027-01-20' "fecha de la alerta"
+call "editar control" 200 -b "$TMP/a" -H "$J" -X PATCH -d '{"weight_kg":6.5,"next_checkup_date":"2027-01-27"}' "$B/api/babies/$BID/checkups/$CID"
+call "la alerta sigue al control" 200 -b "$TMP/a" "$B/api/babies/$BID/reminder"; has '2027-01-27' "alerta movida a 27 de enero"
+call "control sin medidas → 400" 400 -b "$TMP/a" -H "$J" -X PATCH -d '{"weight_kg":null,"height_cm":null,"head_cm":null}' "$B/api/babies/$BID/checkups/$CID"
+
+echo "Fotos"
+python3 - "$TMP/f.png" <<'PY'
+import base64, sys
+open(sys.argv[1], 'wb').write(base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='))
+PY
+echo 'no soy una imagen' > "$TMP/falso.jpg"
+call "subir foto" 201 -b "$TMP/a" -F "file=@$TMP/f.png" -F "milestone_id=$MID" "$B/api/babies/$BID/photos"; PID=$(field "['id']")
+call "archivo falso rechazado → 400" 400 -b "$TMP/a" -F "file=@$TMP/falso.jpg" "$B/api/babies/$BID/photos"
+call "miniatura con sesión" 200 -b "$TMP/a" "$B/api/babies/$BID/photos/$PID/thumb"
+call "miniatura sin sesión → 401" 401 "$B/api/babies/$BID/photos/$PID/thumb"
+
+echo "Permisos entre cuentas"
+call "registro 2ª cuenta" 201 -c "$TMP/b" -H "$J" -d "{\"email\":\"$EMAIL2\",\"password\":\"$PASS\"}" "$B/api/auth/register"
+call "otra cuenta no ve hitos → 404" 404 -b "$TMP/b" "$B/api/babies/$BID/milestones"
+call "otra cuenta no ve fotos → 404" 404 -b "$TMP/b" "$B/api/babies/$BID/photos/$PID/thumb"
+call "otra cuenta no edita → 404" 404 -b "$TMP/b" -H "$J" -X PATCH -d '{"title":"x"}' "$B/api/babies/$BID/milestones/$MID"
+call "otra cuenta no borra → 404" 404 -b "$TMP/b" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/milestones/$MID"
+
+echo "Página pública"
+call "activar página" 200 -b "$TMP/a" -H "$J" -X PUT -d '{"active":true,"sections":{"growth":true}}' "$B/api/babies/$BID/public"; SLUG=$(field "['slug']")
+call "pública sin hitos marcados" 200 "$B/api/public/$SLUG"
+call "marcar hito público" 200 -b "$TMP/a" -H "$J" -X PATCH -d '{"is_public":true}' "$B/api/babies/$BID/milestones/$MID"
+call "pública muestra el hito" 200 "$B/api/public/$SLUG"; has 'Primera sonrisa' "hito visible públicamente"
+call "foto pública del hito" 200 "$B/api/public/$SLUG/photo/$PID"
+call "pausar página" 200 -b "$TMP/a" -H "$J" -X PUT -d '{"active":false,"sections":{"growth":true}}' "$B/api/babies/$BID/public"
+call "pausada → 404" 404 "$B/api/public/$SLUG"
+
+echo "Borrado"
+call "borrar hito (con sus fotos)" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/milestones/$MID"; has '"photos_deleted":1' "se eliminó 1 foto"
+call "foto ya no existe → 404" 404 -b "$TMP/a" "$B/api/babies/$BID/photos/$PID/thumb"
+call "borrar control" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/checkups/$CID"
+
+echo
+if [ "$FAILS" -eq 0 ]; then echo "TODO OK"; else echo "FALLARON $FAILS comprobaciones"; exit 1; fi

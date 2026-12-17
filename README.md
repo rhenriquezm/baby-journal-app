@@ -20,6 +20,9 @@ Node 24 + Express · MySQL/MariaDB · React + Vite + Tailwind · sharp (fotos) �
 
 > `dev.sh` fija una ruta de Node por defecto; ajústala a tu instalación (`.nvmrc` indica Node 24).
 
+## CI/CD
+Pruebas y despliegue automático con GitHub Actions: [docs/CICD.md](docs/CICD.md).
+
 ## Publicar en cPanel
 Guía paso a paso: [docs/DESPLIEGUE-CPANEL.md](docs/DESPLIEGUE-CPANEL.md). El paquete se genera con `./scripts/build-release.sh`.
 

@@ -5,6 +5,10 @@ Tiempo estimado: **1,5 a 3 horas** la primera vez (sin contar que el DNS del cor
 
 > **Convenciones.** Reemplaza `USUARIO` por tu usuario de cPanel y `diario.tudominio.cl` por tu dominio o subdominio.
 > Todo lo que va en `código` se copia tal cual.
+>
+> **Ojo con la ruta de tu carpeta personal.** En esta guía aparece como `/home/USUARIO/`, pero en muchos hostings es
+> `/home2/…`, `/home4/…`, etc. Míralo en cPanel → *File Manager* (o en el aviso de "Remove the domain", que muestra la ruta
+> completa, p. ej. `/home4/SU_USUARIO/public_html/…`) y úsala en **todas** las rutas, incluidos el cron y los respaldos.
 
 ## Índice
 
@@ -37,7 +41,7 @@ Hazlas **antes** de subir nada; cada una puede cambiar el plan. Si algo falla, v
 | 0.1 | **Node.js ≥ 20.9** disponible | cPanel → *Setup Node.js App* → *Create Application* → lista "Node.js version" | Elegir 20, 22 o 24. Si solo hay 18 o menos, el proyecto no corre (lo exige `sharp`). |
 | 0.2 | **Acceso por terminal** | cPanel → *Terminal* (o SSH) | Necesario para instalar dependencias y crear tablas. Sin terminal es posible pero incómodo (ver 7.4). |
 | 0.3 | **Sistema operativo reciente (glibc ≥ 2.28 recomendada)** | En el terminal: `ldd --version \| head -1` y `cat /etc/os-release` | `sharp` (fotos) y `argon2` (contraseñas) usan binarios nativos. En servidores muy viejos (CentOS/CloudLinux 7, glibc 2.17) suelen **no instalar**; AlmaLinux/CloudLinux 8 o superior es lo esperado. Se confirma de verdad en el paso 7.3. |
-| 0.4 | **Base de datos MySQL/MariaDB** | cPanel → *MySQL® Databases* | MariaDB 10.4+ o MySQL 5.7+. |
+| 0.4 | **Base de datos MySQL/MariaDB** | cPanel → *MySQL® Databases* | MySQL 8 (probado) o MariaDB 10.4+. |
 | 0.5 | **Memoria / procesos** | Pregunta a soporte o mira *Resource Usage* | Mínimo ~512 MB de RAM por proceso. Procesar fotos con `sharp` usa memoria. |
 | 0.6 | **Cron jobs** | cPanel → *Cron Jobs* | Debe existir (lo usan las alertas). |
 | 0.7 | **Proveedor de correo transaccional** | Brevo, Resend o Mailgun | Cuenta gratuita sirve. El correo del hosting cae en spam. |
@@ -67,7 +71,10 @@ Resultado: `release/bebe-diario.zip` (~150 KB) con `server/` (sin `node_modules`
 Recomendado: un **subdominio** dedicado (`diario.tudominio.cl`), así no se mezcla con otro sitio.
 
 1. cPanel → **Domains** → *Create A New Domain* → escribe `diario.tudominio.cl`.
-   Desmarca "Share document root" y deja la carpeta por defecto (`/home/USUARIO/diario.tudominio.cl`).
+   Desmarca "Share document root" y deja la carpeta por defecto. Según tu cPanel será `/home/USUARIO/diario.tudominio.cl`
+   o, en versiones donde no se puede elegir, `/home/USUARIO/public_html/diario.tudominio.cl`. **Ambas sirven**: esa carpeta
+   solo contendrá el `.htaccess` que crea Passenger al montar la app; el código, el `.env` y las fotos van en otra parte
+   (sección 4). No cambies nada en la pantalla "Manage the domain" ni pulses *Remove Domain*.
 2. cPanel → **SSL/TLS Status** → selecciona el subdominio → **Run AutoSSL**. Espera a que muestre el candado verde.
 3. Prueba que `https://diario.tudominio.cl` responda (verás una página vacía o de cPanel: es normal por ahora).
 
@@ -176,8 +183,18 @@ En la pantalla de la app verás un comando tipo:
 ## 7. Instalar dependencias y crear las tablas
 
 ### 7.1 Instalar
-En la pantalla de la app pulsa **Run NPM Install**. (O por terminal, después del comando de activación: `npm ci --omit=dev`.)
-Es la parte que más puede fallar: `sharp` y `argon2` descargan binarios nativos.
+Recomendado, por **Terminal**: ejecuta el comando de activación copiado en la sección 6 y luego
+
+```bash
+rm -rf node_modules   # solo si quedó una instalación fallida a medias
+npm ci --omit=dev --ignore-scripts
+```
+
+(El botón **Run NPM Install** de la app también sirve: el paquete incluye `server/.npmrc` con `ignore-scripts=true`.)
+
+> **Por qué `--ignore-scripts`:** `argon2` y `sharp` traen sus binarios ya compilados para Linux; el script de instalación
+> de `argon2` solo intenta compilar si faltan, y en hostings compartidos suele fallar con
+> `cross-env: Permiso denegado` (código 126). Omitirlo es seguro: lo comprobarás en 7.3.
 
 > Si ves errores con `sharp` o `argon2`, ve a [Problemas frecuentes](#14-problemas-frecuentes).
 
@@ -310,6 +327,8 @@ Un respaldo en el mismo hosting no te salva si el hosting falla. Una vez por sem
 
 ## 13. Cómo actualizar en el futuro
 
+> **Automático:** si configuras el despliegue por FTP de [CICD.md](CICD.md), cada `git push` a `main` actualiza el sitio solo. Lo de abajo es el método manual.
+
 1. En tu computador: `./scripts/build-release.sh` → nuevo `release/bebe-diario.zip`.
 2. **Respalda** antes (sección 12) y guarda el zip anterior por si hay que volver atrás.
 3. Sube el zip a `/home/USUARIO/` y extrae **sobrescribiendo** (File Manager → *Extract*, o `unzip -o bebe-diario.zip`).
@@ -328,8 +347,10 @@ Un respaldo en el mismo hosting no te salva si el hosting falla. Una vez por sem
 |---|---|---|
 | Página de error de Passenger / 503 | La app no arrancó | Mira `stderr.log` en `bebe-diario/server/`. Casi siempre es `.env` incompleto o dependencias sin instalar. |
 | `Cannot find module '@img/sharp-linux-x64'` o `GLIBC_2.xx not found` | Servidor con librerías viejas | Pide a soporte un servidor con AlmaLinux/CloudLinux 8+ o Node más reciente; si no, sección 16. |
+| `npm error … cross-env: Permiso denegado` (código 126) al instalar `argon2` | El script de instalación no puede ejecutarse en ese servidor | Instala con `npm ci --omit=dev --ignore-scripts` (ver 7.1). Después verifica con 7.3. |
 | `argon2` no carga | Falta el binario precompilado | Reinstala (`npm ci --omit=dev`). Si persiste: cambiar a `@node-rs/argon2` (otro paquete, sin compilación) — avísame y lo adapto. |
 | `Server does not support secure connection` | Está definido `DB_SSL=true` | Quita `DB_SSL` del `.env`. |
+| `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED` | MySQL 8 con usuario `caching_sha2_password` y conexión sin TLS | Agrega `DB_ALLOW_PUBLIC_KEY=true` al `.env` (o `DB_SSL=true` si tu MySQL tiene TLS) y reinicia. |
 | `ER_ACCESS_DENIED_ERROR` | Usuario/base sin el prefijo de cPanel, o sin privilegios | Usa `USUARIO_bebe` y `USUARIO_bebe_diario`; revisa *Add User To Database*. |
 | Inicias sesión y se "pierde" al recargar | Cookie `Secure` sin HTTPS | Asegura HTTPS activo (sección 2) y `NODE_ENV=production`. |
 | Todas las IPs iguales / límites raros | Falta `trust proxy` | Ya está activo con `NODE_ENV=production`; verifica que esa variable esté en el `.env`. |
