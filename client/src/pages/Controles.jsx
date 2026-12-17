@@ -12,6 +12,7 @@ import { Button, Card, ConfirmModal, Icon, PageHeader } from '../components/ui.j
 export default function Controles() {
   const { baby, checkups, canEdit, loadData } = useApp();
   const [deleting, setDeleting] = useState(null);
+  const [editing, setEditing] = useState(null);
   const [metric, setMetric] = useState('weight');
   const [adding, setAdding] = useState(false);
   const nav = useNavigate();
@@ -44,7 +45,7 @@ export default function Controles() {
 
         </div>
 
-        <aside className="min-w-0 space-y-4">
+        <aside className="flex min-w-0 flex-col gap-4">
           <div className="grid grid-cols-3 gap-3 lg:grid-cols-1">
             {tiles.map(([m, label, c, key, fmt]) => (
               <Card key={m} className="rounded-2xl p-3.5 lg:flex lg:items-center lg:justify-between lg:px-5 lg:py-4">
@@ -62,9 +63,12 @@ export default function Controles() {
         {checkups.length > 0 && (
           <Card className="relative overflow-x-auto">
             <table className="w-full min-w-[460px] border-collapse text-sm">
-              <thead><tr className="bg-sand text-left"><th className="px-4 py-3 font-bold">Fecha</th><th className="px-4 py-3 font-bold">Edad</th><th className="px-4 py-3 font-bold">Peso</th><th className="px-4 py-3 font-bold">Talla</th><th className="px-4 py-3 font-bold">Cabeza</th>{canEdit && <th className="w-12 px-2 py-3"><span className="sr-only">Acciones</span></th>}</tr></thead>
+              <thead><tr className="bg-sand text-left"><th className="px-4 py-3 font-bold">Fecha</th><th className="px-4 py-3 font-bold">Edad</th><th className="px-4 py-3 font-bold">Peso</th><th className="px-4 py-3 font-bold">Talla</th><th className="px-4 py-3 font-bold">Cabeza</th>{canEdit && <th className="w-24 px-2 py-3"><span className="sr-only">Acciones</span></th>}</tr></thead>
               <tbody>{checkups.map(c => (
-                <tr key={c.id} className="border-t border-line"><td className="px-4 py-3">{fmtDayYear(c.date)}</td><td className="px-4 py-3">{ageShort(baby.birth_date, c.date)}</td><td className="px-4 py-3">{kg(c.weight_kg)}</td><td className="px-4 py-3">{cm(c.height_cm)}</td><td className="px-4 py-3">{cm(c.head_cm)}</td>{canEdit && <td className="px-2 py-1.5"><button aria-label={`Eliminar control del ${fmtDayYear(c.date)}`} onClick={() => setDeleting(c)} className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-sand hover:text-red-700"><Icon name="trash" size={18} /></button></td>}</tr>
+                <tr key={c.id} className="border-t border-line"><td className="px-4 py-3">{fmtDayYear(c.date)}</td><td className="px-4 py-3">{ageShort(baby.birth_date, c.date)}</td><td className="px-4 py-3">{kg(c.weight_kg)}</td><td className="px-4 py-3">{cm(c.height_cm)}</td><td className="px-4 py-3">{cm(c.head_cm)}</td>{canEdit && <td className="px-2 py-1.5"><div className="flex justify-end">
+                  <button aria-label={`Editar control del ${fmtDayYear(c.date)}`} onClick={() => setEditing(c)} className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-sand hover:text-brand"><Icon name="edit" size={18} /></button>
+                  <button aria-label={`Eliminar control del ${fmtDayYear(c.date)}`} onClick={() => setDeleting(c)} className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-sand hover:text-red-700"><Icon name="trash" size={18} /></button>
+                </div></td>}</tr>
               ))}</tbody>
             </table>
           </Card>
@@ -77,6 +81,7 @@ export default function Controles() {
         </ConfirmModal>
       )}
       {adding && <AddCheckup onClose={() => setAdding(false)} />}
+      {editing && <AddCheckup checkup={editing} onClose={() => setEditing(null)} />}
     </div>
   );
 }

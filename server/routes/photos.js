@@ -60,7 +60,7 @@ const serve = (kind) => wrap(async (req, res) => {
   const [[ph]] = await db.query('SELECT file FROM photos WHERE id = ? AND baby_id = ?', [+req.params.id, +req.params.babyId]);
   if (!ph) return res.status(404).end();
   res.set('Cache-Control', 'private, max-age=86400');
-  res.type('jpeg').sendFile(storage.filePath(kind, ph.file));
+  res.type('jpeg').sendFile(storage.filePath(kind, ph.file), (e) => { if (e && !res.headersSent) res.status(404).end(); });
 });
 router.get('/:id/file', requireMembership(), serve('photo'));
 router.get('/:id/thumb', requireMembership(), serve('thumb'));

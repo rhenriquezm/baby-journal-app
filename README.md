@@ -20,6 +20,9 @@ Node 24 + Express · MySQL/MariaDB · React + Vite + Tailwind · sharp (fotos) �
 
 > `dev.sh` fija una ruta de Node por defecto; ajústala a tu instalación (`.nvmrc` indica Node 24).
 
+## Publicar en cPanel
+Guía paso a paso: [docs/DESPLIEGUE-CPANEL.md](docs/DESPLIEGUE-CPANEL.md). El paquete se genera con `./scripts/build-release.sh`.
+
 ## Alertas por correo en producción
 Cron cada 15 minutos: `*/15 * * * * node /ruta/server/jobs/sendReminders.js`
 

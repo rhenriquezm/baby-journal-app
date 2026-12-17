@@ -6,9 +6,14 @@ import { Button, ErrorText, Field, Modal, inputCls } from './ui.jsx';
 
 const n = (v) => v === '' ? null : Number(String(v).replace(',', '.'));
 
-export default function AddCheckup({ onClose }) {
-  const { baby, loadData } = useApp();
-  const [f, setF] = useState({ date: today(), weight_kg: '', height_cm: '', head_cm: '', notes: '', next_checkup_date: '', next_title: '' });
+export default function AddCheckup({ onClose, checkup }) {
+  const editing = !!checkup;
+  const { baby, loadData, reminder } = useApp();
+  const show = (v) => v == null ? '' : String(v).replace('.', ',');
+  const [f, setF] = useState(editing ? {
+    date: checkup.date, weight_kg: show(checkup.weight_kg), height_cm: show(checkup.height_cm), head_cm: show(checkup.head_cm), notes: checkup.notes || '',
+    next_checkup_date: checkup.next_checkup_date || '', next_title: reminder && reminder.due_date === checkup.next_checkup_date ? reminder.title : '',
+  } : { date: today(), weight_kg: '', height_cm: '', head_cm: '', notes: '', next_checkup_date: '', next_title: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -17,7 +22,7 @@ export default function AddCheckup({ onClose }) {
     if (!f.weight_kg && !f.height_cm && !f.head_cm) return setErr('Anota al menos una medida.');
     setBusy(true);
     try {
-      await api(`/babies/${baby.id}/checkups`, 'POST', {
+      await api(editing ? `/babies/${baby.id}/checkups/${checkup.id}` : `/babies/${baby.id}/checkups`, editing ? 'PATCH' : 'POST', {
         date: f.date, weight_kg: n(f.weight_kg), height_cm: n(f.height_cm), head_cm: n(f.head_cm), notes: f.notes || null,
         next_checkup_date: f.next_checkup_date || null, next_title: f.next_title || null,
       });
@@ -26,7 +31,7 @@ export default function AddCheckup({ onClose }) {
   };
   const num = { className: inputCls, type: 'text', inputMode: 'decimal' };
   return (
-    <Modal title="Registrar control" onClose={onClose}>
+    <Modal title={editing ? 'Editar control' : 'Registrar control'} onClose={onClose}>
       <form onSubmit={submit} className="space-y-5">
         <Field label="Fecha del control"><input className={inputCls} type="date" value={f.date} onChange={set('date')} max={today()} required /></Field>
         <div className="grid grid-cols-3 gap-3.5">
@@ -43,7 +48,7 @@ export default function AddCheckup({ onClose }) {
           </div>
         </div>
         <ErrorText>{err}</ErrorText>
-        <Button className="w-full" disabled={busy}>Guardar control</Button>
+        <Button className="w-full" disabled={busy}>{editing ? 'Guardar cambios' : 'Guardar control'}</Button>
       </form>
     </Modal>
   );

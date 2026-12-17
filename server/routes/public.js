@@ -34,7 +34,7 @@ router.get('/:slug/photo/:id', async (req, res, next) => {
       WHERE p.id = ? AND p.baby_id = ? AND (b.cover_photo_id = p.id OR (m.is_public = 1 AND p.featured = 1))`, [+req.params.id, pg.baby_id]);
     if (!ph) return res.status(404).end();
     res.set({ 'Cache-Control': 'public, max-age=3600', 'X-Robots-Tag': 'noindex' });
-    res.type('jpeg').sendFile(require('../services/storage').filePath(req.query.full ? 'photo' : 'thumb', ph.file));
+    res.type('jpeg').sendFile(require('../services/storage').filePath(req.query.full ? 'photo' : 'thumb', ph.file), (e) => { if (e && !res.headersSent) res.status(404).end(); });
   } catch (e) { next(e); }
 });
 module.exports = router;

@@ -4,3 +4,5 @@ storage/photos/*
 storage/thumbs/*
 client/dist/
 .vscode/
+release/
+.DS_Store

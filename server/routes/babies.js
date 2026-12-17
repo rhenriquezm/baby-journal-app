@@ -141,6 +141,22 @@ router.post('/:babyId/checkups', requireMembership(EDIT), wrap(async (req, res) 
   res.status(201).json({ id: r.insertId });
 }));
 
+router.patch('/:babyId/checkups/:id', requireMembership(EDIT), wrap(async (req, res) => {
+  const p = z.object({ date: date.optional(), weight_kg: num(30), height_cm: num(150), head_cm: num(70), notes: z.string().max(5000).nullish(),
+    next_checkup_date: date.nullish(), next_title: z.string().trim().max(200).nullish() }).strict().safeParse(req.body);
+  if (!p.success) return bad(res);
+  const d = p.data, babyId = +req.params.babyId, id = +req.params.id;
+  const [[cur]] = await db.query('SELECT weight_kg, height_cm, head_cm FROM checkups WHERE id = ? AND baby_id = ?', [id, babyId]);
+  if (!cur) return res.status(404).json({ error: 'No encontrado' });
+  const has = (k) => d[k] !== undefined ? d[k] : cur[k];
+  if (has('weight_kg') == null && has('height_cm') == null && has('head_cm') == null) return res.status(400).json({ error: 'Anota al menos una medida.' });
+  const sets = [], vals = [];
+  for (const k of ['date', 'weight_kg', 'height_cm', 'head_cm', 'notes', 'next_checkup_date']) if (d[k] !== undefined) { sets.push(`${k} = ?`); vals.push(d[k] === '' ? null : d[k]); }
+  if (sets.length) await db.query(`UPDATE checkups SET ${sets.join(', ')} WHERE id = ? AND baby_id = ?`, [...vals, id, babyId]);
+  if (d.next_checkup_date) await upsertReminder(babyId, { title: d.next_title || 'Próximo control', due_date: d.next_checkup_date }, req.user.email);
+  res.json({ ok: true });
+}));
+
 router.delete('/:babyId/checkups/:id', requireMembership(EDIT), wrap(async (req, res) => {
   await db.query('DELETE FROM checkups WHERE id = ? AND baby_id = ?', [+req.params.id, +req.params.babyId]);
   await db.query('INSERT INTO audit_log (user_id, action, entity, ip) VALUES (?, ?, ?, ?)', [req.user.id, 'checkup_delete', `baby:${+req.params.babyId}/checkup:${+req.params.id}`, req.ip]);

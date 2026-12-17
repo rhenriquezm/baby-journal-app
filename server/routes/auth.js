@@ -10,6 +10,7 @@ const creds = z.object({ email: z.string().email().max(255).toLowerCase(), passw
 
 router.post('/register', limiter, async (req, res, next) => {
   try {
+    if (process.env.ALLOW_REGISTRATION === 'false') return res.status(403).json({ error: 'El registro está cerrado. Pide a quien administra el diario que cree tu cuenta.' });
     const p = creds.safeParse(req.body);
     if (!p.success) return res.status(400).json({ error: 'Datos inválidos (contraseña mínima: 10 caracteres)' });
     const hash = await argon2.hash(p.data.password, { type: argon2.argon2id });

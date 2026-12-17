@@ -6,6 +6,10 @@ const { loadUser } = require('./middleware/auth');
 
 const app = express();
 app.disable('x-powered-by');
+const prod = env.NODE_ENV === 'production';
+// Detrás de Passenger/Apache: IP real del cliente (rate limit, auditoría) y detección de HTTPS
+if (prod) app.set('trust proxy', 1);
+if (prod) app.use((req, res, next) => req.secure || req.path.startsWith('/api/unsubscribe') ? next() : res.redirect(301, `https://${req.headers.host}${req.originalUrl}`));
 app.use(helmet());
 app.use(express.json({ limit: '100kb' }));
 app.use(loadUser);

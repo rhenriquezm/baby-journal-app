@@ -68,10 +68,10 @@ export default function Alerta() {
 
         <div>
           <div className="mb-3 text-[13px] font-semibold text-muted">Avisar con anticipación</div>
-          <div className="flex flex-wrap gap-2.5">
+          <div className="grid grid-cols-4 gap-2.5 sm:flex sm:flex-wrap">
             {OPTIONS.map(d => (
               <button key={d} aria-pressed={f.days.includes(d)} onClick={() => toggleDay(d)}
-                className={`min-h-11 rounded-[22px] border px-4 text-sm ${f.days.includes(d) ? 'border-brand bg-brand font-bold text-white' : 'border-field bg-white font-semibold'}`}>{d} {d === 1 ? 'día' : 'días'}</button>
+                className={`min-h-11 rounded-[22px] border px-2 text-sm sm:px-4 ${f.days.includes(d) ? 'border-brand bg-brand font-bold text-white' : 'border-field bg-white font-semibold'}`}>{d} {d === 1 ? 'día' : 'días'}</button>
             ))}
           </div>
         </div>
