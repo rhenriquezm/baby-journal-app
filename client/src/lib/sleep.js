@@ -38,6 +38,36 @@ export function segments(list) {
       d = addDays(d, 1); from = 0;
     }
   }
+  return noOverlap(out);
+}
+
+// Si dos registros se pisan, el minuto se cuenta una sola vez (el segundo se recorta)
+function noOverlap(segs) {
+  const byDay = {};
+  for (const g of segs) (byDay[g.day] ||= []).push(g);
+  const out = [];
+  for (const day of Object.keys(byDay)) {
+    let cur = 0;
+    for (const g of byDay[day].sort((a, b) => a.from - b.from || a.to - b.to)) {
+      const from = Math.max(g.from, cur);
+      if (g.to > from) { out.push({ ...g, from }); cur = g.to; }
+    }
+  }
+  return out;
+}
+
+// Tramos de un día natural en orden: noche, siesta y despierto (los huecos entre sueños).
+// Un día sin registros no tiene tramos; hoy llega solo hasta la hora actual.
+export function dayPieces(day, segs, nowMin) {
+  const mine = segs.filter(g => g.day === day).sort((a, b) => a.from - b.from);
+  if (!mine.length) return [];
+  const limit = nowMin == null ? 1440 : nowMin;
+  const out = []; let cur = 0;
+  for (const g of mine) {
+    if (g.from > cur) out.push({ kind: 'awake', from: cur, to: g.from });
+    out.push(g); cur = Math.max(cur, g.to);
+  }
+  if (cur < limit) out.push({ kind: 'awake', from: cur, to: limit });
   return out;
 }
 
@@ -52,26 +82,27 @@ const median = (a) => { if (!a.length) return null; const s = [...a].sort((x, y)
 const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 export const clock = (min) => { const m = ((Math.round(min) % 1440) + 1440) % 1440; return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
 
-export function stats(list, daysRows, today) {
-  // El día de hoy está incompleto: se excluye de los promedios si hay otros días
+// Promedios por día. El día de hoy está incompleto: se excluye si hay otros días.
+// Despierto = las horas del día que no son sueño (hoy, solo las transcurridas).
+export function stats(list, daysRows, today, now) {
   const full = daysRows.filter(d => d.total > 0 && d.day !== today);
   const base = full.length ? full : daysRows.filter(d => d.total > 0);
   const done = list.filter(s => !s.open);
   const naps = done.filter(s => s.kind === 'nap'), nights = done.filter(s => s.kind === 'night');
-  const napDays = new Set(naps.map(s => dayOf(s.start)));
   const wak = nights.filter(s => s.wakings != null).map(s => s.wakings);
-  // Hora de acostarse: se desplaza 12 h para que 23:50 y 00:10 queden juntas
-  const bed = nights.map(s => (minOfDay(s.start) + 720) % 1440);
+  const nowMin = now ? minOfDay(now) : 1440;
+  // Hora de dormir: se desplaza 12 h para que 23:50 y 00:10 queden juntas
+  const bed = nights.filter(s => base.some(d => d.day === dayOf(s.start))).map(s => (minOfDay(s.start) + 720) % 1440);
   return {
     days: base.length,
     total: avg(base.map(d => d.total)),
-    night: avg(nights.map(durMin)),
+    awake: avg(base.map(d => Math.max(0, (d.day === today ? nowMin : 1440) - d.total))),
+    night: avg(base.map(d => d.night)),
+    napTotal: avg(base.map(d => d.nap)),
     napsPerDay: base.length ? naps.filter(s => base.some(d => d.day === dayOf(s.start))).length / base.length : null,
     napAvg: avg(naps.map(durMin)),
     wakings: avg(wak),
-    bedtime: bed.length ? (median(bed) + 720) % 1440 : null,
-    wake: nights.length ? median(nights.map(s => minOfDay(s.to))) : null,
-    napDays: napDays.size,
+    bedtime: bed.length ? (avg(bed) + 720) % 1440 : null,
   };
 }
 
