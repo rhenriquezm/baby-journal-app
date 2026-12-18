@@ -57,9 +57,14 @@ async function publicPosts(babyId, page, per) {
 async function build(babyId, rawSections) {
   const sections = normSections(rawSections);
   const [[baby]] = await db.query('SELECT name, birth_date, sex, cover_photo_id, birth_time, birth_weight_g, birth_length_cm, birth_head_cm, birth_gestation_weeks FROM babies WHERE id = ?', [babyId]);
-  const [milestones] = await db.query(`SELECT m.id, m.date, m.title,
+  const [milestones] = await db.query(`SELECT m.id, m.date, m.title, m.note, m.category,
     (SELECT p.id FROM photos p WHERE p.milestone_id = m.id ORDER BY p.featured DESC, p.id LIMIT 1) AS photo_id
-    FROM milestones m WHERE m.baby_id = ? AND m.is_public = 1 ORDER BY m.date DESC`, [babyId]);
+    FROM milestones m WHERE m.baby_id = ? AND m.is_public = 1 ORDER BY m.date DESC, m.id DESC`, [babyId]);
+  // Todas las fotos de cada hito público (la destacada primero)
+  if (milestones.length) {
+    const [mp] = await db.query('SELECT id, milestone_id FROM photos WHERE milestone_id IN (?) ORDER BY featured DESC, id', [milestones.map(m => m.id)]);
+    for (const m of milestones) m.photos = mp.filter(x => x.milestone_id === m.id).map(x => x.id);
+  }
   let growth = null;
   if (sections.growth) {
     const [[c]] = await db.query('SELECT date, weight_kg, height_cm, head_cm FROM checkups WHERE baby_id = ? ORDER BY date DESC, id DESC LIMIT 1', [babyId]);
@@ -92,4 +97,25 @@ async function build(babyId, rawSections) {
   return { baby: pub, milestones, growth, extras };
 }
 
-module.exports = { build, normSections, publicPosts };
+// Qué hay disponible para cada sección (solo para el dueño, en la pantalla de ajustes)
+async function availability(babyId) {
+  const one = async (sql, args = [babyId]) => (await db.query(sql, args))[0][0];
+  const [c, r, b, g, bp, ms, sl] = await Promise.all([
+    one('SELECT COUNT(*) AS n FROM checkups WHERE baby_id = ?'),
+    one('SELECT COUNT(*) AS n FROM relatives WHERE baby_id = ?'),
+    one('SELECT birth_time, birth_weight_g, birth_length_cm, birth_head_cm, birth_gestation_weeks FROM babies WHERE id = ?'),
+    one('SELECT COUNT(*) AS n FROM photos p JOIN milestones m ON m.id = p.milestone_id WHERE p.baby_id = ? AND m.is_public = 1'),
+    one("SELECT SUM(status = 'published' AND is_public = 1) AS pub, SUM(status = 'published' AND is_public = 0) AS priv, SUM(status = 'draft') AS draft FROM blog_posts WHERE baby_id = ?"),
+    one('SELECT COUNT(*) AS total, SUM(is_public = 1) AS pub FROM milestones WHERE baby_id = ?'),
+    sleepSummary(babyId),
+  ]);
+  return {
+    checkups: c.n, relatives: r.n, gallery_photos: g.n,
+    birth_fields: Object.values(b).filter(v => v != null && v !== '').length,
+    blog_public: +bp.pub || 0, blog_published_private: +bp.priv || 0, blog_drafts: +bp.draft || 0,
+    milestones_total: ms.total, milestones_public: +ms.pub || 0,
+    sleep_days: sl ? sl.days : 0,
+  };
+}
+
+module.exports = { build, normSections, publicPosts, availability };

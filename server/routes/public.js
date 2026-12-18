@@ -21,14 +21,14 @@ router.get('/:slug/photo/:id', async (req, res, next) => {
   try {
     const [[pg]] = await db.query('SELECT baby_id, sections FROM public_pages WHERE slug = ? AND active = 1', [req.params.slug]);
     if (!pg) return res.status(404).end();
-    const sec = normSections(pg.sections), gallery = sec.gallery;
-    // Portada, foto destacada de un hito público o (si el álbum está activo) cualquier foto de un hito público
+    const sec = normSections(pg.sections);
+    // Portada, cualquier foto de un hito público, o foto de una entrada pública (con el blog activo)
     const [[ph]] = await db.query(`SELECT p.file FROM photos p
       LEFT JOIN milestones m ON m.id = p.milestone_id
       LEFT JOIN blog_posts bp ON bp.id = p.post_id
       JOIN babies b ON b.id = p.baby_id
-      WHERE p.id = ? AND p.baby_id = ? AND (b.cover_photo_id = p.id OR (m.is_public = 1 AND (p.featured = 1 OR ?))
-        OR (? AND bp.status = 'published' AND bp.is_public = 1))`, [+req.params.id, pg.baby_id, gallery ? 1 : 0, sec.blog ? 1 : 0]);
+      WHERE p.id = ? AND p.baby_id = ? AND (b.cover_photo_id = p.id OR m.is_public = 1
+        OR (? AND bp.status = 'published' AND bp.is_public = 1))`, [+req.params.id, pg.baby_id, sec.blog ? 1 : 0]);
     if (!ph) return res.status(404).end();
     res.set({ 'Cache-Control': 'public, max-age=3600', 'X-Robots-Tag': 'noindex' });
     res.type('jpeg').sendFile(storage.filePath(req.query.full ? 'photo' : 'thumb', ph.file), (e) => { if (e && !res.headersSent) res.status(404).end(); });

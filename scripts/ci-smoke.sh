@@ -16,6 +16,7 @@ call() {
 }
 field() { python3 -c "import json,sys; d=json.load(open('$TMP/body')); print(d$1)"; }
 has() { grep -q "$1" "$TMP/body" && echo "  ✔ $2" || { echo "  ✘ $2"; FAILS=$((FAILS+1)); }; }
+pj() { python3 -c "import json; d=json.load(open('$TMP/body')); $1" && echo "  ✔ $2" || { echo "  ✘ $2"; FAILS=$((FAILS+1)); }; }
 
 echo "Servidor y frontend"
 call "health" 200 "$B/api/health"
@@ -31,7 +32,7 @@ call "sin sesión → 401" 401 "$B/api/babies"
 
 echo "Bebé, hitos y controles"
 call "crear bebé" 201 -b "$TMP/a" -H "$J" -d '{"name":"Test","birth_date":"2026-07-12","sex":"f"}' "$B/api/babies"; BID=$(field "['id']")
-call "crear hito" 201 -b "$TMP/a" -H "$J" -d '{"date":"2026-12-03","title":"Primera sonrisa"}' "$B/api/babies/$BID/milestones"; MID=$(field "['id']")
+call "crear hito" 201 -b "$TMP/a" -H "$J" -d '{"date":"2026-12-03","title":"Primera sonrisa","note":"Sonrió a mamá"}' "$B/api/babies/$BID/milestones"; MID=$(field "['id']")
 call "editar hito" 200 -b "$TMP/a" -H "$J" -X PATCH -d '{"title":"Primera sonrisa ✔","note":"nota"}' "$B/api/babies/$BID/milestones/$MID"
 call "listar hitos" 200 -b "$TMP/a" "$B/api/babies/$BID/milestones"; has 'Primera sonrisa ✔' "el hito editado aparece"
 call "crear control + próximo control" 201 -b "$TMP/a" -H "$J" -d '{"date":"2026-11-12","weight_kg":6.4,"height_cm":63,"head_cm":41,"next_checkup_date":"2027-01-20","next_title":"Control 6 meses"}' "$B/api/babies/$BID/checkups"; CID=$(field "['id']")
@@ -159,7 +160,11 @@ call "foto del familiar" 201 -b "$TMP/a" -F "file=@$TMP/f.png" "$B/api/babies/$B
 call "segunda foto del hito" 201 -b "$TMP/a" -F "file=@$TMP/f.png" -F "milestone_id=$MID" "$B/api/babies/$BID/photos"; PID2=$(field "['id']")
 call "solo growth: sin extras" 200 -b "$TMP/a" -H "$J" -X PUT -d '{"active":true,"sections":{"growth":true}}' "$B/api/babies/$BID/public"
 call "pública solo con growth" 200 "$B/api/public/$SLUG"; hasnt 'Tía Lupe' "la familia no se ve sin activarla"; has '"birth":null' "nacimiento oculto"; has '"sleep":null' "sueño oculto"
-call "foto no destacada oculta sin álbum → 404" 404 "$B/api/public/$SLUG/photo/$PID2"
+call "otra foto de un hito público se ve aunque no haya álbum" 200 "$B/api/public/$SLUG/photo/$PID2"
+call "foto de un hito privado sigue oculta" 201 -b "$TMP/a" -H "$J" -d '{"date":"2026-12-01","title":"Privado","category":"Otro"}' "$B/api/babies/$BID/milestones"; PMV=$(field "['id']")
+call "subir foto al hito privado" 201 -b "$TMP/a" -F "file=@$TMP/f.png" -F "milestone_id=$PMV" "$B/api/babies/$BID/photos"; PPV=$(field "['id']")
+call "→ 404 en público" 404 "$B/api/public/$SLUG/photo/$PPV"
+call "borrar hito privado de prueba" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/milestones/$PMV"
 call "foto de familiar oculta sin sección → 404" 404 "$B/api/public/$SLUG/relative/$PR/photo"
 call "activar todas las secciones" 200 -b "$TMP/a" -H "$J" -X PUT -d '{"active":true,"sections":{"growth":true,"birth":true,"family":true,"sleep":true,"gallery":true,"message":"Hola a todos"}}' "$B/api/babies/$BID/public"
 call "pública con secciones" 200 "$B/api/public/$SLUG"
@@ -171,6 +176,8 @@ call "familiar inexistente → 404" 404 "$B/api/public/$SLUG/relative/999999/pho
 call "mensaje muy largo → 400" 400 -b "$TMP/a" -H "$J" -X PUT -d "{\"active\":true,\"sections\":{\"growth\":true,\"message\":\"$(python3 -c 'print("x"*501)')\"}}" "$B/api/babies/$BID/public"
 call "sección desconocida → 400" 400 -b "$TMP/a" -H "$J" -X PUT -d '{"active":true,"sections":{"growth":true,"hackeo":true}}' "$B/api/babies/$BID/public"
 call "vista previa del dueño" 200 -b "$TMP/a" "$B/api/babies/$BID/public/preview"; has 'Tía Lupe' "la vista previa incluye lo activado"
+pj "s=d['stats']; assert s['relatives']>=1 and s['checkups']>=1 and s['birth_fields']==5 and s['sleep_days']==2 and s['gallery_photos']>=2 and s['milestones_public']>=1, s" "la vista previa informa qué hay disponible"
+pj "m=d['milestones'][0]; assert m['note'] and len(m['photos'])>=2 and m['photo_id']==m['photos'][0], m" "los hitos públicos traen nota y todas sus fotos"
 call "vista previa ajena → 404" 404 -b "$TMP/b" "$B/api/babies/$BID/public/preview"
 call "solo el dueño cambia secciones (otra cuenta → 404)" 404 -b "$TMP/b" -H "$J" -X PUT -d '{"active":true,"sections":{"growth":true}}' "$B/api/babies/$BID/public"
 call "pausar página" 200 -b "$TMP/a" -H "$J" -X PUT -d '{"active":false,"sections":{"growth":true,"family":true}}' "$B/api/babies/$BID/public"
@@ -180,7 +187,6 @@ call "limpieza familiar" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babie
 
 echo "Blog"
 BLOG="$B/api/babies/$BID/blog"
-pj() { python3 -c "import json; d=json.load(open('$TMP/body')); $1" && echo "  ✔ $2" || { echo "  ✘ $2"; FAILS=$((FAILS+1)); }; }
 call "no miembro no ve el blog → 404" 404 -b "$TMP/b" "$BLOG"
 call "sin sesión → 401" 401 "$BLOG"
 call "entrada sin título → 400" 400 -b "$TMP/a" -H "$J" -d '{"title":"  ","body":"x","post_date":"2026-12-01","status":"draft"}' "$BLOG"

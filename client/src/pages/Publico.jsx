@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, photoSrc, relativePhotoSrc } from '../lib/api.js';
 import { useApp } from '../lib/store.jsx';
 import PublicPage from '../components/PublicPage.jsx';
 import { Card, ErrorText, H2, Icon, PageHeader, Pill, Switch, inputCls } from '../components/ui.jsx';
 
 export default function Publico() {
-  const { baby, milestones, loadData } = useApp();
+  const { baby, milestones, loadData, photos, coverId, canEdit } = useApp();
   const [pub, setPub] = useState(null);
   const [prev, setPrev] = useState(null);
   const [msg, setMsg] = useState(null);
@@ -17,18 +18,34 @@ export default function Publico() {
   useEffect(() => { if (baby) { setPub(null); setMsg(null); api(`/babies/${baby.id}/public`).then(p => { setPub(p); setMsg(p.sections.message || ''); }); } }, [baby?.id]);
   // La vista previa es el mismo contenido que verá el público (aunque la página esté pausada)
   const loadPreview = () => baby && api(`/babies/${baby.id}/public/preview`).then(setPrev).catch(() => {});
-  useEffect(() => { loadPreview(); }, [baby?.id, pub?.sections, milestones]);
+  useEffect(() => { loadPreview(); }, [baby?.id, pub?.sections, milestones, coverId]);
   if (!baby || !pub) return null;
 
   const save = async (next) => {
     setErr('');
     try { setPub(await api(`/babies/${baby.id}/public`, 'PUT', { active: next.active, sections: { ...next.sections, message: next.sections.message || '' } })); } catch (e) { setErr(e.message); }
   };
+  const setCover = async (id) => {
+    setErr('');
+    try { await api(`/babies/${baby.id}/photos/${id ?? photos[0].id}`, 'PATCH', { cover: id != null }); await loadData(); } catch (e) { setErr(e.message); }
+  };
   const toggleMilestone = async (m) => { await api(`/babies/${baby.id}/milestones/${m.id}`, 'PATCH', { is_public: !m.is_public }); loadData(); };
   const url = pub.slug ? `${location.origin}/b/${pub.slug}` : '';
   const copy = async () => { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); };
   const shown = milestones.filter(m => m.is_public);
   const setSection = (k) => (v) => owner && save({ ...pub, sections: { ...pub.sections, [k]: v } });
+  const st = prev?.stats;
+  const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+  // Qué hay disponible para cada sección y qué falta si está vacía
+  const INFO = !st ? {} : {
+    growth: st.checkups ? { ok: true, text: n(st.checkups, 'control registrado', 'controles registrados') } : { text: 'Aún no hay controles.', to: '/controles', cta: 'Agregar un control' },
+    birth: st.birth_fields ? { ok: true, text: `${st.birth_fields} de 5 datos completos` } : { text: 'Falta la hora, el peso o la talla.', to: '/historia', cta: 'Completar nacimiento' },
+    family: st.relatives ? { ok: true, text: n(st.relatives, 'persona', 'personas') } : { text: 'Aún no hay familiares.', to: '/historia?ver=familia', cta: 'Agregar familia' },
+    gallery: st.gallery_photos ? { ok: true, text: n(st.gallery_photos, 'foto de hitos públicos', 'fotos de hitos públicos') } : { text: 'Hace falta marcar hitos como públicos y que tengan fotos.' },
+    blog: st.blog_public ? { ok: true, text: `${n(st.blog_public, 'entrada pública', 'entradas públicas')}${st.blog_published_private ? ` · ${st.blog_published_private} publicadas sin marcar como públicas` : ''}` }
+      : { text: st.blog_published_private ? `${n(st.blog_published_private, 'entrada publicada no está', 'entradas publicadas no están')} marcada${st.blog_published_private === 1 ? '' : 's'} como pública${st.blog_published_private === 1 ? '' : 's'}.` : st.blog_drafts ? `Solo hay ${n(st.blog_drafts, 'borrador', 'borradores')}: publícalos y márcalos como públicos.` : 'Aún no hay entradas.', to: '/blog', cta: 'Ir al blog' },
+    sleep: st.sleep_days ? { ok: true, text: `Promedio de ${n(st.sleep_days, 'día', 'días')} con registro` } : { text: 'No hay registros de sueño en los últimos 14 días.', to: '/sueno', cta: 'Registrar sueño' },
+  };
   const OPTIONS = [
     ['growth', 'Resumen de crecimiento', 'Último peso, talla y cabeza.'],
     ['birth', 'Datos del nacimiento', 'Hora, peso, talla y semanas. No incluye el lugar ni tus notas.'],
@@ -74,7 +91,11 @@ export default function Publico() {
             <div className="mt-2 divide-y divide-line">
               {OPTIONS.map(([k, label, hint]) => (
                 <label key={k} className="flex min-h-14 items-center justify-between gap-4 py-2.5">
-                  <span className="min-w-0"><span className="block text-[15px] font-semibold">{label}</span><span className="block text-[13px] leading-snug text-muted">{hint}</span></span>
+                  <span className="min-w-0"><span className="block text-[15px] font-semibold">{label}</span><span className="block text-[13px] leading-snug text-muted">{hint}</span>
+                    {INFO[k] && (INFO[k].ok
+                      ? <span className="mt-0.5 block text-[13px] font-semibold text-mint-ink">✓ {INFO[k].text}</span>
+                      : <span className={`mt-0.5 block text-[13px] font-semibold ${pub.sections[k] ? 'text-peach-ink' : 'text-muted'}`}>{pub.sections[k] ? 'No se muestra todavía: ' : 'Sin datos: '}{INFO[k].text}{INFO[k].to && <> <Link to={INFO[k].to} className="font-bold text-brand underline">{INFO[k].cta}</Link></>}</span>)}
+                  </span>
                   <Switch checked={!!pub.sections[k]} label={`Mostrar: ${label}`} onChange={setSection(k)} />
                 </label>
               ))}
@@ -87,6 +108,7 @@ export default function Publico() {
               <div className="mt-1 text-right text-xs text-muted">{(msg ?? '').length}/500</div>
             </div>
             <div className="mt-6 border-t border-line pt-5 text-[13px] font-semibold text-muted">Hitos visibles ({shown.length} de {milestones.length})</div>
+            {milestones.length > 0 && shown.length === 0 && <p className="mt-2 text-[13px] font-semibold text-peach-ink">Ningún hito es público todavía: marca los que quieras mostrar.</p>}
             <div className="mt-3 flex max-h-[360px] flex-col gap-1 overflow-y-auto">
               {milestones.length === 0 && <p className="text-sm text-muted">Aún no hay hitos. Agrega uno desde Inicio.</p>}
               {milestones.map(m => (
@@ -97,7 +119,22 @@ export default function Publico() {
                 </label>
               ))}
             </div>
-            <p className="mt-5 text-xs leading-relaxed text-muted">Se muestra la foto destacada de cada hito público y la portada. Todas las fotos se guardan sin metadatos (EXIF/GPS). Elige la portada desde la foto de un hito, con “Usar como portada”.</p>
+            <p className="mt-5 text-xs leading-relaxed text-muted">Cada hito público muestra su fecha, su nota y todas sus fotos. Las fotos se guardan sin metadatos (EXIF/GPS).</p>
+          </Card>
+
+          <Card className="p-5 lg:p-6">
+            <div className="flex items-center justify-between gap-3"><H2>Foto de portada</H2>
+              {coverId && canEdit && <button onClick={() => setCover(null)} className="min-h-11 px-2 text-sm font-bold text-brand">Quitar portada</button>}</div>
+            {photos.length === 0 ? <p className="mt-2 text-sm text-muted">Sube fotos a un hito para elegir una portada.</p> : <>
+              <p className="mb-3 mt-1 text-[13px] text-muted">{coverId ? 'Toca otra foto para cambiarla.' : 'Sin portada: se muestra un fondo de colores. Toca una foto para elegirla.'}</p>
+              <div className="grid max-h-[300px] grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-5">
+                {photos.map(p => (
+                  <button key={p.id} type="button" disabled={!canEdit} aria-pressed={coverId === p.id} aria-label="Usar esta foto como portada" onClick={() => setCover(p.id)}
+                    className={`aspect-square overflow-hidden rounded-xl ${coverId === p.id ? 'ring-4 ring-brand ring-offset-2' : 'hover:opacity-80'}`}>
+                    <img src={photoSrc(baby.id, p.id)} alt="" loading="lazy" className="size-full object-cover" />
+                  </button>
+                ))}
+              </div></>}
           </Card>
         </div>
 

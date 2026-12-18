@@ -92,9 +92,9 @@ export default function Layout() {
             {[['/blog', 'book', 'Blog'], ['/historia', 'heart', 'Mi historia'], ['/familia', 'user', 'Familia'], ['/publico', 'globe', 'Página pública'], ['/pdf', 'doc', 'PDF del historial']].map(([to, icon, label]) => (
               <NavLink key={to} to={to} onClick={() => setMore(false)} className={({ isActive }) => `flex min-h-12 items-center gap-3 rounded-2xl px-3.5 text-base font-semibold ${isActive ? 'bg-white text-brand' : 'text-ink hover:bg-white/70'}`}><Icon name={icon} size={22} />{label}</NavLink>
             ))}
-            <div className="mt-3 border-t border-line pt-3"><div className="truncate px-3.5 text-xs text-muted">{user.email}</div>
-              <button onClick={() => { setMore(false); setPwd(true); }} className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-3.5 text-base font-semibold text-muted hover:bg-white/70"><Icon name="lock" size={22} />Cambiar contraseña</button>
-              <button onClick={onLogout} className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-3.5 text-base font-semibold text-muted hover:bg-white/70"><Icon name="out" size={22} />Cerrar sesión</button></div>
+            <div className="mt-3 border-t border-line pt-3"><div className="truncate px-3.5 text-[11px] text-muted">{user.email}</div>
+              <button onClick={() => { setMore(false); setPwd(true); }} className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3.5 text-sm font-semibold text-muted hover:bg-white/70"><Icon name="lock" size={17} />Cambiar contraseña</button>
+              <button onClick={onLogout} className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3.5 text-sm font-semibold text-muted hover:bg-white/70"><Icon name="out" size={17} />Cerrar sesión</button></div>
           </nav>
         </Modal>
       )}

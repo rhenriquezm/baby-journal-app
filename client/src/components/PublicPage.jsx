@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { ageLong, ageLongAt, cm, fmtDayYear, kg } from '../lib/dates.js';
+import { ageLong, ageLongAt, cm, fmtDay, fmtDayYear, kg } from '../lib/dates.js';
 import { fmtHours } from '../lib/sleep.js';
-import { Icon, IconBox, PhotoSlot } from './ui.jsx';
+import { Icon } from './ui.jsx';
 import { PersonAvatar } from './PersonAvatar.jsx';
-import { LogoMark } from './Brand.jsx';
+import { Doodles, LogoMark } from './Brand.jsx';
 
 const REL = { madre: 'Mamá', padre: 'Papá', abuela_materna: 'Abuela materna', abuelo_materno: 'Abuelo materno', abuela_paterna: 'Abuela paterna', abuelo_paterno: 'Abuelo paterno', padrino: 'Padrino', madrina: 'Madrina', otro: 'Familiar' };
 const ORDER = ['madre', 'padre', 'hermano', 'abuela_materna', 'abuelo_materno', 'abuela_paterna', 'abuelo_paterno', 'tio', 'padrino', 'madrina', 'otro'];
@@ -14,13 +14,14 @@ const Stat = ({ label, value, wide }) => <div className={`rounded-2xl border bor
 // Vista de la página pública (la ve cualquiera con el enlace). Mockup 4.
 export default function PublicPage({ baby, milestones, growth, extras = {}, slug, preview = false, photoUrl = () => null, relativePhotoUrl = () => null }) {
   const [big, setBig] = useState(null);
+  const [ms, setMs] = useState(null); // hito abierto
   const { message, birth, family, gallery, sleep, blog } = extras;
   const cover = baby.cover_photo_id ? photoUrl(baby.cover_photo_id, true) : null;
   return (
     <div className="min-h-full bg-cream font-sans text-ink">
       {cover
         ? <img src={cover} alt={`Foto de ${baby.name}`} className={`w-full object-cover ${preview ? 'h-52' : 'h-[300px] md:h-[380px]'}`} />
-        : <PhotoSlot className={`w-full ${preview ? 'h-52' : 'h-[300px] md:h-[380px]'}`}>Foto de portada</PhotoSlot>}
+        : <div className={`relative w-full overflow-hidden bg-gradient-to-br from-pink via-lilac to-mist ${preview ? 'h-44' : 'h-[240px] md:h-[300px]'}`}><Doodles className="absolute right-6 top-6 h-24 w-32 opacity-90" /></div>}
       <div className="mx-auto max-w-3xl px-4">
         <div className="relative -mt-9 rounded-[28px] border border-line bg-white px-[18px] pb-4 pt-[18px] text-center shadow-[0_12px_30px_-16px_rgba(110,90,190,0.45)]">
           <div className="text-xs font-bold tracking-[0.06em] text-muted">LA HISTORIA DE</div>
@@ -33,14 +34,24 @@ export default function PublicPage({ baby, milestones, growth, extras = {}, slug
         {milestones.length > 0 && <>
           <h2 className="mb-2.5 mt-6 font-display text-xl font-semibold">Momentos favoritos</h2>
           <div className={`grid grid-cols-2 gap-3 ${preview ? '' : 'md:grid-cols-3'}`}>
-            {milestones.map(m => (
-              <div key={m.id} className="overflow-hidden rounded-2xl border border-line bg-white">
-                {m.photo_id && photoUrl(m.photo_id)
-                  ? <img src={photoUrl(m.photo_id)} alt={m.title} loading="lazy" className="h-[110px] w-full object-cover md:h-40" />
-                  : <PhotoSlot tone="sand" className="h-[110px] text-xs md:h-40">Foto</PhotoSlot>}
-                <div className="px-3 pb-3 pt-2.5"><div className="text-sm font-bold">{m.title}</div><div className="mt-0.5 text-xs text-muted">{ageLongAt(baby.birth_date, m.date)}</div></div>
-              </div>
-            ))}
+            {milestones.map(m => {
+              const n = m.photos?.length || (m.photo_id ? 1 : 0);
+              return (
+                <button key={m.id} type="button" onClick={() => setMs(m)} aria-label={`Ver ${m.title}`} className="flex flex-col overflow-hidden rounded-2xl border border-line bg-white text-left transition-shadow hover:shadow-md">
+                  <span className="relative block w-full">
+                    {m.photo_id && photoUrl(m.photo_id)
+                      ? <img src={photoUrl(m.photo_id)} alt="" loading="lazy" className="h-[110px] w-full object-cover md:h-40" />
+                      : <span className="flex h-[110px] w-full items-center justify-center bg-sand text-xs text-muted md:h-40"><Icon name="star" size={26} /></span>}
+                    {n > 1 && <span className="absolute bottom-1.5 right-1.5 rounded-full bg-ink/70 px-2 py-0.5 text-[11px] font-bold text-white">{n} fotos</span>}
+                  </span>
+                  <span className="block px-3 pb-3 pt-2.5">
+                    <span className="block text-sm font-bold leading-snug">{m.title}</span>
+                    <span className="mt-0.5 block text-xs text-muted">{fmtDay(m.date)} · {ageLongAt(baby.birth_date, m.date)}</span>
+                    {m.note && <span className="mt-1.5 line-clamp-2 block text-[13px] leading-snug text-ink/75">{m.note}</span>}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </>}
 
@@ -112,12 +123,30 @@ export default function PublicPage({ baby, milestones, growth, extras = {}, slug
           </Section>
         )}
 
-        {growth !== null && growth !== undefined && (
-          <div className="mt-4 flex items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3.5">
-            <IconBox name="chart" />
-            <div className="flex-1">
-              <div className="text-[15px] font-bold">Creciendo sano</div>
-              <div className="text-[13px] text-muted">{growth.date ? [growth.weight_kg != null && kg(+growth.weight_kg), growth.height_cm != null && cm(+growth.height_cm), growth.head_cm != null && `cabeza ${cm(+growth.head_cm)}`].filter(Boolean).join(' · ') : 'Resumen de su crecimiento'}</div>
+        {growth && growth.date && (
+          <Section title="Último control">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {growth.weight_kg != null && <Stat label="Peso" value={kg(+growth.weight_kg)} />}
+              {growth.height_cm != null && <Stat label="Talla" value={cm(+growth.height_cm)} />}
+              {growth.head_cm != null && <Stat label="Cabeza" value={cm(+growth.head_cm)} />}
+            </div>
+            <p className="mt-2 text-xs text-muted">Medido el {fmtDayYear(growth.date)}, a los {ageLongAt(baby.birth_date, growth.date)}.</p>
+          </Section>
+        )}
+
+        {ms && (
+          <div role="dialog" aria-modal="true" aria-label={ms.title} onClick={(e) => e.target === e.currentTarget && setMs(null)} className="fixed inset-0 z-40 flex items-end justify-center bg-ink/50 sm:items-center sm:p-6">
+            <div className="max-h-[92vh] w-full overflow-y-auto rounded-t-[28px] bg-cream p-5 sm:max-w-lg sm:rounded-[28px]">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0"><div className="text-xs font-semibold text-muted">{fmtDayYear(ms.date)} · {ageLongAt(baby.birth_date, ms.date)}</div><h3 className="mt-1 font-display text-2xl font-medium leading-snug">{ms.title}</h3>{ms.category && <span className="mt-2 inline-block rounded-full bg-lilac px-2.5 py-0.5 text-xs font-bold text-lilac-ink">{ms.category}</span>}</div>
+                <button aria-label="Cerrar" onClick={() => setMs(null)} className="flex size-11 flex-none items-center justify-center rounded-full text-muted hover:bg-sand"><Icon name="close" /></button>
+              </div>
+              {ms.note && <p className="mt-4 whitespace-pre-line text-[15px] leading-relaxed text-ink/85">{ms.note}</p>}
+              {(ms.photos || []).length > 0 && (
+                <div className={`mt-4 grid gap-2 ${ms.photos.length === 1 ? '' : 'grid-cols-2'}`}>
+                  {ms.photos.map(id => photoUrl(id) && <button key={id} type="button" onClick={() => setBig({ id, title: ms.title })} aria-label={`Ampliar foto de ${ms.title}`} className="overflow-hidden rounded-2xl bg-sand"><img src={photoUrl(id)} alt="" loading="lazy" className={`w-full object-cover ${ms.photos.length === 1 ? 'max-h-[360px]' : 'aspect-square'}`} /></button>)}
+                </div>
+              )}
             </div>
           </div>
         )}

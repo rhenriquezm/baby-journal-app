@@ -4,7 +4,7 @@ const { z } = require('zod');
 const db = require('../config/db');
 const { sendReminder } = require('../services/mailer');
 const storage = require('../services/storage');
-const { build: buildPublic, normSections } = require('../services/publicPayload');
+const { build: buildPublic, normSections, availability } = require('../services/publicPayload');
 const { requireAuth, requireMembership } = require('../middleware/auth');
 
 router.use(requireAuth);
@@ -285,7 +285,7 @@ router.get('/:babyId/public', requireMembership(), wrap(async (req, res) => {
 // Vista previa para el dueño: el mismo contenido que verá el público, aunque la página esté pausada
 router.get('/:babyId/public/preview', requireMembership(), wrap(async (req, res) => {
   const [[pg]] = await db.query('SELECT sections FROM public_pages WHERE baby_id = ?', [+req.params.babyId]);
-  res.json(await buildPublic(+req.params.babyId, pg ? pg.sections : { growth: true }));
+  res.json({ ...(await buildPublic(+req.params.babyId, pg ? pg.sections : { growth: true })), stats: await availability(+req.params.babyId) });
 }));
 
 const sectionsSchema = z.object({ growth: z.boolean(), blog: z.boolean().default(false), birth: z.boolean().default(false), family: z.boolean().default(false), sleep: z.boolean().default(false), gallery: z.boolean().default(false), message: z.string().trim().max(500).default('') }).strict();
