@@ -11,11 +11,11 @@ const SIDES = [
 ];
 const LINE = 'bg-[#CDBFE8]';
 
-function Person({ item, side, babyId, canEdit, onOpen, onAdd }) {
+function Person({ item, side, babyId, canEdit, onOpen, onAdd, readOnly, photoUrl }) {
   const { person, relation } = item;
   if (!person) {
     const label = REL_LABEL[relation];
-    return canEdit ? (
+    return canEdit && !readOnly ? (
       <button onClick={() => onAdd(relation)} aria-label={`Agregar ${label.toLowerCase()}`}
         className="flex h-full min-h-[96px] w-full min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-field bg-white/50 px-1 py-2 text-center text-muted transition-colors hover:border-brand hover:text-brand">
         <Icon name="plus" size={18} stroke={2.2} />
@@ -27,14 +27,15 @@ function Person({ item, side, babyId, canEdit, onOpen, onAdd }) {
       </div>
     );
   }
-  return (
-    <button onClick={() => onOpen(person.id)} aria-label={`Ver a ${person.name}, ${REL_LABEL[relation]}`}
-      className={`flex h-full min-h-[96px] w-full min-w-0 flex-col items-center gap-1 rounded-2xl border-2 bg-white px-1 py-2 text-center shadow-[0_8px_20px_-14px_rgba(110,90,190,0.5)] transition-transform hover:-translate-y-0.5 ${side.ring}`}>
-      <PersonAvatar person={person} babyId={babyId} size={44} className="max-sm:!size-9" />
-      <span className="line-clamp-2 w-full break-words text-[12px] font-bold leading-tight sm:text-sm">{person.name}</span>
-      <span className="text-[10px] font-semibold leading-tight text-muted sm:text-xs">{REL_LABEL[relation]}</span>
-    </button>
-  );
+  const cls = `flex h-full min-h-[96px] w-full min-w-0 flex-col items-center gap-1 rounded-2xl border-2 bg-white px-1 py-2 text-center shadow-[0_8px_20px_-14px_rgba(110,90,190,0.5)] ${side.ring}`;
+  const inner = <>
+    <PersonAvatar person={person} babyId={babyId} size={44} className="max-sm:!size-9" src={photoUrl ? (person.has_photo ? photoUrl(person) : null) : undefined} />
+    <span className="line-clamp-2 w-full break-words text-[12px] font-bold leading-tight sm:text-sm">{person.name}</span>
+    <span className="text-[10px] font-semibold leading-tight text-muted sm:text-xs">{REL_LABEL[relation]}</span>
+  </>;
+  return readOnly
+    ? <div className={cls}>{inner}</div>
+    : <button onClick={() => onOpen(person.id)} aria-label={`Ver a ${person.name}, ${REL_LABEL[relation]}`} className={`${cls} transition-transform hover:-translate-y-0.5`}>{inner}</button>;
 }
 
 // Una fila de tarjetas: cada una ocupa 2 "medias columnas" y se centra dentro de la columna de su lado.
@@ -44,7 +45,7 @@ function layout(items, colStart, W) {
   return items.map((it, i) => ({ ...it, start: colStart + off + 2 * i, center: colStart + off + 2 * i + 1 }));
 }
 
-export default function FamilyTree({ relatives, babyName, babyId, canEdit, onOpen, onAdd }) {
+export default function FamilyTree({ relatives, babyName, babyId, canEdit, onOpen, onAdd, readOnly = false, photoUrl }) {
   const by = (rel) => relatives.filter(r => r.relation === rel);
   // Por lado: abuelos (todos los que haya; si falta alguno de los dos parentescos, un espacio para agregarlo) y padres.
   const sides = SIDES.map(side => {
@@ -62,12 +63,12 @@ export default function FamilyTree({ relatives, babyName, babyId, canEdit, onOpe
   const needsFan = placed.some(s => s.p.length > 1);
   const vline = (x, top, bottom) => <span key={`${x}-${top}-${bottom}`} className={`absolute w-0.5 -translate-x-1/2 ${LINE}`} style={{ left: pct(x), top, bottom }} />;
   const hline = (a, b, y) => <span className={`absolute h-0.5 -translate-y-1/2 ${LINE}`} style={{ left: pct(a), right: pct(cols - b), top: y }} />;
-  const common = { babyId, canEdit, onOpen, onAdd };
+  const common = { babyId, canEdit, onOpen, onAdd, readOnly, photoUrl };
   const parentCenters = placed.flatMap(s => s.p.map(i => i.center));
 
   return (
     <div className="w-full overflow-x-auto">
-      <div style={{ minWidth: T * 58 }}>
+      <div style={{ minWidth: T * (readOnly ? 76 : 58) }}>
         {/* Lados */}
         <div style={grid} className="mb-3">
           {placed.map(s => <div key={s.key} style={place(s.colStart, 2 * s.W)} className="flex justify-center"><span className={`rounded-full px-2.5 py-[3px] text-[11px] font-bold sm:text-xs ${s.pill}`}>{s.title}</span></div>)}

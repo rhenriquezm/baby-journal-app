@@ -3,6 +3,7 @@ import { ageLong, ageLongAt, cm, fmtDay, fmtDayYear, kg } from '../lib/dates.js'
 import { fmtHours } from '../lib/sleep.js';
 import { Icon } from './ui.jsx';
 import { PersonAvatar } from './PersonAvatar.jsx';
+import FamilyTree from './FamilyTree.jsx';
 import { Doodles, LogoMark } from './Brand.jsx';
 
 const REL = { madre: 'Mamá', padre: 'Papá', abuela_materna: 'Abuela materna', abuelo_materno: 'Abuelo materno', abuela_paterna: 'Abuela paterna', abuelo_paterno: 'Abuelo paterno', padrino: 'Padrino', madrina: 'Madrina', otro: 'Familiar' };
@@ -26,6 +27,8 @@ export default function PublicPage({ baby, milestones, growth, extras = {}, slug
   const [big, setBig] = useState(null);
   const [ms, setMs] = useState(null); // hito abierto
   const { message, birth, family, gallery, sleep, blog } = extras;
+  const TREE = ['madre', 'padre', 'abuela_materna', 'abuelo_materno', 'abuela_paterna', 'abuelo_paterno'];
+  const others = (family || []).filter(p => !TREE.includes(p.relation)).sort((a, b) => ORDER.indexOf(a.relation) - ORDER.indexOf(b.relation) || a.id - b.id);
   const cover = baby.cover_photo_id ? photoUrl(baby.cover_photo_id, true) : null;
   return (
     <div className="relative min-h-full overflow-x-clip bg-cream bg-[radial-gradient(520px_360px_at_0%_28%,#FFE6EF99_0%,transparent_70%),radial-gradient(480px_340px_at_100%_52%,#E1F0FF99_0%,transparent_70%),radial-gradient(520px_380px_at_0%_80%,#E5F7EC99_0%,transparent_70%),radial-gradient(520px_380px_at_100%_100%,#FFF1C999_0%,transparent_70%)] font-sans text-ink">
@@ -81,15 +84,22 @@ export default function PublicPage({ baby, milestones, growth, extras = {}, slug
 
         {family && family.length > 0 && (
           <Section title="Nuestra familia" icon="user" t={2}>
-            <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-              {[...family].sort((a, b) => ORDER.indexOf(a.relation) - ORDER.indexOf(b.relation) || a.id - b.id).map((p, i) => (
-                <div key={p.id} className={`flex flex-col items-center rounded-2xl px-2 pb-3 pt-3.5 text-center ${tone(i + 1).bg}`}>
-                  <PersonAvatar person={p} size={64} src={p.has_photo ? relativePhotoUrl(p) : null} />
-                  <div className="mt-2 w-full break-words text-[13px] font-bold leading-tight">{p.name}</div>
-                  <div className={`mt-0.5 text-xs font-semibold ${tone(i + 1).ink}`}>{relLabel(p)}</div>
-                </div>
-              ))}
+            <div className="rounded-[22px] border border-line bg-white/70 p-3 sm:p-5">
+              <FamilyTree relatives={family} babyName={baby.name} readOnly photoUrl={relativePhotoUrl} />
             </div>
+            {family.filter(p => TREE.includes(p.relation)).length > 3 && <p className="mt-1.5 text-center text-[11px] text-muted sm:hidden">Desliza el árbol para verlo completo</p>}
+            {others.length > 0 && <>
+              <div className="mb-2 mt-5 text-xs font-bold uppercase tracking-wide text-muted">También en la familia</div>
+              <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+                {others.map(p => (
+                  <div key={p.id} className="flex flex-col items-center rounded-2xl border border-line bg-white px-2 pb-3 pt-3.5 text-center">
+                    <PersonAvatar person={p} size={56} src={p.has_photo ? relativePhotoUrl(p) : null} />
+                    <div className="mt-2 w-full break-words text-[13px] font-bold leading-tight">{p.name}</div>
+                    <div className="mt-0.5 text-xs font-semibold text-muted">{relLabel(p)}</div>
+                  </div>
+                ))}
+              </div>
+            </>}
           </Section>
         )}
 
