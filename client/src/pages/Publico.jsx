@@ -127,11 +127,12 @@ export default function Publico() {
               {coverId && canEdit && <button onClick={() => setCover(null)} className="min-h-11 px-2 text-sm font-bold text-brand">Quitar portada</button>}</div>
             {photos.length === 0 ? <p className="mt-2 text-sm text-muted">Sube fotos a un hito para elegir una portada.</p> : <>
               <p className="mb-3 mt-1 text-[13px] text-muted">{coverId ? 'Toca otra foto para cambiarla.' : 'Sin portada: se muestra un fondo de colores. Toca una foto para elegirla.'}</p>
-              <div className="grid max-h-[300px] grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-5">
+              <div className="grid max-h-[300px] grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-6">
                 {photos.map(p => (
                   <button key={p.id} type="button" disabled={!canEdit} aria-pressed={coverId === p.id} aria-label="Usar esta foto como portada" onClick={() => setCover(p.id)}
-                    className={`aspect-square overflow-hidden rounded-xl ${coverId === p.id ? 'ring-4 ring-brand ring-offset-2' : 'hover:opacity-80'}`}>
+                    className="relative aspect-square overflow-hidden rounded-xl hover:opacity-85">
                     <img src={photoSrc(baby.id, p.id)} alt="" loading="lazy" className="size-full object-cover" />
+                    {coverId === p.id && <span className="absolute inset-0 rounded-xl ring-[3px] ring-inset ring-brand"><span className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">✓</span></span>}
                   </button>
                 ))}
               </div></>}
