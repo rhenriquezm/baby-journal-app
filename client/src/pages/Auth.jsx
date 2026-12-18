@@ -36,7 +36,7 @@ function GoogleButton({ clientId, onCredential, onError }) {
     }
     return () => { dead = true; };
   }, [clientId]);
-  return <div ref={box} className={'flex h-11 w-full justify-center overflow-hidden transition-opacity duration-200 ' + (ready ? 'opacity-100' : 'opacity-0') + ' [&_svg]:max-h-10 [&_svg]:max-w-10'} />;
+  return <div ref={box} className={'flex min-h-11 w-full justify-center py-1 transition-opacity duration-200 ' + (ready ? 'opacity-100' : 'opacity-0') + ' [&_svg]:max-h-10 [&_svg]:max-w-10'} />;
 }
 
 export default function Auth({ onDone }) {
