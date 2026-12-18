@@ -14,6 +14,10 @@ async function destroySession(req, res) {
   if (id) await db.query('DELETE FROM sessions WHERE id = ?', [id]);
   res.clearCookie(COOKIE);
 }
+// Cierra todas las sesiones del usuario menos la actual (p. ej. tras cambiar la contraseña)
+async function destroyOtherSessions(req, userId) {
+  await db.query('DELETE FROM sessions WHERE user_id = ? AND id <> ?', [userId, parseCookies(req)[COOKIE] || '']);
+}
 function parseCookies(req) {
   return Object.fromEntries((req.headers.cookie || '').split(';').map(c => c.trim().split('=')).filter(p => p[0]));
 }
@@ -38,4 +42,4 @@ const requireMembership = (roles = ['owner', 'editor', 'viewer']) => async (req,
     next();
   } catch (e) { next(e); }
 };
-module.exports = { createSession, destroySession, loadUser, requireAuth, requireMembership };
+module.exports = { createSession, destroySession, loadUser, requireAuth, requireMembership, destroyOtherSessions };

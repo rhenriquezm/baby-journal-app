@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../lib/store.jsx';
 import { Icon, Modal, initial } from './ui.jsx';
 import AddMilestone from './AddMilestone.jsx';
+import PasswordModal from './PasswordModal.jsx';
 import { Doodles, Logo } from './Brand.jsx';
 
 const NAV = [
@@ -43,6 +44,7 @@ export default function Layout() {
   const { baby, canEdit, user, onLogout } = useApp();
   const [adding, setAdding] = useState(false);
   const [more, setMore] = useState(false);
+  const [pwd, setPwd] = useState(false);
   const { pathname } = useLocation();
   const moreActive = ['/historia', '/familia', '/publico', '/pdf'].includes(pathname);
   const link = ({ isActive }) => `flex min-h-[52px] flex-col items-center justify-center gap-[3px] text-[11px] ${isActive ? 'font-bold text-brand' : 'font-semibold text-muted'}`;
@@ -64,7 +66,8 @@ export default function Layout() {
         {canEdit && <div className="flex-none shrink-0 pt-8"><button onClick={() => setAdding(true)} className="flex w-full min-h-12 items-center justify-center gap-2 rounded-full bg-brand text-[15px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(90,103,216,0.7)] hover:bg-brand-dark"><Icon name="plus" size={20} stroke={2.2} />Agregar hito</button></div>}
         <div className="mt-auto shrink-0 border-t border-line pt-4">
           <div className="truncate text-xs text-muted">{user.email}</div>
-          <button onClick={onLogout} className="mt-1 flex min-h-11 items-center gap-2 text-sm font-semibold text-muted hover:text-ink"><Icon name="out" size={18} />Cerrar sesión</button>
+          <button onClick={() => setPwd(true)} className="mt-1 flex min-h-11 items-center gap-2 text-sm font-semibold text-muted hover:text-ink"><Icon name="lock" size={18} />Cambiar contraseña</button>
+          <button onClick={onLogout} className="flex min-h-11 items-center gap-2 text-sm font-semibold text-muted hover:text-ink"><Icon name="out" size={18} />Cerrar sesión</button>
         </div>
       </aside>
 
@@ -89,10 +92,12 @@ export default function Layout() {
               <NavLink key={to} to={to} onClick={() => setMore(false)} className={({ isActive }) => `flex min-h-12 items-center gap-3 rounded-2xl px-3.5 text-base font-semibold ${isActive ? 'bg-white text-brand' : 'text-ink hover:bg-white/70'}`}><Icon name={icon} size={22} />{label}</NavLink>
             ))}
             <div className="mt-3 border-t border-line pt-3"><div className="truncate px-3.5 text-xs text-muted">{user.email}</div>
+              <button onClick={() => { setMore(false); setPwd(true); }} className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-3.5 text-base font-semibold text-muted hover:bg-white/70"><Icon name="lock" size={22} />Cambiar contraseña</button>
               <button onClick={onLogout} className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-3.5 text-base font-semibold text-muted hover:bg-white/70"><Icon name="out" size={22} />Cerrar sesión</button></div>
           </nav>
         </Modal>
       )}
+      {pwd && <PasswordModal onClose={() => setPwd(false)} />}
       {adding && <AddMilestone onClose={() => setAdding(false)} />}
     </div>
   );
