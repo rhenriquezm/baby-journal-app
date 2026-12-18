@@ -85,6 +85,37 @@ export default function Home() {
     return out;
   }, [items, limit]);
 
+  const order = useMemo(() => { const m = new Map(); let n = 0; for (const g of groups) for (const i of g.items) m.set(i.id, n++); return m; }, [groups]);
+  const milestoneCard = (i) => (
+    <Card className="overflow-hidden text-left">
+      {(() => { const f = featuredOf(i.m.id), n = photosOf(i.m.id).length; return (
+        <button onClick={() => setViewing(i.m)} aria-label={f ? `Ver fotos de ${i.m.title}` : `Agregar fotos a ${i.m.title}`} className="relative block h-[150px] w-full overflow-hidden md:h-44">
+          {f ? <img src={photoSrc(baby.id, f.id)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" /> : <PhotoSlot className="size-full">{canEdit ? '+ Agregar foto' : 'Sin foto'}</PhotoSlot>}
+          {n > 1 && <span className="absolute bottom-2 right-2 rounded-full bg-ink/70 px-2 py-0.5 text-xs font-bold text-white">{n} fotos</span>}
+        </button>); })()}
+      <div className="min-w-0 px-4 pb-4 pt-3.5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="text-base font-bold leading-snug">{i.m.title}</div>
+          {canEdit && <div className="-mr-2 -mt-1 flex flex-none">
+            <button aria-label={`Editar hito ${i.m.title}`} onClick={() => setEditing(i.m)} className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-sand hover:text-brand"><Icon name="edit" size={18} /></button>
+            <button aria-label={`Eliminar hito ${i.m.title}`} onClick={() => setDeleting(i.m)} className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-sand hover:text-red-700"><Icon name="trash" size={18} /></button>
+          </div>}
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-2"><Pill>{ageShort(baby.birth_date, i.date)}</Pill>{i.m.category && <Pill tone={toneFor(i.m.category)}>{i.m.category}</Pill>}</div>
+        {i.m.note && <p className="mt-3 text-sm leading-relaxed text-ink/80">{i.m.note}</p>}
+      </div>
+    </Card>
+  );
+  const checkupCard = (i) => (
+    <Card onClick={() => nav('/controles')} className="flex cursor-pointer items-center gap-3.5 px-4 py-3.5 text-left hover:bg-sand/60">
+      <IconBox name="chart" />
+      <div className="min-w-0 flex-1">
+        <div className="text-[15px] font-bold">Control · {ageShort(baby.birth_date, i.date)}</div>
+        <div className="text-[13px] text-muted">{[i.c.weight_kg != null && `Peso ${kg(i.c.weight_kg)}`, i.c.height_cm != null && `Talla ${cm(i.c.height_cm)}`].filter(Boolean).join(' · ') || 'Control de crecimiento'}</div>
+      </div>
+    </Card>
+  );
+
   if (!baby) return null;
   return (
     <div>
@@ -150,43 +181,25 @@ export default function Home() {
               {canEdit && <button onClick={openAdd} className="mt-4 min-h-12 rounded-full bg-brand px-6 font-bold text-white shadow-[0_8px_18px_-8px_rgba(90,103,216,0.7)]">Agregar hito</button>}
             </Card>
           ) : (
-            <div className="flex flex-col gap-7">
-              {groups.map(g => <div key={g.key}>
-              <h3 data-month={g.key} className="mb-3 scroll-mt-24 font-display text-lg font-medium text-muted">{cap(mes(g.key + '-01'))} {g.key.slice(0, 4)}</h3>
-              <div className="flex flex-col gap-4">
-              {g.items.map(i => i.type === 'm' ? (
-                <Card key={i.id} className="overflow-hidden md:flex">
-                  {(() => { const f = featuredOf(i.m.id), n = photosOf(i.m.id).length; return (
-                    <button onClick={() => setViewing(i.m)} aria-label={f ? `Ver fotos de ${i.m.title}` : `Agregar fotos a ${i.m.title}`} className="relative block h-[124px] w-full flex-none overflow-hidden md:h-auto md:min-h-[116px] md:w-48">
-                      {f ? <img src={photoSrc(baby.id, f.id)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" /> : <PhotoSlot className="size-full">{canEdit ? '+ Agregar foto' : 'Sin foto'}</PhotoSlot>}
-                      {n > 1 && <span className="absolute bottom-2 right-2 rounded-full bg-ink/70 px-2 py-0.5 text-xs font-bold text-white">{n} fotos</span>}
-                    </button>); })()}
-                  <div className="min-w-0 flex-1 px-4 pb-4 pt-3.5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="text-base font-bold leading-snug">{i.m.title}</div>
-                      <div className="flex flex-none items-center gap-1.5">
-                        <Pill>{ageShort(baby.birth_date, i.date)}</Pill>
-                        {canEdit && <div className="-mr-2 flex">
-                          <button aria-label={`Editar hito ${i.m.title}`} onClick={() => setEditing(i.m)} className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-sand hover:text-brand"><Icon name="edit" size={18} /></button>
-                          <button aria-label={`Eliminar hito ${i.m.title}`} onClick={() => setDeleting(i.m)} className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-sand hover:text-red-700"><Icon name="trash" size={18} /></button>
-                        </div>}
+            <div className="flex flex-col">
+              <div className="relative">
+                <div aria-hidden="true" className="absolute bottom-0 left-[11px] top-3 w-0.5 rounded-full bg-gradient-to-b from-pink via-lilac to-mist md:left-1/2 md:-translate-x-1/2" />
+                {groups.map(g => <div key={g.key} className="relative pb-2">
+                  <h3 data-month={g.key} className="relative z-10 mb-4 w-fit scroll-mt-24 rounded-full border border-line bg-white px-4 py-1.5 font-display text-sm font-medium text-muted shadow-sm md:mx-auto">{cap(mes(g.key + '-01'))} {g.key.slice(0, 4)}</h3>
+                  {g.items.map(i => {
+                    const right = (order.get(i.id) ?? 0) % 2 === 1;
+                    return (
+                      <div key={i.id} className="relative pb-7 pl-10 md:grid md:grid-cols-2 md:gap-x-12 md:pl-0">
+                        <span aria-hidden="true" className={`absolute left-0 top-1 z-10 size-6 rounded-full border-4 border-cream shadow-sm md:left-1/2 md:-translate-x-1/2 ${right ? 'bg-brand' : 'bg-[#E58AA3]'}`} />
+                        <div className={`min-w-0 ${right ? 'md:col-start-2' : 'md:col-start-1'}`}>
+                          <div className={`mb-2 font-display text-lg font-semibold ${right ? 'text-brand' : 'text-pink-ink'} ${right ? '' : 'md:text-right'}`}>{fmtDay(i.date)}</div>
+                          {i.type === 'm' ? milestoneCard(i) : checkupCard(i)}
+                        </div>
                       </div>
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-muted">{fmtDay(i.date)}{i.m.category && <Pill tone={toneFor(i.m.category)}>{i.m.category}</Pill>}</div>
-                    {i.m.note && <p className="mt-3 text-sm leading-relaxed text-ink/80">{i.m.note}</p>}
-                  </div>
-                </Card>
-              ) : (
-                <Card key={i.id} onClick={() => nav('/controles')} className="flex cursor-pointer items-center gap-3.5 px-4 py-3.5 hover:bg-sand/60">
-                  <IconBox name="chart" />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[15px] font-bold">Control · {ageShort(baby.birth_date, i.date)}</div>
-                    <div className="text-[13px] text-muted">{[i.c.weight_kg != null && `Peso ${kg(i.c.weight_kg)}`, i.c.height_cm != null && `Talla ${cm(i.c.height_cm)}`].filter(Boolean).join(' · ') || fmtDay(i.date)}</div>
-                  </div>
-                  <Pill>Control</Pill>
-                </Card>
-              ))}
-              </div></div>)}
+                    );
+                  })}
+                </div>)}
+              </div>
               {items.length > limit && <button onClick={() => setLimit(limit + PAGE)} className="min-h-12 self-center rounded-full border border-field bg-white px-6 text-[15px] font-bold text-ink hover:bg-sand">Ver más ({items.length - limit} {items.length - limit === 1 ? 'restante' : 'restantes'})</button>}
             </div>
           )}
