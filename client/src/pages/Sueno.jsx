@@ -142,11 +142,11 @@ function DataTable({ rows }) {
 }
 
 const Tile = ({ label, value, sub, children }) => (
-  <Card className="p-4">
-    <div className="text-[13px] font-semibold text-muted">{label}</div>
+  <Card className="flex h-full flex-col p-4">
+    <div className="truncate text-[13px] font-semibold text-muted">{label}</div>
     <div className="mt-1 text-[28px] font-semibold leading-tight">{value}</div>
-    {sub && <div className="mt-1 text-[13px] leading-snug text-muted">{sub}</div>}
-    {children}
+    <div className="mt-1 min-h-[2.5em] text-[13px] leading-snug text-muted">{sub}</div>
+    {children && <div className="mt-auto">{children}</div>}
   </Card>
 );
 
@@ -259,13 +259,13 @@ export default function Sueno() {
           </div>
 
           <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <Tile label="Sueño por día" value={st.total == null ? dash : fmtHours(st.total)} sub={`Referencia ${ref.min}–${ref.max} h (${ref.label})`}>
-              {st.total != null && <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#DDE0F8]" role="img" aria-label={`${fmtHours(st.total)} de ${ref.max} h`}><div className="h-full rounded-full" style={{ width: `${Math.min(100, (st.total / 60 / ref.max) * 100)}%`, background: NIGHT }} /></div>}
+            <Tile label="Sueño por día" value={st.total == null ? dash : fmtHours(st.total)} sub={`Ref. ${ref.min}–${ref.max} h (${ref.label})`}>
+              {st.total != null && <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#DDE0F8]" role="img" aria-label={`${fmtHours(st.total)} de ${ref.max} h`}><div className="h-full rounded-full" style={{ width: `${Math.min(100, (st.total / 60 / ref.max) * 100)}%`, background: NIGHT }} /></div>}
             </Tile>
             <Tile label="Noche" value={st.night == null ? dash : fmtHours(st.night)} sub={st.wakings == null ? 'Promedio por noche' : `${st.wakings.toFixed(1).replace('.', ',')} despertares por noche`} />
             <Tile label="Siestas por día" value={st.napsPerDay == null ? dash : st.napsPerDay.toFixed(1).replace('.', ',')} sub={st.napAvg == null ? 'Sin siestas' : `Duran ${fmtDur(st.napAvg)} en promedio`} />
-            <Tile label="Se duerme hacia las" value={st.bedtime == null ? dash : clock(st.bedtime)} sub="Hora habitual de la noche" />
-            <Tile label="Despierta hacia las" value={st.wake == null ? dash : clock(st.wake)} sub="Hora habitual de la mañana" />
+            <Tile label="Se duerme" value={st.bedtime == null ? dash : clock(st.bedtime)} sub="Hora habitual de la noche" />
+            <Tile label="Despierta" value={st.wake == null ? dash : clock(st.wake)} sub="Hora habitual de la mañana" />
             <Tile label="Días con datos" value={`${rows.filter(r => r.total > 0).length} de ${range}`} sub="Los promedios no cuentan hoy" />
           </div>
 
