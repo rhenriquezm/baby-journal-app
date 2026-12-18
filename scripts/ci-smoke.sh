@@ -113,6 +113,27 @@ call "otra cuenta no edita nacimiento → 404" 404 -b "$TMP/b" -H "$J" -X PUT -d
 call "otra cuenta no borra familiar → 404" 404 -b "$TMP/b" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/relatives/$RID"
 call "borrar familiar" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/relatives/$RID"
 
+echo "Rutina de sueño"
+call "registrar noche" 201 -b "$TMP/a" -H "$J" -d '{"kind":"night","start":"2026-12-01T20:30","end":"2026-12-02T06:45","wakings":2,"note":"Tranquila"}' "$B/api/babies/$BID/sleep"; SID1=$(field "['id']"); has '"end":"2026-12-02T06:45"' "hora de despertar guardada"
+call "registrar siesta" 201 -b "$TMP/a" -H "$J" -d '{"kind":"nap","start":"2026-12-02T13:00","end":"2026-12-02T14:15"}' "$B/api/babies/$BID/sleep"
+call "empezar sueño en curso" 201 -b "$TMP/a" -H "$J" -d '{"kind":"nap","start":"2026-12-02T16:00"}' "$B/api/babies/$BID/sleep"; SID3=$(field "['id']")
+call "solo uno en curso → 409" 409 -b "$TMP/a" -H "$J" -d '{"kind":"nap","start":"2026-12-02T17:00"}' "$B/api/babies/$BID/sleep"
+call "despertar antes de dormirse → 400" 400 -b "$TMP/a" -H "$J" -d '{"kind":"nap","start":"2026-12-03T10:00","end":"2026-12-03T09:00"}' "$B/api/babies/$BID/sleep"
+call "más de 24 h → 400" 400 -b "$TMP/a" -H "$J" -d '{"kind":"night","start":"2026-12-03T10:00","end":"2026-12-05T10:00"}' "$B/api/babies/$BID/sleep"
+call "tipo inválido → 400" 400 -b "$TMP/a" -H "$J" -d '{"kind":"otro","start":"2026-12-03T10:00"}' "$B/api/babies/$BID/sleep"
+call "hora inválida → 400" 400 -b "$TMP/a" -H "$J" -d '{"kind":"nap","start":"2026-12-03T25:00"}' "$B/api/babies/$BID/sleep"
+call "terminar el sueño en curso" 200 -b "$TMP/a" -H "$J" -X PATCH -d '{"kind":"nap","start":"2026-12-02T16:00","end":"2026-12-02T17:10"}' "$B/api/babies/$BID/sleep/$SID3"
+call "listar sueño" 200 -b "$TMP/a" "$B/api/babies/$BID/sleep?from=2026-11-30"
+python3 -c "import json; r=json.load(open('$TMP/body')); assert len(r)==3 and r[0]['start']>=r[1]['start']>=r[2]['start'] and all(x['end'] for x in r), r" && echo "  ✔ 3 registros, del más reciente al más antiguo" || { echo "  ✘ lista de sueño"; FAILS=$((FAILS+1)); }
+call "filtrar por fecha" 200 -b "$TMP/a" "$B/api/babies/$BID/sleep?from=2026-12-03"
+python3 -c "import json; assert json.load(open('$TMP/body'))==[]" && echo "  ✔ nada después del 3 de diciembre" || { echo "  ✘ filtro por fecha"; FAILS=$((FAILS+1)); }
+call "otra cuenta no ve el sueño → 404" 404 -b "$TMP/b" "$B/api/babies/$BID/sleep"
+call "otra cuenta no registra → 404" 404 -b "$TMP/b" -H "$J" -d '{"kind":"nap","start":"2026-12-03T10:00","end":"2026-12-03T11:00"}' "$B/api/babies/$BID/sleep"
+call "otra cuenta no borra → 404" 404 -b "$TMP/b" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/sleep/$SID1"
+call "sin sesión → 401" 401 "$B/api/babies/$BID/sleep"
+call "borrar registro de sueño" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/sleep/$SID1"
+call "borrar inexistente → 404" 404 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/sleep/$SID1"
+
 echo "Borrado"
 call "borrar hito (con sus fotos)" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/milestones/$MID"; has '"photos_deleted":1' "se eliminó 1 foto"
 call "foto ya no existe → 404" 404 -b "$TMP/a" "$B/api/babies/$BID/photos/$PID/thumb"

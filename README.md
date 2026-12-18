@@ -1,6 +1,6 @@
 # Diario de hitos del bebé
 
-Registro de hitos, controles médicos y fotos de un bebé, con su historia (datos del nacimiento, padres y abuelos), curvas de crecimiento (OMS), alertas por correo,
+Registro de hitos, controles médicos y fotos de un bebé, con su historia (datos del nacimiento, familia y árbol genealógico), rutina de sueño en formato dashboard, curvas de crecimiento (OMS), alertas por correo,
 PDF del historial y una página pública opcional. El plan completo está en
 [Plan diario de hitos del bebé.md](<Plan diario de hitos del bebé.md>).
 

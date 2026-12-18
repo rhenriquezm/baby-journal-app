@@ -7,6 +7,7 @@ import Auth from './pages/Auth.jsx';
 import Home from './pages/Home.jsx';
 import Controles from './pages/Controles.jsx';
 import Historia from './pages/Historia.jsx';
+import Sueno from './pages/Sueno.jsx';
 import Alerta from './pages/Alerta.jsx';
 import Familia from './pages/Familia.jsx';
 import Publico from './pages/Publico.jsx';
@@ -23,6 +24,7 @@ function Shell() {
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="controles" element={<Controles />} />
+        <Route path="sueno" element={<Sueno />} />
         <Route path="historia" element={<Historia />} />
         <Route path="alerta" element={<Alerta />} />
         <Route path="publico" element={<Publico />} />

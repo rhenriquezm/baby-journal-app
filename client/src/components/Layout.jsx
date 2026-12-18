@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../lib/store.jsx';
-import { Icon, initial } from './ui.jsx';
+import { Icon, Modal, initial } from './ui.jsx';
 import AddMilestone from './AddMilestone.jsx';
 import { Doodles, Logo } from './Brand.jsx';
 
 const NAV = [
   { to: '/', label: 'Inicio', icon: 'home', end: true },
+  { to: '/sueno', label: 'Sueño', icon: 'moon' },
   { to: '/controles', label: 'Controles', icon: 'chart' },
   { to: '/historia', label: 'Mi historia', icon: 'heart' },
   { to: '/publico', label: 'Público', icon: 'globe' },
@@ -41,6 +42,9 @@ export { BabySwitcher };
 export default function Layout() {
   const { baby, canEdit, user, onLogout } = useApp();
   const [adding, setAdding] = useState(false);
+  const [more, setMore] = useState(false);
+  const { pathname } = useLocation();
+  const moreActive = ['/historia', '/familia', '/publico', '/pdf'].includes(pathname);
   const link = ({ isActive }) => `flex min-h-[52px] flex-col items-center justify-center gap-[3px] text-[11px] ${isActive ? 'font-bold text-brand' : 'font-semibold text-muted'}`;
   const side = ({ isActive }) => `flex min-h-11 items-center gap-3 rounded-2xl px-3.5 text-[15px] font-semibold transition-colors ${isActive ? 'bg-white text-brand shadow-[0_4px_12px_-6px_rgba(110,90,190,0.45)]' : 'text-muted hover:bg-white/60'}`;
 
@@ -71,13 +75,24 @@ export default function Layout() {
       {/* Barra inferior (móvil) */}
       <nav aria-label="Navegación principal" className="fixed inset-x-0 bottom-0 z-20 grid h-[76px] grid-cols-5 items-center rounded-t-[28px] border-t border-line bg-white/95 px-2 shadow-[0_-10px_30px_-18px_rgba(110,90,190,0.5)] backdrop-blur lg:hidden print:hidden">
         <NavLink to="/" end className={link}><Icon name="home" />Inicio</NavLink>
-        <NavLink to="/controles" className={link}><Icon name="chart" />Controles</NavLink>
+        <NavLink to="/sueno" className={link}><Icon name="moon" />Sueño</NavLink>
         <button aria-label="Agregar hito o foto" disabled={!canEdit} onClick={() => setAdding(true)}
           className="-mt-[26px] flex size-14 justify-self-center items-center justify-center rounded-full border-4 border-cream bg-brand text-white disabled:opacity-40"><Icon name="plus" size={26} stroke={2.2} /></button>
-        <NavLink to="/historia" className={link}><Icon name="heart" />Historia</NavLink>
-        <NavLink to="/familia" className={link}><Icon name="user" />Familia</NavLink>
+        <NavLink to="/controles" className={link}><Icon name="chart" />Controles</NavLink>
+        <button aria-expanded={more} onClick={() => setMore(true)} className={`flex min-h-[52px] flex-col items-center justify-center gap-[3px] text-[11px] ${moreActive ? 'font-bold text-brand' : 'font-semibold text-muted'}`}><Icon name="more" />Más</button>
       </nav>
 
+      {more && (
+        <Modal title="Más" onClose={() => setMore(false)}>
+          <nav aria-label="Más secciones" className="flex flex-col gap-1">
+            {[['/historia', 'heart', 'Mi historia'], ['/familia', 'user', 'Familia'], ['/publico', 'globe', 'Página pública'], ['/pdf', 'doc', 'PDF del historial']].map(([to, icon, label]) => (
+              <NavLink key={to} to={to} onClick={() => setMore(false)} className={({ isActive }) => `flex min-h-12 items-center gap-3 rounded-2xl px-3.5 text-base font-semibold ${isActive ? 'bg-white text-brand' : 'text-ink hover:bg-white/70'}`}><Icon name={icon} size={22} />{label}</NavLink>
+            ))}
+            <div className="mt-3 border-t border-line pt-3"><div className="truncate px-3.5 text-xs text-muted">{user.email}</div>
+              <button onClick={onLogout} className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-3.5 text-base font-semibold text-muted hover:bg-white/70"><Icon name="out" size={22} />Cerrar sesión</button></div>
+          </nav>
+        </Modal>
+      )}
       {adding && <AddMilestone onClose={() => setAdding(false)} />}
     </div>
   );
