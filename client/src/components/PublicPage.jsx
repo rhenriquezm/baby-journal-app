@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ageLong, ageLongAt, cm, fmtDay, fmtDayYear, kg } from '../lib/dates.js';
 import { fmtHours } from '../lib/sleep.js';
 import { Icon } from './ui.jsx';
-import { PersonAvatar } from './PersonAvatar.jsx';
+import FamilyTree from './FamilyTree.jsx';
 import { Doodles, LogoMark } from './Brand.jsx';
 
 const REL = { madre: 'Mamá', padre: 'Papá', abuela_materna: 'Abuela materna', abuelo_materno: 'Abuelo materno', abuela_paterna: 'Abuela paterna', abuelo_paterno: 'Abuelo paterno', padrino: 'Padrino', madrina: 'Madrina', otro: 'Familiar' };
@@ -81,14 +81,8 @@ export default function PublicPage({ baby, milestones, growth, extras = {}, slug
 
         {family && family.length > 0 && (
           <Section title="Nuestra familia" icon="user" t={2}>
-            <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-              {[...family].sort((a, b) => ORDER.indexOf(a.relation) - ORDER.indexOf(b.relation) || a.id - b.id).map((p, i) => (
-                <div key={p.id} className={`flex flex-col items-center rounded-2xl px-2 pb-3 pt-3.5 text-center ${tone(i + 1).bg}`}>
-                  <PersonAvatar person={p} size={64} src={p.has_photo ? relativePhotoUrl(p) : null} />
-                  <div className="mt-2 w-full break-words text-[13px] font-bold leading-tight">{p.name}</div>
-                  <div className={`mt-0.5 text-xs font-semibold ${tone(i + 1).ink}`}>{relLabel(p)}</div>
-                </div>
-              ))}
+            <div className="rounded-[22px] border border-line bg-white/70 p-3 sm:p-4">
+              <FamilyTree relatives={family} babyName={baby.name} />
             </div>
           </Section>
         )}

@@ -27,13 +27,16 @@ function Person({ item, side, babyId, canEdit, onOpen, onAdd }) {
       </div>
     );
   }
-  return (
-    <button onClick={() => onOpen(person.id)} aria-label={`Ver a ${person.name}, ${REL_LABEL[relation]}`}
-      className={`flex h-full min-h-[96px] w-full min-w-0 flex-col items-center gap-1 rounded-2xl border-2 bg-white px-1 py-2 text-center shadow-[0_8px_20px_-14px_rgba(110,90,190,0.5)] transition-transform hover:-translate-y-0.5 ${side.ring}`}>
+  const body = <>
       <PersonAvatar person={person} babyId={babyId} size={44} className="max-sm:!size-9" />
       <span className="line-clamp-2 w-full break-words text-[12px] font-bold leading-tight sm:text-sm">{person.name}</span>
       <span className="text-[10px] font-semibold leading-tight text-muted sm:text-xs">{REL_LABEL[relation]}</span>
-    </button>
+  </>;
+  // Sin onOpen (página pública) es solo lectura: sin botón ni fotos
+  if (!onOpen) return <div className={`flex h-full min-h-[96px] w-full min-w-0 flex-col items-center gap-1 rounded-2xl border-2 bg-white px-1 py-2 text-center ${side.ring}`}>{body}</div>;
+  return (
+    <button onClick={() => onOpen(person.id)} aria-label={`Ver a ${person.name}, ${REL_LABEL[relation]}`}
+      className={`flex h-full min-h-[96px] w-full min-w-0 flex-col items-center gap-1 rounded-2xl border-2 bg-white px-1 py-2 text-center shadow-[0_8px_20px_-14px_rgba(110,90,190,0.5)] transition-transform hover:-translate-y-0.5 ${side.ring}`}>{body}</button>
   );
 }
 
