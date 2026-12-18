@@ -10,10 +10,15 @@ function GoogleButton({ clientId, onCredential, onError }) {
   useEffect(() => {
     let dead = false;
     const reveal = () => {
-      const link = document.querySelector('link[href*="accounts.google.com/gsi/style"]');
-      const show = () => setTimeout(() => !dead && setReady(true), 150);
-      if (!link || link.sheet) show();
-      else { link.addEventListener('load', show, { once: true }); link.addEventListener('error', show, { once: true }); setTimeout(() => !dead && setReady(true), 1500); }
+      const t0 = Date.now();
+      const tick = () => {
+        if (dead) return;
+        const svg = box.current?.querySelector('svg');
+        const ok = svg && svg.getBoundingClientRect().width > 0 && svg.getBoundingClientRect().width <= 40;
+        if (ok || Date.now() - t0 > 3000) setTimeout(() => !dead && setReady(true), 120);
+        else requestAnimationFrame(tick);
+      };
+      tick();
     };
     const draw = () => {
       if (dead || !box.current || !window.google?.accounts?.id) return;
@@ -31,7 +36,7 @@ function GoogleButton({ clientId, onCredential, onError }) {
     }
     return () => { dead = true; };
   }, [clientId]);
-  return <div ref={box} className={'flex h-11 w-full justify-center overflow-hidden transition-opacity duration-200 ' + (ready ? 'opacity-100' : 'opacity-0')} />;
+  return <div ref={box} className={'flex h-11 w-full justify-center overflow-hidden transition-opacity duration-200 ' + (ready ? 'opacity-100' : 'opacity-0') + ' [&_svg]:max-h-10 [&_svg]:max-w-10'} />;
 }
 
 export default function Auth({ onDone }) {
