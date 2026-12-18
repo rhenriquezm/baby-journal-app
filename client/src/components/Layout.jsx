@@ -51,18 +51,18 @@ export default function Layout() {
   return (
     <div className="min-h-screen lg:flex">
       {/* Barra lateral (escritorio) */}
-      <aside className="sticky top-0 hidden h-screen w-[264px] flex-none flex-col border-r border-line bg-gradient-to-b from-pink/70 via-lilac/60 to-mist/70 p-5 lg:flex print:hidden">
+      <aside className="sticky top-0 hidden h-screen w-[264px] flex-none flex-col overflow-y-auto border-r border-line bg-gradient-to-b from-pink/70 via-lilac/60 to-mist/70 p-5 lg:flex print:hidden">
         <Logo size={40} />
         {baby && <div className="mt-5 flex items-center gap-3 rounded-2xl bg-white p-3 shadow-[0_0_0_1px_var(--color-line)]">
           <BabySwitcher align="left" />
           <div className="min-w-0"><div className="text-xs font-semibold text-muted">Diario de</div><div className="truncate text-[15px] font-bold">{baby.name}</div></div>
         </div>}
-        <nav aria-label="Navegación principal" className="mt-6 flex flex-col gap-1">
+        <nav aria-label="Navegación principal" className="mt-6 flex flex-none shrink-0 flex-col gap-1">
           {NAV.map(n => <NavLink key={n.to} to={n.to} end={n.end} className={side}><Icon name={n.icon} size={22} />{n.label}</NavLink>)}
           <NavLink to="/pdf" className={side}><Icon name="doc" size={22} />PDF del historial</NavLink>
         </nav>
-        {canEdit && <button onClick={() => setAdding(true)} className="mt-6 flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand text-[15px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(90,103,216,0.7)] hover:bg-brand-dark"><Icon name="plus" size={20} stroke={2.2} />Agregar hito</button>}
-        <div className="mt-auto border-t border-line pt-4">
+        {canEdit && <div className="flex-none shrink-0 pt-8"><button onClick={() => setAdding(true)} className="flex w-full min-h-12 items-center justify-center gap-2 rounded-full bg-brand text-[15px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(90,103,216,0.7)] hover:bg-brand-dark"><Icon name="plus" size={20} stroke={2.2} />Agregar hito</button></div>}
+        <div className="mt-auto shrink-0 border-t border-line pt-4">
           <div className="truncate text-xs text-muted">{user.email}</div>
           <button onClick={onLogout} className="mt-1 flex min-h-11 items-center gap-2 text-sm font-semibold text-muted hover:text-ink"><Icon name="out" size={18} />Cerrar sesión</button>
         </div>

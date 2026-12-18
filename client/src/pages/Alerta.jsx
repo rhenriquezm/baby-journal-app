@@ -54,7 +54,7 @@ export default function Alerta() {
         ))}
       </div>
 
-      {canEdit && <Button className="mt-6 w-full sm:w-auto" onClick={() => setEdit({})}>+ Programar un control</Button>}
+      {canEdit && <div className="pt-8"><Button className="w-full sm:w-auto" onClick={() => setEdit({})}>+ Programar un control</Button></div>}
       <p className="mt-4 text-xs leading-relaxed text-muted">Los avisos los envía una tarea programada cada 15 minutos.</p>
 
       {edit && <ReminderModal reminder={edit.reminder} onClose={() => setEdit(null)} />}
