@@ -8,13 +8,10 @@ import { Doodles, LogoMark } from './Brand.jsx';
 const REL = { madre: 'Mamá', padre: 'Papá', abuela_materna: 'Abuela materna', abuelo_materno: 'Abuelo materno', abuela_paterna: 'Abuela paterna', abuelo_paterno: 'Abuelo paterno', padrino: 'Padrino', madrina: 'Madrina', otro: 'Familiar' };
 const ORDER = ['madre', 'padre', 'hermano', 'abuela_materna', 'abuelo_materno', 'abuela_paterna', 'abuelo_paterno', 'tio', 'padrino', 'madrina', 'otro'];
 const relLabel = (p) => p.relation === 'hermano' ? (p.sex === 'f' ? 'Hermana' : 'Hermano') : p.relation === 'tio' ? (p.sex === 'f' ? 'Tía' : p.sex === 'm' ? 'Tío' : 'Tío/a') : REL[p.relation];
-// Colores pastel de la app, en rotación fija para que la página se vea alegre pero ordenada
-const TONES = [
-  { bg: 'bg-peach', ink: 'text-peach-ink' }, { bg: 'bg-mist', ink: 'text-mist-ink' }, { bg: 'bg-mint', ink: 'text-mint-ink' },
-  { bg: 'bg-butter', ink: 'text-butter-ink' }, { bg: 'bg-pink', ink: 'text-pink-ink' }, { bg: 'bg-lilac', ink: 'text-lilac-ink' },
-];
-const tone = (i) => TONES[i % TONES.length];
-const Section = ({ title, icon, t = 0, children }) => <><h2 className="mb-3 mt-9 flex items-center gap-2.5 font-display text-xl font-semibold"><span className={`flex size-8 flex-none items-center justify-center rounded-full ${tone(t).bg} ${tone(t).ink}`}><Icon name={icon} size={17} /></span>{title}</h2>{children}</>;
+// Estilo sobrio: tarjetas blancas con borde suave; el color queda solo en detalles pequeños
+const NEUTRAL = { bg: 'border border-line bg-white', ink: 'text-muted' };
+const tone = () => NEUTRAL;
+const Section = ({ title, icon, t = 0, children }) => <><h2 className="mb-3 mt-9 flex items-center gap-2.5 font-display text-xl font-semibold"><span className={`flex size-8 flex-none items-center justify-center rounded-full bg-lilac text-lilac-ink`}><Icon name={icon} size={17} /></span>{title}</h2>{children}</>;
 const Stat = ({ label, value, wide, t = 0 }) => <div className={`rounded-2xl px-3.5 py-3 ${tone(t).bg} ${wide ? 'col-span-2 sm:col-span-1' : ''}`}><div className={`text-xs font-bold ${tone(t).ink}`}>{label}</div><div className="mt-0.5 text-lg font-semibold text-ink">{value}</div></div>;
 
 // Vista de la página pública (la ve cualquiera con el enlace). Mockup 4.
@@ -24,21 +21,21 @@ export default function PublicPage({ baby, milestones, growth, extras = {}, slug
   const { message, birth, family, gallery, sleep, blog } = extras;
   const cover = baby.cover_photo_id ? photoUrl(baby.cover_photo_id, true) : null;
   return (
-    <div className="min-h-full bg-cream bg-[radial-gradient(560px_380px_at_0%_30%,#FFE6EF_0%,transparent_70%),radial-gradient(520px_380px_at_100%_55%,#E1F0FF_0%,transparent_70%),radial-gradient(560px_420px_at_100%_100%,#FFF1C9_0%,transparent_70%),radial-gradient(480px_360px_at_0%_100%,#E5F7EC_0%,transparent_70%)] font-sans text-ink">
+    <div className="min-h-full bg-cream font-sans text-ink">
       {cover
         ? <img src={cover} alt={`Foto de ${baby.name}`} className={`w-full object-cover ${preview ? 'h-52' : 'h-[300px] md:h-[380px]'}`} />
-        : <div className={`relative w-full overflow-hidden bg-gradient-to-br from-pink via-lilac to-butter ${preview ? 'h-44' : 'h-[240px] md:h-[300px]'}`}><Doodles className="absolute right-6 top-6 h-24 w-32 opacity-90" /></div>}
+        : <div className={`relative w-full overflow-hidden bg-gradient-to-br from-pink via-lilac to-mist ${preview ? 'h-44' : 'h-[240px] md:h-[300px]'}`}><Doodles className="absolute right-6 top-6 h-24 w-32 opacity-90" /></div>}
       <div className="mx-auto max-w-3xl px-4">
-        <div className="relative -mt-9 overflow-hidden rounded-[28px] border-2 border-white bg-white/95 px-[18px] pb-4 pt-[18px] text-center shadow-[0_12px_30px_-16px_rgba(110,90,190,0.45)]"><div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-pink via-butter via-mint to-mist" />
-          <div className="text-xs font-bold tracking-[0.06em] text-lilac-ink">LA HISTORIA DE</div>
+        <div className="relative -mt-9 rounded-[28px] border border-line bg-white px-[18px] pb-4 pt-[18px] text-center shadow-[0_12px_30px_-16px_rgba(110,90,190,0.45)]">
+          <div className="text-xs font-bold tracking-[0.06em] text-muted">LA HISTORIA DE</div>
           <h1 className="mt-1 font-display text-[34px] font-semibold leading-[1.1] md:text-5xl">{baby.name}</h1>
           <div className="mt-2 inline-block rounded-full bg-peach px-3 py-1 text-[13px] font-bold text-peach-ink">{ageLong(baby.birth_date)} de vida</div>
         </div>
 
-        {message && <p className="mt-5 whitespace-pre-line rounded-2xl bg-gradient-to-br from-lilac to-pink/70 px-5 py-4 text-center text-[15px] font-medium leading-relaxed text-lilac-ink">{message}</p>}
+        {message && <p className="mt-5 whitespace-pre-line rounded-2xl bg-lilac/60 px-5 py-4 text-center text-[15px] leading-relaxed text-lilac-ink">{message}</p>}
 
         {milestones.length > 0 && <>
-          <h2 className="mb-3 mt-8 flex items-center gap-2.5 font-display text-xl font-semibold"><span className="flex size-8 flex-none items-center justify-center rounded-full bg-butter text-butter-ink"><Icon name="star" size={17} /></span>Momentos favoritos</h2>
+          <h2 className="mb-3 mt-8 flex items-center gap-2.5 font-display text-xl font-semibold"><span className="flex size-8 flex-none items-center justify-center rounded-full bg-lilac text-lilac-ink"><Icon name="star" size={17} /></span>Momentos favoritos</h2>
           <div className={`grid grid-cols-2 gap-3 ${preview ? '' : 'md:grid-cols-3'}`}>
             {milestones.map((m, i) => {
               const T = tone(i + 4), n = m.photos?.length || (m.photo_id ? 1 : 0);
@@ -47,7 +44,7 @@ export default function PublicPage({ baby, milestones, growth, extras = {}, slug
                   <span className="relative block w-full">
                     {m.photo_id && photoUrl(m.photo_id)
                       ? <img src={photoUrl(m.photo_id)} alt="" loading="lazy" className="h-[110px] w-full object-cover md:h-40" />
-                      : <span className={`flex h-[110px] w-full items-center justify-center bg-white/50 md:h-40 ${T.ink}`}><Icon name="star" size={26} /></span>}
+                      : <span className={`flex h-[110px] w-full items-center justify-center bg-sand md:h-40 ${T.ink}`}><Icon name="star" size={26} /></span>}
                     {n > 1 && <span className="absolute bottom-1.5 right-1.5 rounded-full bg-ink/70 px-2 py-0.5 text-[11px] font-bold text-white">{n} fotos</span>}
                   </span>
                   <span className="block px-3 pb-3 pt-2.5">
@@ -92,7 +89,7 @@ export default function PublicPage({ baby, milestones, growth, extras = {}, slug
           <Section title="Álbum" icon="image" t={1}>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
               {gallery.map(g => photoUrl(g.id) && (
-                <button key={g.id} onClick={() => setBig(g)} aria-label={`Ampliar foto: ${g.title}`} className="aspect-square overflow-hidden rounded-xl bg-sand ring-2 ring-white">
+                <button key={g.id} onClick={() => setBig(g)} aria-label={`Ampliar foto: ${g.title}`} className="aspect-square overflow-hidden rounded-xl bg-sand ">
                   <img src={photoUrl(g.id)} alt={g.title} loading="lazy" className="size-full object-cover" />
                 </button>
               ))}
@@ -105,10 +102,10 @@ export default function PublicPage({ baby, milestones, growth, extras = {}, slug
             <div className="grid gap-3 sm:grid-cols-2">
               {blog.items.map((p, i) => {
                 const inner = <>
-                  {p.cover_id && photoUrl(p.cover_id) ? <img src={photoUrl(p.cover_id)} alt="" loading="lazy" className="h-36 w-full object-cover" /> : <div className={`flex h-36 w-full items-center justify-center ${tone(i + 5).bg} ${tone(i + 5).ink}`}><Icon name="book" size={34} /></div>}
+                  {p.cover_id && photoUrl(p.cover_id) ? <img src={photoUrl(p.cover_id)} alt="" loading="lazy" className="h-36 w-full object-cover" /> : <div className={`flex h-36 w-full items-center justify-center bg-lilac/60 text-lilac-ink`}><Icon name="book" size={34} /></div>}
                   <div className="px-3.5 pb-3.5 pt-3"><div className={`text-xs font-semibold ${tone(i + 5).ink}`}>{fmtDayYear(p.post_date)}</div><div className="mt-0.5 font-display text-lg font-medium leading-snug">{p.title}</div>{p.excerpt && <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted">{p.excerpt}</p>}</div>
                 </>;
-                const cls = 'block overflow-hidden rounded-2xl border-2 border-white bg-white/90 shadow-sm';
+                const cls = 'block overflow-hidden rounded-2xl border border-line bg-white';
                 return preview || !slug ? <div key={p.id} className={cls}>{inner}</div> : <a key={p.id} href={`/b/${slug}/blog/${p.id}`} className={`${cls} hover:shadow-md`}>{inner}</a>;
               })}
             </div>

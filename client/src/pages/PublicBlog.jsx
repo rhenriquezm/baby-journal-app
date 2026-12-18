@@ -35,7 +35,7 @@ export default function PublicBlog() {
   if (id) {
     const p = d.post, inText = new Set(photoIdsIn(p.body)), rest = p.photos.filter(x => !inText.has(x) && x !== p.cover_id);
     return (
-      <div className="min-h-screen bg-cream bg-[radial-gradient(560px_380px_at_0%_0%,#FFE6EF_0%,transparent_70%),radial-gradient(520px_380px_at_100%_6%,#E1F0FF_0%,transparent_70%),radial-gradient(560px_420px_at_100%_100%,#FFF1C9_0%,transparent_70%),radial-gradient(480px_360px_at_0%_100%,#E5F7EC_0%,transparent_70%)] font-sans text-ink"><article className="mx-auto max-w-3xl px-4 pt-5">
+      <div className="min-h-screen bg-cream font-sans text-ink"><article className="mx-auto max-w-3xl px-4 pt-5">
         <Link to={`${back}/blog`} className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand"><Icon name="back" size={18} />Blog de {d.baby.name}</Link>
         {p.cover_id && <img src={photo(p.cover_id, true)} alt="" className="mb-6 max-h-[440px] w-full rounded-[28px] object-cover" />}
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted"><span>{fmtLong(p.post_date)}</span><Pill tone="peach">{ageLongAt(d.baby.birth_date, p.post_date)}</Pill></div>
@@ -48,14 +48,14 @@ export default function PublicBlog() {
     );
   }
   return (
-    <div className="min-h-screen bg-cream bg-[radial-gradient(560px_380px_at_0%_0%,#FFE6EF_0%,transparent_70%),radial-gradient(520px_380px_at_100%_6%,#E1F0FF_0%,transparent_70%),radial-gradient(560px_420px_at_100%_100%,#FFF1C9_0%,transparent_70%),radial-gradient(480px_360px_at_0%_100%,#E5F7EC_0%,transparent_70%)] font-sans text-ink"><div className="mx-auto max-w-4xl px-4 pt-5">
+    <div className="min-h-screen bg-cream font-sans text-ink"><div className="mx-auto max-w-4xl px-4 pt-5">
       <Link to={back} className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand"><Icon name="back" size={18} />La historia de {d.baby.name}</Link>
       <h1 className="font-display text-[34px] font-medium leading-tight md:text-5xl">Blog</h1>
       {d.items.length === 0 ? <p className="mt-6 text-muted">Todavía no hay entradas.</p> : (
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {d.items.map((p, i) => (
-            <Link key={p.id} to={`${back}/blog/${p.id}`} className="flex flex-col overflow-hidden rounded-[22px] border-2 border-white bg-white/90 shadow-sm hover:shadow-md">
-              {p.cover_id ? <img src={photo(p.cover_id)} alt="" loading="lazy" className="h-44 w-full object-cover" /> : <div className={`flex h-44 w-full items-center justify-center ${['bg-peach text-peach-ink','bg-mist text-mist-ink','bg-mint text-mint-ink','bg-butter text-butter-ink','bg-pink text-pink-ink','bg-lilac text-lilac-ink'][i % 6]}`}><Icon name="book" size={40} /></div>}
+            <Link key={p.id} to={`${back}/blog/${p.id}`} className="flex flex-col overflow-hidden rounded-[22px] border border-line bg-white hover:shadow-md">
+              {p.cover_id ? <img src={photo(p.cover_id)} alt="" loading="lazy" className="h-44 w-full object-cover" /> : <div className={`flex h-44 w-full items-center justify-center bg-lilac/60 text-lilac-ink`}><Icon name="book" size={40} /></div>}
               <div className="px-4 pb-4 pt-3.5"><div className="text-[13px] text-muted">{fmtDayYear(p.post_date)}</div><h2 className="mt-1 font-display text-xl font-medium leading-snug">{p.title}</h2>{p.excerpt && <p className="mt-1.5 line-clamp-3 text-[14px] leading-relaxed text-muted">{p.excerpt}</p>}</div>
             </Link>
           ))}
