@@ -68,8 +68,8 @@ export default function Layout() {
         <div className="mt-auto shrink-0 border-t border-line pt-3">
           <div className="truncate text-[11px] text-muted">{user.email}</div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3">
-            <button onClick={() => setPwd(true)} className="flex min-h-7 items-center gap-1 text-[11px] font-medium text-muted/90 hover:text-ink"><Icon name="lock" size={12} />Cambiar contraseña</button>
-            <button onClick={onLogout} className="flex min-h-7 items-center gap-1 text-[11px] font-medium text-muted/90 hover:text-ink"><Icon name="out" size={12} />Cerrar sesión</button>
+            <button onClick={() => setPwd(true)} className="flex min-h-7 items-center gap-1 text-[11px]! font-medium text-muted/90 hover:text-ink"><Icon name="lock" size={12} />Cambiar contraseña</button>
+            <button onClick={onLogout} className="flex min-h-7 items-center gap-1 text-[11px]! font-medium text-muted/90 hover:text-ink"><Icon name="out" size={12} />Cerrar sesión</button>
           </div>
         </div>
       </aside>
@@ -97,8 +97,8 @@ export default function Layout() {
             <div className="mt-3 border-t border-line px-3.5 pt-3">
               <div className="truncate text-[11px] text-muted">{user.email}</div>
               <div className="mt-1 flex flex-wrap items-center gap-x-4">
-                <button onClick={() => { setMore(false); setPwd(true); }} className="flex min-h-9 items-center gap-1.5 text-xs font-medium text-muted hover:text-ink"><Icon name="lock" size={14} />Cambiar contraseña</button>
-                <button onClick={onLogout} className="flex min-h-9 items-center gap-1.5 text-xs font-medium text-muted hover:text-ink"><Icon name="out" size={14} />Cerrar sesión</button>
+                <button onClick={() => { setMore(false); setPwd(true); }} className="flex min-h-9 items-center gap-1.5 text-xs! font-medium text-muted hover:text-ink"><Icon name="lock" size={14} />Cambiar contraseña</button>
+                <button onClick={onLogout} className="flex min-h-9 items-center gap-1.5 text-xs! font-medium text-muted hover:text-ink"><Icon name="out" size={14} />Cerrar sesión</button>
               </div>
             </div>
           </nav>
