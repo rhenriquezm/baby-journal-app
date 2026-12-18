@@ -41,6 +41,19 @@ router.post('/', wrap(async (req, res) => {
   } catch (e) { await conn.rollback(); throw e; } finally { conn.release(); }
 }));
 
+// Eliminar un bebé y todo su diario (solo el dueño). Se pide el nombre exacto para evitar borrados por error.
+router.delete('/:babyId', requireMembership(['owner']), wrap(async (req, res) => {
+  const id = +req.params.babyId;
+  const [[b]] = await db.query('SELECT name FROM babies WHERE id = ?', [id]);
+  if (!b) return res.status(404).json({ error: 'No encontrado' });
+  if (typeof req.body?.confirm !== 'string' || req.body.confirm.trim() !== b.name) return res.status(400).json({ error: 'Escribe el nombre exacto del bebé para confirmar.' });
+  const [photos] = await db.query('SELECT file FROM photos WHERE baby_id = ?', [id]);
+  const [rels] = await db.query('SELECT photo_file FROM relatives WHERE baby_id = ? AND photo_file IS NOT NULL', [id]);
+  await db.query('DELETE FROM babies WHERE id = ?', [id]);   // el resto (hitos, sueño, blog, embarazo…) se borra en cascada
+  for (const f of [...photos.map(p => p.file), ...rels.map(r => r.photo_file)]) await storage.remove(f).catch(() => {});
+  res.json({ ok: true });
+}));
+
 // ---- Hitos
 router.get('/:babyId/milestones', requireMembership(), wrap(async (req, res) => {
   const [rows] = await db.query('SELECT id, date, title, note, category, is_public FROM milestones WHERE baby_id = ? ORDER BY date DESC, id DESC', [+req.params.babyId]);

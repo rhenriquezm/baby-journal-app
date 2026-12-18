@@ -314,5 +314,17 @@ call "borrar hito (con sus fotos)" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B
 call "foto ya no existe → 404" 404 -b "$TMP/a" "$B/api/babies/$BID/photos/$PID/thumb"
 call "borrar control" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/checkups/$CID"
 
+echo "Eliminar un bebé"
+call "crear bebé por error" 201 -b "$TMP/a" -H "$J" -d '{"name":"Por Error","birth_date":"2026-01-01"}' "$B/api/babies"; XB=$(field "['id']")
+call "hito del bebé por error" 201 -b "$TMP/a" -H "$J" -d '{"date":"2026-02-01","title":"x"}' "$B/api/babies/$XB/milestones"; XM=$(field "['id']")
+call "foto del bebé por error" 201 -b "$TMP/a" -F "file=@$TMP/f.png" -F "milestone_id=$XM" "$B/api/babies/$XB/photos"; XP=$(field "['id']")
+call "otra cuenta no puede eliminarlo → 404" 404 -b "$TMP/b" -H "$J" -X DELETE -d '{"confirm":"Por Error"}' "$B/api/babies/$XB"
+call "sin el nombre exacto → 400" 400 -b "$TMP/a" -H "$J" -X DELETE -d '{"confirm":"otro"}' "$B/api/babies/$XB"
+call "sin confirmación → 400" 400 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$XB"
+call "eliminar bebé" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{"confirm":"Por Error"}' "$B/api/babies/$XB"
+call "el bebé ya no existe → 404" 404 -b "$TMP/a" "$B/api/babies/$XB/milestones"
+call "su foto tampoco → 404" 404 -b "$TMP/a" "$B/api/babies/$XB/photos/$XP/thumb"
+call "los demás bebés siguen" 200 -b "$TMP/a" "$B/api/babies/$BID/milestones"
+
 echo
 if [ "$FAILS" -eq 0 ]; then echo "TODO OK"; else echo "FALLARON $FAILS comprobaciones"; exit 1; fi

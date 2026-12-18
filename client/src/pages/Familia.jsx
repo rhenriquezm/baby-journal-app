@@ -3,16 +3,39 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { fmtDayYear, ageLong } from '../lib/dates.js';
 import { useApp } from '../lib/store.jsx';
-import { Button, Card, ErrorText, Field, H2, Icon, PageHeader, Pill, inputCls, initial } from '../components/ui.jsx';
+import { Button, Card, ErrorText, Field, H2, Icon, Modal, PageHeader, Pill, inputCls, initial } from '../components/ui.jsx';
 
 const ROLE = { owner: 'Dueño', editor: 'Editor', viewer: 'Lector' };
 
+function DeleteBabyModal({ baby, onClose, onDone }) {
+  const [name, setName] = useState('');
+  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const ok = name.trim() === baby.name;
+  const go = async (e) => {
+    e.preventDefault(); if (!ok) return;
+    setBusy(true); setErr('');
+    try { await api(`/babies/${baby.id}`, 'DELETE', { confirm: name.trim() }); await onDone(); } catch (e2) { setErr(e2.message); setBusy(false); }
+  };
+  return (
+    <Modal title="Eliminar bebé" onClose={onClose}>
+      <form onSubmit={go} className="space-y-5">
+        <p className="text-[15px] leading-relaxed">Se borrará <b>todo</b> el diario de {baby.name}: hitos, fotos, controles, sueño, blog, familia y, si lo hay, el embarazo. También perderán el acceso las personas con quienes lo compartes. <b>No se puede deshacer.</b></p>
+        <Field label={`Para confirmar, escribe «${baby.name}»`}><input className={inputCls} value={name} onChange={e => setName(e.target.value)} autoComplete="off" autoFocus /></Field>
+        <ErrorText>{err}</ErrorText>
+        <button disabled={!ok || busy} className="min-h-12 w-full rounded-full bg-red-700 px-6 text-base font-bold text-white disabled:opacity-40">Eliminar para siempre</button>
+        <button type="button" onClick={onClose} className="min-h-11 w-full text-sm font-bold text-brand">Cancelar</button>
+      </form>
+    </Modal>
+  );
+}
+
 export default function Familia() {
-  const { baby, members, loadData, user, onLogout } = useApp();
+  const { baby, members, loadData, user, onLogout, loadBabies, selectBaby } = useApp();
   const nav = useNavigate();
   const [f, setF] = useState({ email: '', role: 'editor' });
   const [err, setErr] = useState('');
   const [ok, setOk] = useState('');
+  const [del, setDel] = useState(false);
   if (!baby) return null;
   const owner = baby.role === 'owner';
   const invite = async (e) => {
@@ -50,8 +73,11 @@ export default function Familia() {
           )}
           <Card className="p-5 lg:p-6">
             <H2>{baby.name}</H2>
-            <div className="mt-2 text-sm text-muted">Nació el {fmtDayYear(baby.birth_date)} · {ageLong(baby.birth_date)}</div>
-            <button onClick={() => nav('/nuevo-bebe')} className="mt-4 min-h-11 text-sm font-bold text-brand">+ Agregar otro bebé</button>
+            <div className="mt-2 text-sm text-muted">{baby.born ? `Nació el ${fmtDayYear(baby.birth_date)} · ${ageLong(baby.birth_date)}` : `Fecha probable de parto: ${fmtDayYear(baby.birth_date)}`}</div>
+            <div className="mt-4 flex flex-wrap items-center gap-x-5">
+              <button onClick={() => nav('/nuevo-bebe')} className="min-h-11 text-sm font-bold text-brand">+ Agregar otro bebé</button>
+              {owner && <button onClick={() => setDel(true)} className="min-h-11 text-sm font-semibold text-red-700">Eliminar este bebé</button>}
+            </div>
           </Card>
           <Link to="/publico" className="flex min-h-14 items-center gap-3.5 rounded-[22px] border border-line bg-white px-4 py-3 lg:hidden">
             <span className="flex size-10 flex-none items-center justify-center rounded-xl bg-mist text-mist-ink"><Icon name="globe" size={22} /></span>
@@ -61,6 +87,12 @@ export default function Familia() {
           <button onClick={onLogout} className="min-h-11 text-sm font-semibold text-muted underline lg:hidden">Cerrar sesión</button>
         </section>
       </div>
+      {del && <DeleteBabyModal baby={baby} onClose={() => setDel(false)} onDone={async () => {
+        localStorage.removeItem('babyId');
+        const list = await loadBabies();
+        if (list.length) selectBaby(list[0].id);
+        nav('/');
+      }} />}
     </div>
   );
 }
