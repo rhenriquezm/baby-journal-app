@@ -13,8 +13,17 @@ const uploadLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 120, standardHe
 
 router.use(requireAuth);
 
+// Una portada propia es una foto sin hito ni entrada: al cambiarla o quitarla se borra para no dejar archivos huérfanos
+const dropOwnCover = async (babyId, oldId, keepId) => {
+  if (!oldId || oldId === keepId) return;
+  const [[o]] = await db.query('SELECT id, file FROM photos WHERE id = ? AND baby_id = ? AND milestone_id IS NULL AND post_id IS NULL', [oldId, babyId]);
+  if (!o) return;
+  await db.query('DELETE FROM photos WHERE id = ?', [o.id]);
+  await storage.remove(o.file).catch(() => {});
+};
+
 router.get('/', requireMembership(), wrap(async (req, res) => {
-  const [rows] = await db.query('SELECT id, milestone_id, featured FROM photos WHERE baby_id = ? AND post_id IS NULL ORDER BY featured DESC, id', [+req.params.babyId]);
+  const [rows] = await db.query('SELECT id, milestone_id, featured FROM photos WHERE baby_id = ? AND post_id IS NULL AND milestone_id IS NOT NULL ORDER BY featured DESC, id', [+req.params.babyId]);
   const [[b]] = await db.query('SELECT cover_photo_id FROM babies WHERE id = ?', [+req.params.babyId]);
   res.json({ photos: rows, cover_photo_id: b?.cover_photo_id ?? null });
 }));
@@ -34,7 +43,21 @@ router.post('/', requireMembership(EDIT), uploadLimiter, upload.single('file'), 
   try { saved = await storage.saveImage(req.file.buffer); } catch { return res.status(400).json({ error: 'El archivo no es una imagen válida' }); }
   const [[has]] = mid ? await db.query('SELECT COUNT(*) AS n FROM photos WHERE milestone_id = ? AND featured = 1', [mid]) : [[{ n: 1 }]];
   const [r] = await db.query('INSERT INTO photos (baby_id, milestone_id, post_id, file, thumb, featured) VALUES (?, ?, ?, ?, ?, ?)', [babyId, mid, pid, saved.file, saved.thumb, has.n ? 0 : 1]);
+  if (!mid && !pid) {
+    if (req.body.cover !== '1') { await db.query('DELETE FROM photos WHERE id = ?', [r.insertId]); await storage.remove(saved.file).catch(() => {}); return res.status(400).json({ error: 'Indica un hito, una entrada o que es la portada' }); }
+    const [[b]] = await db.query('SELECT cover_photo_id FROM babies WHERE id = ?', [babyId]);
+    await db.query('UPDATE babies SET cover_photo_id = ? WHERE id = ?', [r.insertId, babyId]);
+    await dropOwnCover(babyId, b?.cover_photo_id, r.insertId);
+  }
   res.status(201).json({ id: r.insertId, milestone_id: mid, post_id: pid, featured: has.n ? 0 : 1 });
+}));
+
+router.delete('/cover', requireMembership(EDIT), wrap(async (req, res) => {
+  const babyId = +req.params.babyId;
+  const [[b]] = await db.query('SELECT cover_photo_id FROM babies WHERE id = ?', [babyId]);
+  await db.query('UPDATE babies SET cover_photo_id = NULL WHERE id = ?', [babyId]);
+  await dropOwnCover(babyId, b?.cover_photo_id, null);
+  res.json({ ok: true });
 }));
 
 router.patch('/:id', requireMembership(EDIT), wrap(async (req, res) => {
@@ -46,7 +69,11 @@ router.patch('/:id', requireMembership(EDIT), wrap(async (req, res) => {
   if (p.data.featured && ph.milestone_id) {
     await db.query('UPDATE photos SET featured = (id = ?) WHERE milestone_id = ?', [id, ph.milestone_id]);
   }
-  if (p.data.cover !== undefined) await db.query('UPDATE babies SET cover_photo_id = ? WHERE id = ?', [p.data.cover ? id : null, babyId]);
+  if (p.data.cover !== undefined) {
+    const [[b]] = await db.query('SELECT cover_photo_id FROM babies WHERE id = ?', [babyId]);
+    await db.query('UPDATE babies SET cover_photo_id = ? WHERE id = ?', [p.data.cover ? id : null, babyId]);
+    await dropOwnCover(babyId, b?.cover_photo_id, p.data.cover ? id : null);
+  }
   res.json({ ok: true });
 }));
 

@@ -247,6 +247,21 @@ call "borrar entrada con fotos" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$BLOG
 call "su foto ya no existe → 404" 404 -b "$TMP/a" "$B/api/babies/$BID/photos/$BPH3/thumb"
 call "borrar entrada inexistente → 404" 404 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$BLOG/$BP3"
 
+echo "Portada propia"
+call "subir portada propia" 201 -b "$TMP/a" -F "file=@$TMP/f.png" -F "cover=1" "$B/api/babies/$BID/photos"; CV1=$(field "['id']")
+call "la portada queda fijada" 200 -b "$TMP/a" "$B/api/babies/$BID/photos"; pj "assert d['cover_photo_id']==$CV1 and all(p['id']!=$CV1 for p in d['photos'])" "es la portada y no cuenta como foto de hito"
+call "se sirve en la página pública" 200 "$B/api/public/$SLUG/photo/$CV1"
+call "foto suelta sin ser portada → 400" 400 -b "$TMP/a" -F "file=@$TMP/f.png" "$B/api/babies/$BID/photos"
+call "cambiar portada propia" 201 -b "$TMP/a" -F "file=@$TMP/f.png" -F "cover=1" "$B/api/babies/$BID/photos"; CV2=$(field "['id']")
+call "la anterior se borra → 404" 404 -b "$TMP/a" "$B/api/babies/$BID/photos/$CV1/thumb"
+call "elegir una foto de hito como portada" 200 -b "$TMP/a" -H "$J" -X PATCH -d '{"cover":true}' "$B/api/babies/$BID/photos/$PID"
+call "la portada propia previa se borra → 404" 404 -b "$TMP/a" "$B/api/babies/$BID/photos/$CV2/thumb"
+call "subir otra y la foto del hito sigue" 201 -b "$TMP/a" -F "file=@$TMP/f.png" -F "cover=1" "$B/api/babies/$BID/photos"; CV3=$(field "['id']")
+call "foto del hito intacta" 200 -b "$TMP/a" "$B/api/babies/$BID/photos/$PID/thumb"
+call "quitar portada" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/photos/cover"
+call "sin portada" 200 -b "$TMP/a" "$B/api/babies/$BID/photos"; pj "assert d['cover_photo_id'] is None" "portada vacía"
+call "la portada propia se borró → 404" 404 -b "$TMP/a" "$B/api/babies/$BID/photos/$CV3/thumb"
+
 echo "Borrado"
 call "borrar hito (con sus fotos)" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/milestones/$MID"; has '"photos_deleted":1' "se eliminó 1 foto"
 call "foto ya no existe → 404" 404 -b "$TMP/a" "$B/api/babies/$BID/photos/$PID/thumb"

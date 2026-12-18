@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, photoSrc, relativePhotoSrc } from '../lib/api.js';
+import { api, photoSrc, relativePhotoSrc, uploadPhoto } from '../lib/api.js';
 import { useApp } from '../lib/store.jsx';
 import PublicPage from '../components/PublicPage.jsx';
 import { Card, ErrorText, H2, Icon, PageHeader, Pill, Switch, inputCls } from '../components/ui.jsx';
@@ -8,6 +8,7 @@ import { Card, ErrorText, H2, Icon, PageHeader, Pill, Switch, inputCls } from '.
 export default function Publico() {
   const { baby, milestones, loadData, photos, coverId, canEdit } = useApp();
   const [pub, setPub] = useState(null);
+  const [upCover, setUpCover] = useState(false);
   const [prev, setPrev] = useState(null);
   const [msg, setMsg] = useState(null);
   const [consent, setConsent] = useState(false);
@@ -20,6 +21,7 @@ export default function Publico() {
   const loadPreview = () => baby && api(`/babies/${baby.id}/public/preview`).then(setPrev).catch(() => {});
   useEffect(() => { loadPreview(); }, [baby?.id, pub?.sections, milestones, coverId]);
   if (!baby || !pub) return null;
+  const ownCover = coverId != null && !photos.some(p => p.id === coverId);
 
   const save = async (next) => {
     setErr('');
@@ -27,7 +29,13 @@ export default function Publico() {
   };
   const setCover = async (id) => {
     setErr('');
-    try { await api(`/babies/${baby.id}/photos/${id ?? photos[0].id}`, 'PATCH', { cover: id != null }); await loadData(); } catch (e) { setErr(e.message); }
+    try { await (id == null ? api(`/babies/${baby.id}/photos/cover`, 'DELETE') : api(`/babies/${baby.id}/photos/${id}`, 'PATCH', { cover: true })); await loadData(); } catch (e) { setErr(e.message); }
+  };
+  const uploadCover = async (e) => {
+    const f = e.target.files?.[0]; e.target.value = '';
+    if (!f) return;
+    setErr(''); setUpCover(true);
+    try { await uploadPhoto(baby.id, f, null, null, true); await loadData(); } catch (er) { setErr(er.message); } finally { setUpCover(false); }
   };
   const toggleMilestone = async (m) => { await api(`/babies/${baby.id}/milestones/${m.id}`, 'PATCH', { is_public: !m.is_public }); loadData(); };
   const url = pub.slug ? `${location.origin}/b/${pub.slug}` : '';
@@ -125,8 +133,17 @@ export default function Publico() {
           <Card className="p-5 lg:p-6">
             <div className="flex items-center justify-between gap-3"><H2>Foto de portada</H2>
               {coverId && canEdit && <button onClick={() => setCover(null)} className="min-h-11 px-2 text-sm font-bold text-brand">Quitar portada</button>}</div>
-            {photos.length === 0 ? <p className="mt-2 text-sm text-muted">Sube fotos a un hito para elegir una portada.</p> : <>
-              <p className="mb-3 mt-1 text-[13px] text-muted">{coverId ? 'Toca otra foto para cambiarla.' : 'Sin portada: se muestra un fondo de colores. Toca una foto para elegirla.'}</p>
+            <p className="mb-3 mt-1 text-[13px] text-muted">{coverId ? 'Sube una foto propia o elige otra de tus hitos.' : 'Sin portada: se muestra un fondo de colores. Sube una foto propia o elige una de tus hitos.'}</p>
+            {ownCover && <div className="mb-3 flex items-center gap-3 rounded-2xl bg-field p-2.5">
+              <img src={photoSrc(baby.id, coverId)} alt="Portada actual" className="size-16 shrink-0 rounded-xl object-cover" />
+              <div className="min-w-0 text-[13px] text-muted"><b className="block text-sm text-ink">Portada propia</b>No aparece en ningún hito.</div>
+            </div>}
+            {canEdit && <label className={`mb-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-bold text-ink hover:bg-field ${upCover ? 'pointer-events-none opacity-60' : ''}`}>
+              <Icon name="image" size={18} />{upCover ? 'Subiendo…' : ownCover ? 'Cambiar portada propia' : 'Subir portada propia'}
+              <input type="file" accept="image/*" className="sr-only" onChange={uploadCover} />
+            </label>}
+            {photos.length > 0 && <>
+              <div className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">O elige de tus hitos</div>
               <div className="grid max-h-[300px] grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-6">
                 {photos.map(p => (
                   <button key={p.id} type="button" disabled={!canEdit} aria-pressed={coverId === p.id} aria-label="Usar esta foto como portada" onClick={() => setCover(p.id)}
