@@ -8,12 +8,12 @@ const OPTIONS = [14, 7, 3, 1];
 const ROLE = { owner: 'Dueño', editor: 'Editor', viewer: 'Lector' };
 
 // Crear o editar un control programado (con su aviso por correo)
-export default function ReminderModal({ reminder, onClose }) {
+export default function ReminderModal({ reminder, preset, onClose }) {
   const editing = !!reminder;
   const { baby, members, user, loadData } = useApp();
   const [f, setF] = useState(editing
     ? { enabled: reminder.enabled, title: reminder.title, due_date: reminder.due_date, due_time: reminder.due_time || '', days: reminder.days_before, recipients: reminder.recipients }
-    : { enabled: true, title: 'Próximo control', due_date: '', due_time: '', days: [7, 1], recipients: [user.email] });
+    : { enabled: true, title: preset?.title || 'Próximo control', due_date: preset?.due_date || '', due_time: preset?.due_time || '', days: [7, 1], recipients: [user.email] });
   const [newMail, setNewMail] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);

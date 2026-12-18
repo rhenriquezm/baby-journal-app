@@ -6,13 +6,20 @@ import AddMilestone from './AddMilestone.jsx';
 import PasswordModal from './PasswordModal.jsx';
 import { Doodles, Logo } from './Brand.jsx';
 
-const NAV = [
+const BORN_NAV = [
   { to: '/', label: 'Inicio', icon: 'home', end: true },
   { to: '/sueno', label: 'Sueño', icon: 'moon' },
   { to: '/blog', label: 'Blog', icon: 'book' },
   { to: '/controles', label: 'Controles', icon: 'chart' },
   { to: '/historia', label: 'Mi historia', icon: 'heart' },
   { to: '/publico', label: 'Público', icon: 'globe' },
+  { to: '/familia', label: 'Familia', icon: 'user' },
+];
+
+const UNBORN_NAV = [
+  { to: '/', label: 'Embarazo', icon: 'pregnant', end: true },
+  { to: '/blog', label: 'Blog', icon: 'book' },
+  { to: '/historia', label: 'Mi historia', icon: 'heart' },
   { to: '/familia', label: 'Familia', icon: 'user' },
 ];
 
@@ -47,7 +54,13 @@ export default function Layout() {
   const [more, setMore] = useState(false);
   const [pwd, setPwd] = useState(false);
   const { pathname } = useLocation();
-  const moreActive = ['/historia', '/familia', '/publico', '/pdf'].includes(pathname) || pathname.startsWith('/blog');
+  const unborn = !!baby && !baby.born;
+  const hasPreg = !!baby && (unborn || !!baby.has_pregnancy);
+  const NAV = unborn ? UNBORN_NAV : hasPreg ? [...BORN_NAV.slice(0, 5), { to: '/embarazo', label: 'Embarazo', icon: 'pregnant' }, ...BORN_NAV.slice(5)] : BORN_NAV;
+  const moreItems = unborn
+    ? [['/historia', 'heart', 'Mi historia'], ['/familia', 'user', 'Familia'], ['/alerta', 'bell', 'Avisos por correo']]
+    : [['/blog', 'book', 'Blog'], ['/historia', 'heart', 'Mi historia'], ...(hasPreg ? [['/embarazo', 'pregnant', 'Embarazo']] : []), ['/familia', 'user', 'Familia'], ['/publico', 'globe', 'Página pública'], ['/pdf', 'doc', 'PDF del historial']];
+  const moreActive = moreItems.some(([to]) => to === pathname) || (!unborn && pathname.startsWith('/blog'));
   const link = ({ isActive }) => `flex min-h-[52px] flex-col items-center justify-center gap-[3px] text-[11px] ${isActive ? 'font-bold text-brand' : 'font-semibold text-muted'}`;
   const side = ({ isActive }) => `flex min-h-11 items-center gap-3 rounded-2xl px-3.5 text-[15px] font-semibold transition-colors ${isActive ? 'bg-white text-brand shadow-[0_4px_12px_-6px_rgba(110,90,190,0.45)]' : 'text-muted hover:bg-white/60'}`;
 
@@ -62,7 +75,7 @@ export default function Layout() {
         </div>}
         <nav aria-label="Navegación principal" className="mt-6 flex flex-none shrink-0 flex-col gap-1">
           {NAV.map(n => <NavLink key={n.to} to={n.to} end={n.end} className={side}><Icon name={n.icon} size={22} />{n.label}</NavLink>)}
-          <NavLink to="/pdf" className={side}><Icon name="doc" size={22} />PDF del historial</NavLink>
+          {!unborn && <NavLink to="/pdf" className={side}><Icon name="doc" size={22} />PDF del historial</NavLink>}
         </nav>
         {canEdit && <div className="flex-none shrink-0 pt-8"><button onClick={() => setAdding(true)} className="flex w-full min-h-12 items-center justify-center gap-2 rounded-full bg-brand text-[15px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(90,103,216,0.7)] hover:bg-brand-dark"><Icon name="plus" size={20} stroke={2.2} />Agregar hito</button></div>}
         <div className="mt-auto shrink-0 border-t border-line pt-3">
@@ -80,18 +93,18 @@ export default function Layout() {
 
       {/* Barra inferior (móvil) */}
       <nav aria-label="Navegación principal" className="fixed inset-x-0 bottom-0 z-20 grid h-[76px] grid-cols-5 items-center rounded-t-[28px] border-t border-line bg-white/95 px-2 shadow-[0_-10px_30px_-18px_rgba(110,90,190,0.5)] backdrop-blur lg:hidden print:hidden">
-        <NavLink to="/" end className={link}><Icon name="home" />Inicio</NavLink>
-        <NavLink to="/sueno" className={link}><Icon name="moon" />Sueño</NavLink>
+        <NavLink to="/" end className={link}><Icon name={unborn ? 'pregnant' : 'home'} />{unborn ? 'Embarazo' : 'Inicio'}</NavLink>
+        {unborn ? <NavLink to="/blog" className={link}><Icon name="book" />Blog</NavLink> : <NavLink to="/sueno" className={link}><Icon name="moon" />Sueño</NavLink>}
         <button aria-label="Agregar hito o foto" disabled={!canEdit} onClick={() => setAdding(true)}
           className="-mt-[26px] flex size-14 justify-self-center items-center justify-center rounded-full border-4 border-cream bg-brand text-white disabled:opacity-40"><Icon name="plus" size={26} stroke={2.2} /></button>
-        <NavLink to="/controles" className={link}><Icon name="chart" />Controles</NavLink>
+        {unborn ? <NavLink to="/familia" className={link}><Icon name="user" />Familia</NavLink> : <NavLink to="/controles" className={link}><Icon name="chart" />Controles</NavLink>}
         <button aria-expanded={more} onClick={() => setMore(true)} className={`flex min-h-[52px] flex-col items-center justify-center gap-[3px] text-[11px] ${moreActive ? 'font-bold text-brand' : 'font-semibold text-muted'}`}><Icon name="more" />Más</button>
       </nav>
 
       {more && (
         <Modal title="Más" onClose={() => setMore(false)}>
           <nav aria-label="Más secciones" className="flex flex-col gap-1">
-            {[['/blog', 'book', 'Blog'], ['/historia', 'heart', 'Mi historia'], ['/familia', 'user', 'Familia'], ['/publico', 'globe', 'Página pública'], ['/pdf', 'doc', 'PDF del historial']].map(([to, icon, label]) => (
+            {moreItems.map(([to, icon, label]) => (
               <NavLink key={to} to={to} onClick={() => setMore(false)} className={({ isActive }) => `flex min-h-12 items-center gap-3 rounded-2xl px-3.5 text-base font-semibold ${isActive ? 'bg-white text-brand' : 'text-ink hover:bg-white/70'}`}><Icon name={icon} size={22} />{label}</NavLink>
             ))}
             <div className="mt-3 border-t border-line px-3.5 pt-3">

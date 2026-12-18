@@ -18,20 +18,26 @@ const wrap = (fn) => (req, res, next) => fn(req, res).catch(next);
 
 // ---- Bebés
 router.get('/', wrap(async (req, res) => {
-  const [rows] = await db.query('SELECT b.id, b.name, b.birth_date, b.sex, m.role FROM babies b JOIN memberships m ON m.baby_id = b.id WHERE m.user_id = ? ORDER BY b.id', [req.user.id]);
+  const [rows] = await db.query('SELECT b.id, b.name, b.birth_date, b.born, b.sex, m.role, EXISTS(SELECT 1 FROM pregnancies p WHERE p.baby_id = b.id) AS has_pregnancy FROM babies b JOIN memberships m ON m.baby_id = b.id WHERE m.user_id = ? ORDER BY b.id', [req.user.id]);
   res.json(rows);
 }));
 
 router.post('/', wrap(async (req, res) => {
-  const p = z.object({ name: z.string().trim().min(1).max(120), birth_date: date, sex: z.enum(['f', 'm']).nullish() }).safeParse(req.body);
+  const p = z.object({ name: z.string().trim().min(1).max(120), birth_date: date.nullish(), sex: z.enum(['f', 'm']).nullish(), pregnant: z.boolean().optional(), due_date: date.nullish(), lmp_date: date.nullish() }).safeParse(req.body);
   if (!p.success) return bad(res);
+  // Bebé que aún no nace: se guarda la fecha probable de parto y la de nacimiento queda provisoria hasta que nazca
+  const addDays = (day, k) => new Date(Date.parse(day + 'T00:00:00Z') + k * 864e5).toISOString().slice(0, 10);
+  const due = p.data.pregnant ? (p.data.due_date || (p.data.lmp_date && addDays(p.data.lmp_date, 280))) : null;
+  if (p.data.pregnant && !due) return res.status(400).json({ error: 'Indica la fecha probable de parto o la de la última regla.' });
+  if (!p.data.pregnant && !p.data.birth_date) return bad(res);
   const conn = await db.getConnection();
   try {
     await conn.beginTransaction();
-    const [r] = await conn.query('INSERT INTO babies (name, birth_date, sex) VALUES (?, ?, ?)', [p.data.name, p.data.birth_date, p.data.sex ?? null]);
+    const [r] = await conn.query('INSERT INTO babies (name, birth_date, born, sex) VALUES (?, ?, ?, ?)', [p.data.name, due || p.data.birth_date, p.data.pregnant ? 0 : 1, p.data.sex ?? null]);
+    if (p.data.pregnant) await conn.query('INSERT INTO pregnancies (baby_id, due_date, lmp_date) VALUES (?, ?, ?)', [r.insertId, due, p.data.due_date ? null : p.data.lmp_date]);
     await conn.query("INSERT INTO memberships (user_id, baby_id, role) VALUES (?, ?, 'owner')", [req.user.id, r.insertId]);
     await conn.commit();
-    res.status(201).json({ id: r.insertId, ...p.data, role: 'owner' });
+    res.status(201).json({ id: r.insertId, name: p.data.name, birth_date: due || p.data.birth_date, born: p.data.pregnant ? 0 : 1, role: 'owner' });
   } catch (e) { await conn.rollback(); throw e; } finally { conn.release(); }
 }));
 

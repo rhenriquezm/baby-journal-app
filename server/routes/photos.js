@@ -41,9 +41,12 @@ router.post('/', requireMembership(EDIT), uploadLimiter, upload.single('file'), 
   if (mid) { const [[m]] = await db.query('SELECT id FROM milestones WHERE id = ? AND baby_id = ?', [mid, babyId]); if (!m) return res.status(404).json({ error: 'Hito no encontrado' }); }
   let saved;
   try { saved = await storage.saveImage(req.file.buffer); } catch { return res.status(400).json({ error: 'El archivo no es una imagen válida' }); }
+  const belly = req.body.belly === '1';
+  const bellyDate = belly && /^\d{4}-\d{2}-\d{2}$/.test(req.body.belly_date || '') ? req.body.belly_date : null;
+  if (belly && (mid || pid || !bellyDate)) { await storage.remove(saved.file).catch(() => {}); return res.status(400).json({ error: 'Indica la fecha de la foto de la panza.' }); }
   const [[has]] = mid ? await db.query('SELECT COUNT(*) AS n FROM photos WHERE milestone_id = ? AND featured = 1', [mid]) : [[{ n: 1 }]];
-  const [r] = await db.query('INSERT INTO photos (baby_id, milestone_id, post_id, file, thumb, featured) VALUES (?, ?, ?, ?, ?, ?)', [babyId, mid, pid, saved.file, saved.thumb, has.n ? 0 : 1]);
-  if (!mid && !pid) {
+  const [r] = await db.query('INSERT INTO photos (baby_id, milestone_id, post_id, file, thumb, featured, belly_date) VALUES (?, ?, ?, ?, ?, ?, ?)', [babyId, mid, pid, saved.file, saved.thumb, has.n ? 0 : 1, bellyDate]);
+  if (!mid && !pid && !belly) {
     if (req.body.cover !== '1') { await db.query('DELETE FROM photos WHERE id = ?', [r.insertId]); await storage.remove(saved.file).catch(() => {}); return res.status(400).json({ error: 'Indica un hito, una entrada o que es la portada' }); }
     const [[b]] = await db.query('SELECT cover_photo_id FROM babies WHERE id = ?', [babyId]);
     await db.query('UPDATE babies SET cover_photo_id = ? WHERE id = ?', [r.insertId, babyId]);

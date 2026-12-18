@@ -16,28 +16,30 @@ import Alerta from './pages/Alerta.jsx';
 import Familia from './pages/Familia.jsx';
 import Publico from './pages/Publico.jsx';
 import Pdf from './pages/Pdf.jsx';
+import Embarazo from './pages/Embarazo.jsx';
 import NewBaby from './pages/NewBaby.jsx';
 import PublicView from './pages/PublicView.jsx';
 
 function Shell() {
-  const { babies } = useApp();
+  const { babies, baby } = useApp();
   if (babies === null) return null;
   if (babies.length === 0) return <Routes><Route element={<Layout />}><Route path="*" element={<NewBaby />} /></Route></Routes>;
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<Home />} />
-        <Route path="controles" element={<Controles />} />
+        <Route index element={baby && !baby.born ? <Embarazo /> : <Home />} />
+        <Route path="embarazo" element={baby && !baby.born ? <Navigate to="/" replace /> : <Embarazo />} />
+        <Route path="controles" element={baby && !baby.born ? <Navigate to="/" replace /> : <Controles />} />
         <Route path="blog" element={<Blog />} />
         <Route path="blog/nuevo" element={<BlogEdit />} />
         <Route path="blog/:id" element={<BlogPost />} />
         <Route path="blog/:id/editar" element={<BlogEdit />} />
-        <Route path="sueno" element={<Sueno />} />
+        <Route path="sueno" element={baby && !baby.born ? <Navigate to="/" replace /> : <Sueno />} />
         <Route path="historia" element={<Historia />} />
         <Route path="alerta" element={<Alerta />} />
-        <Route path="publico" element={<Publico />} />
+        <Route path="publico" element={baby && !baby.born ? <Navigate to="/" replace /> : <Publico />} />
         <Route path="familia" element={<Familia />} />
-        <Route path="pdf" element={<Pdf />} />
+        <Route path="pdf" element={baby && !baby.born ? <Navigate to="/" replace /> : <Pdf />} />
         <Route path="nuevo-bebe" element={<NewBaby />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
