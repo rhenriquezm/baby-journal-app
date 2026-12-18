@@ -127,6 +127,8 @@ call "listar sueño" 200 -b "$TMP/a" "$B/api/babies/$BID/sleep?from=2026-11-30"
 python3 -c "import json; r=json.load(open('$TMP/body')); assert len(r)==3 and r[0]['start']>=r[1]['start']>=r[2]['start'] and all(x['end'] for x in r), r" && echo "  ✔ 3 registros, del más reciente al más antiguo" || { echo "  ✘ lista de sueño"; FAILS=$((FAILS+1)); }
 call "filtrar por fecha" 200 -b "$TMP/a" "$B/api/babies/$BID/sleep?from=2026-12-03"
 python3 -c "import json; assert json.load(open('$TMP/body'))==[]" && echo "  ✔ nada después del 3 de diciembre" || { echo "  ✘ filtro por fecha"; FAILS=$((FAILS+1)); }
+call "filtrar por rango (from y to)" 200 -b "$TMP/a" "$B/api/babies/$BID/sleep?from=2026-12-02&to=2026-12-02"
+python3 -c "import json; r=json.load(open('$TMP/body')); assert len(r)==3 and not any(x['start']>='2026-12-03' for x in r), r" && echo "  ✔ la noche que cruza el día y las 2 siestas del 2 de diciembre" || { echo "  ✘ rango de sueño"; FAILS=$((FAILS+1)); }
 call "otra cuenta no ve el sueño → 404" 404 -b "$TMP/b" "$B/api/babies/$BID/sleep"
 call "otra cuenta no registra → 404" 404 -b "$TMP/b" -H "$J" -d '{"kind":"nap","start":"2026-12-03T10:00","end":"2026-12-03T11:00"}' "$B/api/babies/$BID/sleep"
 call "otra cuenta no borra → 404" 404 -b "$TMP/b" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/sleep/$SID1"

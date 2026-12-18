@@ -9,6 +9,8 @@ import { Button, Card, ConfirmModal, ErrorText, H2, Icon, PageHeader, Pill } fro
 const WD = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const wd = (day) => WD[new Date(day + 'T12:00:00Z').getUTCDay()];
 const dnum = (day) => +day.slice(8, 10);
+const MS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const monthShort = (day) => MS[+day.slice(5, 7) - 1];
 const RANGES = [7, 14, 30];
 const AXIS = '#666666', GRID = '#E7E7E7', BASE = '#C2C2C2';
 
@@ -168,38 +170,51 @@ export default function Sueno() {
   const [deleting, setDeleting] = useState(null);
   const [showAll, setShowAll] = useState(false);
   const [now, setNow] = useState(nowStamp());
+  const [offset, setOffset] = useState(0); // días hacia atrás del final del periodo
+  const [win, setWin] = useState(null);     // registros del periodo cuando se mira el pasado
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const today = dayOf(now);
+  const endDay = addDays(today, -offset);
 
   useEffect(() => { const t = setInterval(() => setNow(nowStamp()), 30000); return () => clearInterval(t); }, []);
   const load = useCallback(async () => {
     if (!baby) return;
     try { setRaw(await api(`/babies/${baby.id}/sleep?from=${addDays(dayOf(nowStamp()), -31)}`)); } catch (e) { setErr(e.message); setRaw([]); }
   }, [baby?.id]);
-  useEffect(() => { setRaw(null); load(); }, [load]);
+  useEffect(() => { setRaw(null); setOffset(0); load(); }, [load]);
+  // Periodos anteriores: se piden al servidor solo esos días (más un día antes por las noches que cruzan la medianoche)
+  const loadWin = useCallback(async () => {
+    if (!baby || offset === 0) { setWin(null); return; }
+    try { setWin(await api(`/babies/${baby.id}/sleep?from=${addDays(endDay, -range)}&to=${endDay}`)); } catch (e) { setErr(e.message); setWin([]); }
+  }, [baby?.id, offset, range, endDay]);
+  useEffect(() => { loadWin(); }, [loadWin]);
+  const reload = async () => { await load(); await loadWin(); };
 
   const list = useMemo(() => raw ? withEnd(raw, now) : [], [raw, now]);
-  const days = useMemo(() => Array.from({ length: range }, (_, i) => addDays(today, i - range + 1)), [range, today]);
-  const inRange = useMemo(() => list.filter(s => dayOf(s.to) >= days[0]), [list, days]);
+  const days = useMemo(() => Array.from({ length: range }, (_, i) => addDays(endDay, i - range + 1)), [range, endDay]);
+  const source = useMemo(() => offset === 0 ? list : win ? withEnd(win, now) : [], [offset, list, win, now]);
+  const inRange = useMemo(() => source.filter(s => dayOf(s.to) >= days[0] && dayOf(s.start) <= endDay), [source, days, endDay]);
   const rows = useMemo(() => perDay(inRange, days), [inRange, days]);
   const segs = useMemo(() => segments(inRange), [inRange]);
-  const st = useMemo(() => stats(inRange, rows, today), [inRange, rows, today]);
+  const st = useMemo(() => stats(inRange, rows, offset === 0 ? today : ''), [inRange, rows, today, offset]);
   if (!baby) return null;
-  const ref = reference(ageMonthsFloat(baby.birth_date, today));
+  const ref = reference(ageMonthsFloat(baby.birth_date, endDay));
+  const label = `${dnum(days[0])} ${monthShort(days[0])} – ${dnum(endDay)} ${monthShort(endDay)}`;
+  const bornDay = baby.birth_date.slice(0, 10);
 
   const start = async (kind) => {
     setBusy(true); setErr('');
-    try { await api(`/babies/${baby.id}/sleep`, 'POST', { kind, start: nowStamp() }); await load(); } catch (e) { setErr(e.message); }
+    try { await api(`/babies/${baby.id}/sleep`, 'POST', { kind, start: nowStamp() }); await reload(); } catch (e) { setErr(e.message); }
     setBusy(false);
   };
   const wake = async () => {
     const o = raw.find(s => !s.end); if (!o) return;
     setBusy(true); setErr('');
-    try { await api(`/babies/${baby.id}/sleep/${o.id}`, 'PATCH', { kind: o.kind, start: o.start, end: nowStamp(), wakings: o.wakings, note: o.note }); await load(); } catch (e) { setErr(e.message); }
+    try { await api(`/babies/${baby.id}/sleep/${o.id}`, 'PATCH', { kind: o.kind, start: o.start, end: nowStamp(), wakings: o.wakings, note: o.note }); await reload(); } catch (e) { setErr(e.message); }
     setBusy(false);
   };
-  const shown = showAll ? list : list.slice(0, 8);
+  const shown = showAll ? inRange : inRange.slice(0, 8);
   const none = raw && raw.length === 0;
   const dash = '—';
 
@@ -219,7 +234,13 @@ export default function Sueno() {
         ) : <>
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div role="group" aria-label="Periodo" className="inline-flex gap-1 rounded-full bg-white p-1 shadow-[0_0_0_1px_var(--color-line)]">
-              {RANGES.map(n => <button key={n} aria-pressed={range === n} onClick={() => setRange(n)} className={`min-h-10 rounded-full px-4 text-sm font-bold ${range === n ? 'bg-brand text-white' : 'text-muted hover:bg-sand'}`}>{n} días</button>)}
+              {RANGES.map(n => <button key={n} aria-pressed={range === n} onClick={() => { setRange(n); setShowAll(false); }} className={`min-h-10 rounded-full px-4 text-sm font-bold ${range === n ? 'bg-brand text-white' : 'text-muted hover:bg-sand'}`}>{n} días</button>)}
+            </div>
+            <div className="flex items-center gap-1" role="group" aria-label="Cambiar de periodo">
+              <button aria-label="Periodo anterior" disabled={addDays(endDay, -range) < bornDay} onClick={() => { setOffset(offset + range); setShowAll(false); }} className="flex size-10 items-center justify-center rounded-full border border-field bg-white text-ink hover:bg-sand disabled:opacity-40"><Icon name="back" size={20} /></button>
+              <span className="min-w-[132px] text-center text-sm font-semibold" aria-live="polite">{offset === 0 ? 'Hasta hoy' : label}</span>
+              <button aria-label="Periodo siguiente" disabled={offset === 0} onClick={() => { setOffset(Math.max(0, offset - range)); setShowAll(false); }} className="flex size-10 items-center justify-center rounded-full border border-field bg-white text-ink hover:bg-sand disabled:opacity-40"><Icon name="back" size={20} className="rotate-180" /></button>
+              {offset > 0 && <button onClick={() => setOffset(0)} className="min-h-10 rounded-full px-3 text-sm font-bold text-brand">Hoy</button>}
             </div>
             <button aria-pressed={table} onClick={() => setTable(!table)} className="min-h-10 rounded-full border border-field bg-white px-4 text-sm font-bold text-ink hover:bg-sand">{table ? 'Ver gráficos' : 'Ver como tabla'}</button>
           </div>
@@ -250,7 +271,7 @@ export default function Sueno() {
           </>}
 
           <Card className="p-5">
-            <H2 className="mb-3">Registros recientes</H2>
+            <H2 className="mb-3">{offset === 0 ? 'Registros recientes' : `Registros · ${label}`}</H2>
             <ul className="divide-y divide-line">
               {shown.map(s => (
                 <li key={s.id} className="flex items-center gap-3 py-3">
@@ -265,13 +286,14 @@ export default function Sueno() {
                 </li>
               ))}
             </ul>
-            {list.length > 8 && <button onClick={() => setShowAll(!showAll)} className="mt-2 min-h-11 text-sm font-bold text-brand">{showAll ? 'Ver menos' : `Ver los ${list.length} registros`}</button>}
+            {inRange.length > 8 && <button onClick={() => setShowAll(!showAll)} className="mt-2 min-h-11 text-sm font-bold text-brand">{showAll ? 'Ver menos' : `Ver los ${inRange.length} registros`}</button>}
+            {inRange.length === 0 && <p className="py-4 text-sm text-muted">No hay registros en este periodo.</p>}
           </Card>
         </>}
       </>}
 
-      {modal && <SleepModal session={modal === 'new' ? null : modal} onClose={() => setModal(null)} onSaved={load} />}
-      {deleting && <ConfirmModal title="Eliminar registro" onConfirm={async () => { await api(`/babies/${baby.id}/sleep/${deleting.id}`, 'DELETE', {}); await load(); }} onClose={() => setDeleting(null)}>
+      {modal && <SleepModal session={modal === 'new' ? null : modal} onClose={() => setModal(null)} onSaved={reload} />}
+      {deleting && <ConfirmModal title="Eliminar registro" onConfirm={async () => { await api(`/babies/${baby.id}/sleep/${deleting.id}`, 'DELETE', {}); await reload(); }} onClose={() => setDeleting(null)}>
         ¿Eliminar {deleting.kind === 'night' ? 'la noche' : 'la siesta'} del {fmtWeekday(dayOf(deleting.start))} a las {hhmm(deleting.start)}? No se puede deshacer.</ConfirmModal>}
     </div>
   );

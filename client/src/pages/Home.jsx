@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { useApp } from '../lib/store.jsx';
-import { ageLong, ageShort, cm, daysBetween, fmtDay, fmtWeekday, kg, today } from '../lib/dates.js';
+import { ageLong, ageShort, cm, cap, daysBetween, fmtDay, fmtWeekday, kg, mes, today } from '../lib/dates.js';
 import { BabySwitcher } from '../components/Layout.jsx';
-import { Card, ConfirmModal, H1, H2, IconBox, Icon, PhotoSlot, Pill, toneFor } from '../components/ui.jsx';
+import { Card, ConfirmModal, H1, H2, IconBox, Icon, PhotoSlot, Pill, inputCls, toneFor } from '../components/ui.jsx';
 import PhotoViewer from '../components/PhotoViewer.jsx';
 import AddMilestone from '../components/AddMilestone.jsx';
 import { api, photoSrc } from '../lib/api.js';
@@ -28,6 +28,8 @@ export function NextCheckup({ className = '' }) {
   );
 }
 
+const PAGE = 20;
+
 export default function Home() {
   const { baby, milestones, checkups, canEdit, photos, photosOf, featuredOf, loadData } = useApp();
   const [deleting, setDeleting] = useState(null);
@@ -37,11 +39,51 @@ export default function Home() {
   const nav = useNavigate();
   const [filter, setFilter] = useState('all');
   const [showFilter, setShowFilter] = useState(false);
+  const [q, setQ] = useState('');
+  const [year, setYear] = useState('');
+  const [month, setMonth] = useState('');
+  const [limit, setLimit] = useState(PAGE);
 
-  const items = useMemo(() => [
-    ...milestones.map(m => ({ type: 'm', id: 'm' + m.id, date: m.date, m })),
-    ...checkups.map(c => ({ type: 'c', id: 'c' + c.id, date: c.date, c })),
-  ].filter(i => filter === 'all' || (filter === 'm') === (i.type === 'm')).sort((a, b) => b.date.localeCompare(a.date)), [milestones, checkups, filter]);
+  const all = useMemo(() => [
+    ...milestones.map(m => ({ type: 'm', id: 'm' + m.id, date: m.date, m, text: [m.title, m.note, m.category].join(' ') })),
+    ...checkups.map(c => ({ type: 'c', id: 'c' + c.id, date: c.date, c, text: ['control', c.notes].join(' ') })),
+  ].sort((a, b) => b.date.localeCompare(a.date)), [milestones, checkups]);
+  const years = useMemo(() => [...new Set(all.map(i => i.date.slice(0, 4)))], [all]);
+  const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const items = useMemo(() => {
+    const nq = norm(q.trim());
+    return all.filter(i => (filter === 'all' || (filter === 'm') === (i.type === 'm'))
+      && (!year || i.date.startsWith(year)) && (!month || i.date.slice(5, 7) === month) && (!nq || norm(i.text).includes(nq)));
+  }, [all, filter, q, year, month]);
+  const filtering = filter !== 'all' || q.trim() || year || month;
+  const activeCount = (filter !== 'all') + !!q.trim() + !!year + !!month;
+  const clear = () => { setFilter('all'); setQ(''); setYear(''); setMonth(''); setLimit(PAGE); };
+  const change = (fn) => (v) => { fn(v); setLimit(PAGE); };
+  // Miga de pan: el mes que está a la vista al hacer scroll
+  const [here, setHere] = useState('');
+  useEffect(() => {
+    let raf = 0;
+    const calc = () => {
+      raf = 0;
+      let cur = '';
+      for (const h of document.querySelectorAll('[data-month]')) { if (h.getBoundingClientRect().top <= 96) cur = h.dataset.month; else break; }
+      setHere(cur);
+    };
+    const on = () => { if (!raf) raf = requestAnimationFrame(calc); };
+    calc(); window.addEventListener('scroll', on, { passive: true }); window.addEventListener('resize', on);
+    return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); if (raf) cancelAnimationFrame(raf); };
+  }, [items, limit]);
+  const goTo = (y, m) => { setYear(y); setMonth(m); setLimit(PAGE); setShowFilter(true); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  // Agrupa por mes lo que se está mostrando
+  const groups = useMemo(() => {
+    const out = [];
+    for (const i of items.slice(0, limit)) {
+      const key = i.date.slice(0, 7);
+      if (!out.length || out[out.length - 1].key !== key) out.push({ key, items: [] });
+      out[out.length - 1].items.push(i);
+    }
+    return out;
+  }, [items, limit]);
 
   if (!baby) return null;
   return (
@@ -66,26 +108,51 @@ export default function Home() {
         <section className="min-w-0 lg:order-1">
           <div className="mb-4 flex items-center justify-between">
             <H2>Línea de tiempo</H2>
-            <button onClick={() => setShowFilter(!showFilter)} aria-expanded={showFilter} className="min-h-11 px-1 text-sm font-semibold text-brand">Filtrar</button>
+            <button onClick={() => setShowFilter(!showFilter)} aria-expanded={showFilter} className="min-h-11 px-1 text-sm font-semibold text-brand">Filtrar{activeCount > 0 && <span className="ml-1.5 rounded-full bg-brand px-2 py-0.5 text-xs text-white">{activeCount}</span>}</button>
           </div>
           {showFilter && (
-            <div className="mb-4 flex flex-wrap gap-2.5" role="group" aria-label="Filtrar línea de tiempo">
-              {[['all', 'Todo'], ['m', 'Hitos'], ['c', 'Controles']].map(([k, l]) => (
-                <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}
-                  className={`min-h-11 rounded-full border px-4 text-sm ${filter === k ? 'border-brand bg-brand font-bold text-white' : 'border-field bg-white font-semibold'}`}>{l}</button>
-              ))}
+            <div className="mb-4 flex flex-col gap-3 rounded-[22px] border border-line bg-white p-4" role="group" aria-label="Filtrar línea de tiempo">
+              <input type="search" value={q} onChange={e => change(setQ)(e.target.value)} placeholder="Buscar por título, nota o categoría" aria-label="Buscar en la línea de tiempo" className={inputCls} />
+              <div className="flex flex-wrap gap-2.5">
+                {[['all', 'Todo'], ['m', 'Hitos'], ['c', 'Controles']].map(([k, l]) => (
+                  <button key={k} aria-pressed={filter === k} onClick={() => change(setFilter)(k)}
+                    className={`min-h-11 rounded-full border px-4 text-sm ${filter === k ? 'border-brand bg-brand font-bold text-white' : 'border-field bg-white font-semibold'}`}>{l}</button>
+                ))}
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <select aria-label="Año" value={year} onChange={e => change(setYear)(e.target.value)} className={inputCls}><option value="">Todos los años</option>{years.map(y => <option key={y} value={y}>{y}</option>)}</select>
+                <select aria-label="Mes" value={month} onChange={e => change(setMonth)(e.target.value)} className={inputCls}><option value="">Todos los meses</option>{Array.from({ length: 12 }, (_, k) => <option key={k} value={String(k + 1).padStart(2, '0')}>{cap(mes(`2000-${String(k + 1).padStart(2, '0')}-01`))}</option>)}</select>
+              </div>
+              {filtering && <div className="flex items-center justify-between text-sm"><span className="text-muted" role="status">{items.length} {items.length === 1 ? 'resultado' : 'resultados'}</span><button onClick={clear} className="min-h-11 font-bold text-brand">Limpiar filtros</button></div>}
             </div>
           )}
 
-          {items.length === 0 ? (
+          {groups.length > 0 && (
+            <nav aria-label="Ubicación en la línea de tiempo" className="sticky top-0 z-10 -mx-5 mb-4 flex flex-wrap items-center gap-1 bg-cream/90 px-5 py-2 text-sm backdrop-blur lg:-mx-2 lg:px-2">
+              <button onClick={clear} className="min-h-9 rounded-full px-2.5 font-semibold text-muted hover:bg-sand">Todo</button>
+              {(() => { const k = here || groups[0].key; return <>
+                <span aria-hidden="true" className="text-field">›</span>
+                <button onClick={() => goTo(k.slice(0, 4), '')} className="min-h-9 rounded-full px-2.5 font-semibold text-muted hover:bg-sand">{k.slice(0, 4)}</button>
+                <span aria-hidden="true" className="text-field">›</span>
+                <button onClick={() => goTo(k.slice(0, 4), k.slice(5, 7))} aria-current="location" className="min-h-9 rounded-full bg-white px-2.5 font-bold text-brand shadow-[0_0_0_1px_var(--color-line)]">{cap(mes(k + '-01'))}</button>
+              </>; })()}
+            </nav>
+          )}
+
+          {items.length === 0 && all.length > 0 ? (
+            <Card className="p-8 text-center"><div className="text-lg font-bold">Nada coincide con tu búsqueda</div><button onClick={clear} className="mt-3 min-h-11 font-bold text-brand">Limpiar filtros</button></Card>
+          ) : items.length === 0 ? (
             <Card className="p-8 text-center">
               <div className="font-display text-xl font-semibold">Aquí empezará la historia de {baby.name}</div>
               <p className="mt-1 text-sm text-muted">Agrega el primer hito: una sonrisa, un diente, un paseo.</p>
               {canEdit && <button onClick={openAdd} className="mt-4 min-h-12 rounded-full bg-brand px-6 font-bold text-white shadow-[0_8px_18px_-8px_rgba(90,103,216,0.7)]">Agregar hito</button>}
             </Card>
           ) : (
-            <div className="flex flex-col gap-4">
-              {items.map(i => i.type === 'm' ? (
+            <div className="flex flex-col gap-7">
+              {groups.map(g => <div key={g.key}>
+              <h3 data-month={g.key} className="mb-3 scroll-mt-24 font-display text-lg font-medium text-muted">{cap(mes(g.key + '-01'))} {g.key.slice(0, 4)}</h3>
+              <div className="flex flex-col gap-4">
+              {g.items.map(i => i.type === 'm' ? (
                 <Card key={i.id} className="overflow-hidden md:flex">
                   {(() => { const f = featuredOf(i.m.id), n = photosOf(i.m.id).length; return (
                     <button onClick={() => setViewing(i.m)} aria-label={f ? `Ver fotos de ${i.m.title}` : `Agregar fotos a ${i.m.title}`} className="relative block h-[124px] w-full flex-none overflow-hidden md:h-auto md:min-h-[116px] md:w-48">
@@ -117,6 +184,8 @@ export default function Home() {
                   <Pill>Control</Pill>
                 </Card>
               ))}
+              </div></div>)}
+              {items.length > limit && <button onClick={() => setLimit(limit + PAGE)} className="min-h-12 self-center rounded-full border border-field bg-white px-6 text-[15px] font-bold text-ink hover:bg-sand">Ver más ({items.length - limit} {items.length - limit === 1 ? 'restante' : 'restantes'})</button>}
             </div>
           )}
         </section>

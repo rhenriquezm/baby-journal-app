@@ -24,10 +24,13 @@ const COLS = 'id, kind, start_at, end_at, wakings, note';
 const timesOk = (d) => !d.end || (ms(d.end) > ms(d.start) && ms(d.end) - ms(d.start) <= 24 * 3600e3);
 
 router.get('/', requireMembership(), wrap(async (req, res) => {
-  const from = /^\d{4}-\d{2}-\d{2}$/.test(req.query.from || '') ? req.query.from : null;
-  const [rows] = from
-    ? await db.query(`SELECT ${COLS} FROM sleep_sessions WHERE baby_id = ? AND (end_at IS NULL OR end_at >= ?) ORDER BY start_at DESC LIMIT 3000`, [+req.params.babyId, from + ' 00:00:00'])
-    : await db.query(`SELECT ${COLS} FROM sleep_sessions WHERE baby_id = ? ORDER BY start_at DESC LIMIT 3000`, [+req.params.babyId]);
+  const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || '') && Number.isFinite(Date.parse(v + 'T00:00:00Z'));
+  const from = isDay(req.query.from) ? req.query.from : null;
+  const to = isDay(req.query.to) ? req.query.to : null;   // incluye todo ese día
+  const where = ['baby_id = ?']; const args = [+req.params.babyId];
+  if (from) { where.push('(end_at IS NULL OR end_at >= ?)'); args.push(from + ' 00:00:00'); }
+  if (to) { where.push('start_at < DATE_ADD(?, INTERVAL 1 DAY)'); args.push(to + ' 00:00:00'); }
+  const [rows] = await db.query(`SELECT ${COLS} FROM sleep_sessions WHERE ${where.join(' AND ')} ORDER BY start_at DESC LIMIT 3000`, args);
   res.json(rows.map(out));
 }));
 
