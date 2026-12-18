@@ -158,15 +158,15 @@ export default function BlogEdit() {
           </div>
           {up && <p role="status" className="mt-3 text-sm font-semibold text-brand">{up}</p>}
           {photos.length > 0 && (
-            <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {photos.map(pid => (
                 <li key={pid} className="overflow-hidden rounded-2xl border border-line">
                   <div className="relative"><img src={url(pid)} alt="" loading="lazy" className="aspect-square w-full object-cover" />
-                    {f.cover === pid && <span className="absolute left-2 top-2 rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-white">Portada</span>}
+                    
                     <button type="button" aria-label="Eliminar foto" onClick={() => setDelPhoto(pid)} className="absolute right-1.5 top-1.5 flex size-9 items-center justify-center rounded-full bg-white/90 text-muted shadow-sm hover:text-red-700"><Icon name="trash" size={17} /></button></div>
-                  <div className="flex flex-wrap gap-1 p-1.5">
-                    <button type="button" onClick={() => insertPhoto(pid)} className="min-h-9 flex-1 rounded-xl bg-sand px-2 text-[13px] font-bold text-ink hover:bg-lilac">Insertar</button>
-                    <button type="button" aria-pressed={f.cover === pid} onClick={() => setF(p => ({ ...p, cover: p.cover === pid ? null : pid }))} className="min-h-9 flex-1 rounded-xl bg-sand px-2 text-[13px] font-bold text-ink hover:bg-lilac">{f.cover === pid ? 'Quitar portada' : 'Portada'}</button>
+                  <div className="grid grid-cols-2 gap-1.5 p-1.5">
+                    <button type="button" onClick={() => insertPhoto(pid)} className="min-h-10 whitespace-nowrap rounded-xl bg-sand px-2 text-[13px] font-bold text-ink hover:bg-lilac">Insertar</button>
+                    <button type="button" aria-pressed={f.cover === pid} onClick={() => setF(p => ({ ...p, cover: p.cover === pid ? null : pid }))} className={`min-h-10 whitespace-nowrap rounded-xl px-2 text-[13px] font-bold ${f.cover === pid ? 'bg-brand text-white hover:bg-brand-dark' : 'bg-sand text-ink hover:bg-lilac'}`}>{f.cover === pid ? '✓ Portada' : 'Portada'}</button>
                   </div>
                 </li>
               ))}
