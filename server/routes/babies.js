@@ -4,6 +4,7 @@ const { z } = require('zod');
 const db = require('../config/db');
 const { sendReminder } = require('../services/mailer');
 const storage = require('../services/storage');
+const { build: buildPublic, normSections } = require('../services/publicPayload');
 const { requireAuth, requireMembership } = require('../middleware/auth');
 
 router.use(requireAuth);
@@ -278,11 +279,18 @@ router.delete('/:babyId/members/:userId', requireMembership(['owner']), wrap(asy
 // ---- Página pública (configuración del dueño)
 router.get('/:babyId/public', requireMembership(), wrap(async (req, res) => {
   const [[pg]] = await db.query('SELECT slug, sections, active FROM public_pages WHERE baby_id = ?', [+req.params.babyId]);
-  res.json(pg ? { slug: pg.slug, active: !!pg.active, sections: typeof pg.sections === 'string' ? JSON.parse(pg.sections) : pg.sections || {} } : { slug: null, active: false, sections: { growth: true } });
+  res.json(pg ? { slug: pg.slug, active: !!pg.active, sections: normSections(pg.sections) } : { slug: null, active: false, sections: { ...normSections({}), growth: true } });
 }));
 
+// Vista previa para el dueño: el mismo contenido que verá el público, aunque la página esté pausada
+router.get('/:babyId/public/preview', requireMembership(), wrap(async (req, res) => {
+  const [[pg]] = await db.query('SELECT sections FROM public_pages WHERE baby_id = ?', [+req.params.babyId]);
+  res.json(await buildPublic(+req.params.babyId, pg ? pg.sections : { growth: true }));
+}));
+
+const sectionsSchema = z.object({ growth: z.boolean(), birth: z.boolean().default(false), family: z.boolean().default(false), sleep: z.boolean().default(false), gallery: z.boolean().default(false), message: z.string().trim().max(500).default('') }).strict();
 router.put('/:babyId/public', requireMembership(['owner']), wrap(async (req, res) => {
-  const p = z.object({ active: z.boolean(), sections: z.object({ growth: z.boolean() }) }).safeParse(req.body);
+  const p = z.object({ active: z.boolean(), sections: sectionsSchema }).safeParse(req.body);
   if (!p.success) return bad(res);
   const id = +req.params.babyId;
   const [[pg]] = await db.query('SELECT slug FROM public_pages WHERE baby_id = ?', [id]);

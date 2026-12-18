@@ -31,11 +31,12 @@ export function GenericFace({ gender }) {
   );
 }
 
-export function PersonAvatar({ person, babyId, size = 44, className = '' }) {
+export function PersonAvatar({ person, babyId, size = 44, className = '', src }) {
+  const photo = src !== undefined ? src : person.photo_v ? relativePhotoSrc(babyId, person.id, person.photo_v) : null;
   return (
     <span style={{ width: size, height: size }} className={`relative inline-block flex-none overflow-hidden rounded-full ${className}`}>
-      {person.photo_v
-        ? <img src={relativePhotoSrc(babyId, person.id, person.photo_v)} alt="" loading="lazy" className="size-full object-cover" />
+      {photo
+        ? <img src={photo} alt="" loading="lazy" className="size-full object-cover" />
         : <GenericFace gender={genderOf(person)} />}
     </span>
   );

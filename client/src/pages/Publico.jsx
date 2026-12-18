@@ -1,29 +1,41 @@
 import { useEffect, useState } from 'react';
-import { api, photoSrc } from '../lib/api.js';
+import { api, photoSrc, relativePhotoSrc } from '../lib/api.js';
 import { useApp } from '../lib/store.jsx';
 import PublicPage from '../components/PublicPage.jsx';
-import { Card, ErrorText, H2, Icon, PageHeader, Pill, Switch } from '../components/ui.jsx';
+import { Card, ErrorText, H2, Icon, PageHeader, Pill, Switch, inputCls } from '../components/ui.jsx';
 
 export default function Publico() {
-  const { baby, milestones, checkups, loadData, featuredOf, coverId } = useApp();
+  const { baby, milestones, loadData } = useApp();
   const [pub, setPub] = useState(null);
+  const [prev, setPrev] = useState(null);
+  const [msg, setMsg] = useState(null);
   const [consent, setConsent] = useState(false);
   const [err, setErr] = useState('');
   const [copied, setCopied] = useState(false);
   const owner = baby?.role === 'owner';
 
-  useEffect(() => { if (baby) { setPub(null); api(`/babies/${baby.id}/public`).then(setPub); } }, [baby?.id]);
+  useEffect(() => { if (baby) { setPub(null); setMsg(null); api(`/babies/${baby.id}/public`).then(p => { setPub(p); setMsg(p.sections.message || ''); }); } }, [baby?.id]);
+  // La vista previa es el mismo contenido que verá el público (aunque la página esté pausada)
+  const loadPreview = () => baby && api(`/babies/${baby.id}/public/preview`).then(setPrev).catch(() => {});
+  useEffect(() => { loadPreview(); }, [baby?.id, pub?.sections, milestones]);
   if (!baby || !pub) return null;
 
   const save = async (next) => {
     setErr('');
-    try { setPub(await api(`/babies/${baby.id}/public`, 'PUT', { active: next.active, sections: next.sections })); } catch (e) { setErr(e.message); }
+    try { setPub(await api(`/babies/${baby.id}/public`, 'PUT', { active: next.active, sections: { ...next.sections, message: next.sections.message || '' } })); } catch (e) { setErr(e.message); }
   };
   const toggleMilestone = async (m) => { await api(`/babies/${baby.id}/milestones/${m.id}`, 'PATCH', { is_public: !m.is_public }); loadData(); };
   const url = pub.slug ? `${location.origin}/b/${pub.slug}` : '';
   const copy = async () => { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); };
   const shown = milestones.filter(m => m.is_public);
-  const lastCheck = checkups[0];
+  const setSection = (k) => (v) => owner && save({ ...pub, sections: { ...pub.sections, [k]: v } });
+  const OPTIONS = [
+    ['growth', 'Resumen de crecimiento', 'Último peso, talla y cabeza.'],
+    ['birth', 'Datos del nacimiento', 'Hora, peso, talla y semanas. No incluye el lugar ni tus notas.'],
+    ['family', 'Familia', 'Nombre, parentesco y foto. No incluye las notas.'],
+    ['gallery', 'Álbum de fotos', 'Todas las fotos de los hitos públicos, no solo la destacada.'],
+    ['sleep', 'Rutina de sueño', 'Solo promedios de los últimos 14 días, sin horarios.'],
+  ];
 
   return (
     <div>
@@ -58,10 +70,21 @@ export default function Publico() {
 
           <Card className="p-5 lg:p-6">
             <H2>¿Qué se muestra?</H2>
-            <label className="mt-4 flex min-h-11 items-center justify-between gap-3">
-              <span className="text-[15px] font-semibold">Resumen de crecimiento</span>
-              <Switch checked={!!pub.sections.growth} label="Mostrar resumen de crecimiento" onChange={(v) => owner && save({ ...pub, sections: { ...pub.sections, growth: v } })} />
-            </label>
+            <div className="mt-2 divide-y divide-line">
+              {OPTIONS.map(([k, label, hint]) => (
+                <label key={k} className="flex min-h-14 items-center justify-between gap-4 py-2.5">
+                  <span className="min-w-0"><span className="block text-[15px] font-semibold">{label}</span><span className="block text-[13px] leading-snug text-muted">{hint}</span></span>
+                  <Switch checked={!!pub.sections[k]} label={`Mostrar: ${label}`} onChange={setSection(k)} />
+                </label>
+              ))}
+            </div>
+            <div className="mt-4">
+              <label className="mb-2 block text-[13px] font-semibold text-muted" htmlFor="pub-msg">Mensaje de la familia (opcional)</label>
+              <textarea id="pub-msg" rows={3} maxLength={500} disabled={!owner} value={msg ?? ''} onChange={e => setMsg(e.target.value)}
+                onBlur={() => msg !== (pub.sections.message || '') && owner && save({ ...pub, sections: { ...pub.sections, message: msg } })}
+                placeholder="Ej.: ¡Gracias por acompañarnos en esta etapa!" className={`${inputCls} py-3`} />
+              <div className="mt-1 text-right text-xs text-muted">{(msg ?? '').length}/500</div>
+            </div>
             <div className="mt-6 border-t border-line pt-5 text-[13px] font-semibold text-muted">Hitos visibles ({shown.length} de {milestones.length})</div>
             <div className="mt-3 flex max-h-[360px] flex-col gap-1 overflow-y-auto">
               {milestones.length === 0 && <p className="text-sm text-muted">Aún no hay hitos. Agrega uno desde Inicio.</p>}
@@ -80,7 +103,7 @@ export default function Publico() {
         <div className="min-w-0 lg:sticky lg:top-6">
           <div className="mb-3 text-[13px] font-semibold text-muted">Vista previa</div>
           <div className="max-h-[720px] overflow-y-auto rounded-[28px] border-[6px] border-ink/90 bg-cream">
-            <PublicPage preview baby={{ ...baby, cover_photo_id: coverId }} milestones={shown.map(m => ({ ...m, photo_id: featuredOf(m.id)?.id }))} growth={pub.sections.growth ? (lastCheck || {}) : null} photoUrl={(id, full) => photoSrc(baby.id, id, full ? 'file' : 'thumb')} />
+            {prev && <PublicPage preview baby={prev.baby} milestones={prev.milestones} growth={prev.growth} extras={prev.extras} photoUrl={(id, full) => photoSrc(baby.id, id, full ? 'file' : 'thumb')} relativePhotoUrl={(p) => relativePhotoSrc(baby.id, p.id, 'x')} />}
           </div>
         </div>
       </div>

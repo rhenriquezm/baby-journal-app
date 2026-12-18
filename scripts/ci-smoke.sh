@@ -149,6 +149,35 @@ call "sin sesión → 401" 401 "$B/api/babies/$BID/sleep"
 call "borrar registro de sueño" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/sleep/$SID1"
 call "borrar inexistente → 404" 404 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/sleep/$SID1"
 
+echo "Página pública: secciones opcionales"
+hasnt() { grep -q "$1" "$TMP/body" && { echo "  ✘ $2"; FAILS=$((FAILS+1)); } || echo "  ✔ $2"; }
+Y1=$(python3 -c "import datetime;print((datetime.date.today()-datetime.timedelta(days=1)).isoformat())"); Y2=$(python3 -c "import datetime;print((datetime.date.today()-datetime.timedelta(days=2)).isoformat())")
+call "sueño reciente (noche)" 201 -b "$TMP/a" -H "$J" -d "{\"kind\":\"night\",\"start\":\"${Y2}T21:00\",\"end\":\"${Y1}T07:00\"}" "$B/api/babies/$BID/sleep"; PSL1=$(field "['id']")
+call "sueño reciente (siesta)" 201 -b "$TMP/a" -H "$J" -d "{\"kind\":\"nap\",\"start\":\"${Y1}T13:00\",\"end\":\"${Y1}T14:00\"}" "$B/api/babies/$BID/sleep"; PSL2=$(field "['id']")
+call "familiar con nota privada" 201 -b "$TMP/a" -H "$J" -d '{"relation":"tio","name":"Tía Lupe","note":"nota-privada-xyz","sex":"f"}' "$B/api/babies/$BID/relatives"; PR=$(field "['id']")
+call "foto del familiar" 201 -b "$TMP/a" -F "file=@$TMP/f.png" "$B/api/babies/$BID/relatives/$PR/photo"
+call "segunda foto del hito" 201 -b "$TMP/a" -F "file=@$TMP/f.png" -F "milestone_id=$MID" "$B/api/babies/$BID/photos"; PID2=$(field "['id']")
+call "solo growth: sin extras" 200 -b "$TMP/a" -H "$J" -X PUT -d '{"active":true,"sections":{"growth":true}}' "$B/api/babies/$BID/public"
+call "pública solo con growth" 200 "$B/api/public/$SLUG"; hasnt 'Tía Lupe' "la familia no se ve sin activarla"; has '"birth":null' "nacimiento oculto"; has '"sleep":null' "sueño oculto"
+call "foto no destacada oculta sin álbum → 404" 404 "$B/api/public/$SLUG/photo/$PID2"
+call "foto de familiar oculta sin sección → 404" 404 "$B/api/public/$SLUG/relative/$PR/photo"
+call "activar todas las secciones" 200 -b "$TMP/a" -H "$J" -X PUT -d '{"active":true,"sections":{"growth":true,"birth":true,"family":true,"sleep":true,"gallery":true,"message":"Hola a todos"}}' "$B/api/babies/$BID/public"
+call "pública con secciones" 200 "$B/api/public/$SLUG"
+has '"message":"Hola a todos"' "mensaje de la familia"; has '"weight_g":3450' "peso al nacer"; has 'Tía Lupe' "familiar visible"; has '"gallery":\[{' "álbum con fotos"; has '"sleep":{"days":2' "resumen de sueño de 2 días"
+hasnt 'nota-privada-xyz' "la nota del familiar no se publica"; hasnt 'Hospital Test' "el lugar del parto no se publica"; hasnt 'birth_notes' "las notas del parto no se publican"; hasnt '"start"' "sin horarios de sueño"
+call "foto no destacada visible con álbum" 200 "$B/api/public/$SLUG/photo/$PID2"
+call "foto de familiar visible" 200 "$B/api/public/$SLUG/relative/$PR/photo"
+call "familiar inexistente → 404" 404 "$B/api/public/$SLUG/relative/999999/photo"
+call "mensaje muy largo → 400" 400 -b "$TMP/a" -H "$J" -X PUT -d "{\"active\":true,\"sections\":{\"growth\":true,\"message\":\"$(python3 -c 'print("x"*501)')\"}}" "$B/api/babies/$BID/public"
+call "sección desconocida → 400" 400 -b "$TMP/a" -H "$J" -X PUT -d '{"active":true,"sections":{"growth":true,"hackeo":true}}' "$B/api/babies/$BID/public"
+call "vista previa del dueño" 200 -b "$TMP/a" "$B/api/babies/$BID/public/preview"; has 'Tía Lupe' "la vista previa incluye lo activado"
+call "vista previa ajena → 404" 404 -b "$TMP/b" "$B/api/babies/$BID/public/preview"
+call "solo el dueño cambia secciones (otra cuenta → 404)" 404 -b "$TMP/b" -H "$J" -X PUT -d '{"active":true,"sections":{"growth":true}}' "$B/api/babies/$BID/public"
+call "pausar página" 200 -b "$TMP/a" -H "$J" -X PUT -d '{"active":false,"sections":{"growth":true,"family":true}}' "$B/api/babies/$BID/public"
+call "pausada oculta fotos de familiares" 404 "$B/api/public/$SLUG/relative/$PR/photo"
+call "limpieza" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/photos/$PID2"
+call "limpieza familiar" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/relatives/$PR"
+
 echo "Borrado"
 call "borrar hito (con sus fotos)" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/milestones/$MID"; has '"photos_deleted":1' "se eliminó 1 foto"
 call "foto ya no existe → 404" 404 -b "$TMP/a" "$B/api/babies/$BID/photos/$PID/thumb"

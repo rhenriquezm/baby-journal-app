@@ -128,15 +128,17 @@ export default function Home() {
           )}
 
           {groups.length > 0 && (
-            <nav aria-label="Ubicación en la línea de tiempo" className="sticky top-0 z-10 -mx-5 mb-4 flex flex-wrap items-center gap-1 bg-cream/90 px-5 py-2 text-sm backdrop-blur lg:-mx-2 lg:px-2">
-              <button onClick={clear} className="min-h-9 rounded-full px-2.5 font-semibold text-muted hover:bg-sand">Todo</button>
-              {(() => { const k = here || groups[0].key; return <>
-                <span aria-hidden="true" className="text-field">›</span>
-                <button onClick={() => goTo(k.slice(0, 4), '')} className="min-h-9 rounded-full px-2.5 font-semibold text-muted hover:bg-sand">{k.slice(0, 4)}</button>
-                <span aria-hidden="true" className="text-field">›</span>
-                <button onClick={() => goTo(k.slice(0, 4), k.slice(5, 7))} aria-current="location" className="min-h-9 rounded-full bg-white px-2.5 font-bold text-brand shadow-[0_0_0_1px_var(--color-line)]">{cap(mes(k + '-01'))}</button>
-              </>; })()}
-            </nav>
+            <div className="sticky top-0 z-10 h-0">
+              <nav aria-label="Ubicación en la línea de tiempo" className={`absolute inset-x-0 top-0 -mx-5 flex items-center gap-0.5 bg-cream/90 px-5 py-1 text-[13px] backdrop-blur transition-opacity lg:-mx-2 lg:px-2 ${here ? 'opacity-100' : 'invisible opacity-0'}`}>
+                {(() => { const k = here || groups[0].key; return <>
+                  <button onClick={clear} className="min-h-8 rounded-full px-2 font-semibold text-muted hover:bg-sand">Todo</button>
+                  <span aria-hidden="true" className="text-field">›</span>
+                  <button onClick={() => goTo(k.slice(0, 4), '')} className="min-h-8 rounded-full px-2 font-semibold text-muted hover:bg-sand">{k.slice(0, 4)}</button>
+                  <span aria-hidden="true" className="text-field">›</span>
+                  <button onClick={() => goTo(k.slice(0, 4), k.slice(5, 7))} aria-current="location" className="min-h-8 rounded-full px-2 font-bold text-brand hover:bg-sand">{cap(mes(k + '-01'))}</button>
+                </>; })()}
+              </nav>
+            </div>
           )}
 
           {items.length === 0 && all.length > 0 ? (
