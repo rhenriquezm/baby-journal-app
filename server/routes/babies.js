@@ -288,7 +288,7 @@ router.get('/:babyId/public/preview', requireMembership(), wrap(async (req, res)
   res.json(await buildPublic(+req.params.babyId, pg ? pg.sections : { growth: true }));
 }));
 
-const sectionsSchema = z.object({ growth: z.boolean(), birth: z.boolean().default(false), family: z.boolean().default(false), sleep: z.boolean().default(false), gallery: z.boolean().default(false), message: z.string().trim().max(500).default('') }).strict();
+const sectionsSchema = z.object({ growth: z.boolean(), blog: z.boolean().default(false), birth: z.boolean().default(false), family: z.boolean().default(false), sleep: z.boolean().default(false), gallery: z.boolean().default(false), message: z.string().trim().max(500).default('') }).strict();
 router.put('/:babyId/public', requireMembership(['owner']), wrap(async (req, res) => {
   const p = z.object({ active: z.boolean(), sections: sectionsSchema }).safeParse(req.body);
   if (!p.success) return bad(res);

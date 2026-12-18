@@ -34,6 +34,7 @@ export default function Publico() {
     ['birth', 'Datos del nacimiento', 'Hora, peso, talla y semanas. No incluye el lugar ni tus notas.'],
     ['family', 'Familia', 'Nombre, parentesco y foto. No incluye las notas.'],
     ['gallery', 'Álbum de fotos', 'Todas las fotos de los hitos públicos, no solo la destacada.'],
+    ['blog', 'Blog', 'Solo las entradas publicadas que marques como públicas.'],
     ['sleep', 'Rutina de sueño', 'Solo promedios de los últimos 14 días, sin horarios.'],
   ];
 
@@ -103,7 +104,7 @@ export default function Publico() {
         <div className="min-w-0 lg:sticky lg:top-6">
           <div className="mb-3 text-[13px] font-semibold text-muted">Vista previa</div>
           <div className="max-h-[720px] overflow-y-auto rounded-[28px] border-[6px] border-ink/90 bg-cream">
-            {prev && <PublicPage preview baby={prev.baby} milestones={prev.milestones} growth={prev.growth} extras={prev.extras} photoUrl={(id, full) => photoSrc(baby.id, id, full ? 'file' : 'thumb')} relativePhotoUrl={(p) => relativePhotoSrc(baby.id, p.id, 'x')} />}
+            {prev && <PublicPage preview baby={prev.baby} milestones={prev.milestones} growth={prev.growth} extras={prev.extras} slug={pub.slug} photoUrl={(id, full) => photoSrc(baby.id, id, full ? 'file' : 'thumb')} relativePhotoUrl={(p) => relativePhotoSrc(baby.id, p.id, 'x')} />}
           </div>
         </div>
       </div>

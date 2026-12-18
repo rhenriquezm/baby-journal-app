@@ -12,9 +12,9 @@ const Section = ({ title, children }) => <><h2 className="mb-2.5 mt-7 font-displ
 const Stat = ({ label, value, wide }) => <div className={`rounded-2xl border border-line bg-white px-3.5 py-3 ${wide ? 'col-span-2 sm:col-span-1' : ''}`}><div className="text-xs font-semibold text-muted">{label}</div><div className="mt-0.5 text-lg font-semibold">{value}</div></div>;
 
 // Vista de la página pública (la ve cualquiera con el enlace). Mockup 4.
-export default function PublicPage({ baby, milestones, growth, extras = {}, preview = false, photoUrl = () => null, relativePhotoUrl = () => null }) {
+export default function PublicPage({ baby, milestones, growth, extras = {}, slug, preview = false, photoUrl = () => null, relativePhotoUrl = () => null }) {
   const [big, setBig] = useState(null);
-  const { message, birth, family, gallery, sleep } = extras;
+  const { message, birth, family, gallery, sleep, blog } = extras;
   const cover = baby.cover_photo_id ? photoUrl(baby.cover_photo_id, true) : null;
   return (
     <div className="min-h-full bg-cream font-sans text-ink">
@@ -80,6 +80,23 @@ export default function PublicPage({ baby, milestones, growth, extras = {}, prev
                 </button>
               ))}
             </div>
+          </Section>
+        )}
+
+        {blog && blog.items.length > 0 && (
+          <Section title="Blog">
+            <div className="grid gap-3 sm:grid-cols-2">
+              {blog.items.map(p => {
+                const inner = <>
+                  {p.cover_id && photoUrl(p.cover_id) ? <img src={photoUrl(p.cover_id)} alt="" loading="lazy" className="h-36 w-full object-cover" /> : <div className="flex h-36 w-full items-center justify-center bg-lilac/60 text-lilac-ink"><Icon name="book" size={34} /></div>}
+                  <div className="px-3.5 pb-3.5 pt-3"><div className="text-xs text-muted">{fmtDayYear(p.post_date)}</div><div className="mt-0.5 font-display text-lg font-medium leading-snug">{p.title}</div>{p.excerpt && <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted">{p.excerpt}</p>}</div>
+                </>;
+                const cls = 'block overflow-hidden rounded-2xl border border-line bg-white';
+                return preview || !slug ? <div key={p.id} className={cls}>{inner}</div> : <a key={p.id} href={`/b/${slug}/blog/${p.id}`} className={`${cls} hover:shadow-md`}>{inner}</a>;
+              })}
+            </div>
+            {blog.total > blog.items.length && !preview && slug && <a href={`/b/${slug}/blog`} className="mt-3 inline-flex min-h-11 items-center font-bold text-brand underline">Ver las {blog.total} entradas</a>}
+            {blog.total > blog.items.length && (preview || !slug) && <p className="mt-2 text-xs text-muted">Y {blog.total - blog.items.length} entradas más en la página del blog.</p>}
           </Section>
         )}
 

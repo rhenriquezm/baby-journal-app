@@ -1,0 +1,17 @@
+CREATE TABLE blog_posts (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  baby_id INT UNSIGNED NOT NULL,
+  title VARCHAR(200) NOT NULL,
+  body TEXT NOT NULL,
+  post_date DATE NOT NULL,
+  status ENUM('draft','published') NOT NULL DEFAULT 'draft',
+  is_public TINYINT(1) NOT NULL DEFAULT 0,
+  tags VARCHAR(500) NULL,
+  cover_photo_id INT UNSIGNED NULL,
+  created_by INT UNSIGNED NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (baby_id) REFERENCES babies(id) ON DELETE CASCADE,
+  INDEX idx_blog_baby_date (baby_id, post_date)
+);
+ALTER TABLE photos ADD COLUMN post_id INT UNSIGNED NULL, ADD CONSTRAINT fk_photos_post FOREIGN KEY (post_id) REFERENCES blog_posts(id) ON DELETE CASCADE;

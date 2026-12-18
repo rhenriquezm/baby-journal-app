@@ -22,10 +22,11 @@ export async function shrink(file, max = 1800) {
     return blob && blob.size < file.size ? new File([blob], 'foto.jpg', { type: 'image/jpeg' }) : file;
   } catch { return file; } // p. ej. HEIC no decodificable: se envía el original
 }
-export async function uploadPhoto(babyId, file, milestoneId) {
+export async function uploadPhoto(babyId, file, milestoneId, postId) {
   const fd = new FormData();
   fd.append('file', await shrink(file));
   if (milestoneId) fd.append('milestone_id', milestoneId);
+  if (postId) fd.append('post_id', postId);
   const r = await fetch(`/api/babies/${babyId}/photos`, { method: 'POST', body: fd });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || 'No se pudo subir la foto');

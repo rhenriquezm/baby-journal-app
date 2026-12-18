@@ -1,7 +1,8 @@
 // Contenido de la página pública. Solo datos que el dueño activó, y nunca notas privadas ni el lugar del parto.
 const db = require('../config/db');
 
-const FLAGS = ['growth', 'birth', 'family', 'sleep', 'gallery'];
+const { excerpt, parseTags } = require('./blogText');
+const FLAGS = ['growth', 'birth', 'family', 'sleep', 'gallery', 'blog'];
 function normSections(raw) {
   const s = typeof raw === 'string' ? JSON.parse(raw) : raw || {};
   const out = Object.fromEntries(FLAGS.map(k => [k, !!s[k]]));
@@ -44,6 +45,15 @@ async function sleepSummary(babyId) {
   };
 }
 
+// Entradas visibles en la página pública: publicadas y marcadas como públicas
+async function publicPosts(babyId, page, per) {
+  const [rows] = await db.query(`SELECT p.id, p.title, p.body, p.post_date, p.tags,
+      (SELECT ph.id FROM photos ph WHERE ph.id = p.cover_photo_id AND ph.post_id = p.id) AS cover_ok,
+      (SELECT ph.id FROM photos ph WHERE ph.post_id = p.id ORDER BY ph.id LIMIT 1) AS first_photo
+    FROM blog_posts p WHERE p.baby_id = ? AND p.status = 'published' AND p.is_public = 1 ORDER BY p.post_date DESC, p.id DESC LIMIT ? OFFSET ?`, [babyId, per, (page - 1) * per]);
+  return rows.map(r => ({ id: r.id, title: r.title, post_date: String(r.post_date).slice(0, 10), tags: parseTags(r.tags), excerpt: excerpt(r.body), cover_id: r.cover_ok || r.first_photo || null }));
+}
+
 async function build(babyId, rawSections) {
   const sections = normSections(rawSections);
   const [[baby]] = await db.query('SELECT name, birth_date, sex, cover_photo_id, birth_time, birth_weight_g, birth_length_cm, birth_head_cm, birth_gestation_weeks FROM babies WHERE id = ?', [babyId]);
@@ -55,7 +65,7 @@ async function build(babyId, rawSections) {
     const [[c]] = await db.query('SELECT date, weight_kg, height_cm, head_cm FROM checkups WHERE baby_id = ? ORDER BY date DESC, id DESC LIMIT 1', [babyId]);
     growth = c || {};
   }
-  const extras = { message: sections.message || null, birth: null, family: null, gallery: null, sleep: null };
+  const extras = { message: sections.message || null, birth: null, family: null, gallery: null, sleep: null, blog: null };
   if (sections.birth) {
     const has = baby.birth_time || baby.birth_weight_g || baby.birth_length_cm || baby.birth_head_cm || baby.birth_gestation_weeks;
     extras.birth = has ? {
@@ -72,9 +82,14 @@ async function build(babyId, rawSections) {
       WHERE p.baby_id = ? AND m.is_public = 1 ORDER BY m.date DESC, p.featured DESC, p.id LIMIT 120`, [babyId]);
     extras.gallery = ph.map(p => ({ id: p.id, title: p.title }));
   }
+  if (sections.blog) {
+    const [[{ total }]] = await db.query("SELECT COUNT(*) AS total FROM blog_posts WHERE baby_id = ? AND status = 'published' AND is_public = 1", [babyId]);
+    const rows = await publicPosts(babyId, 1, 4);
+    extras.blog = { total, items: rows };
+  }
   if (sections.sleep) extras.sleep = await sleepSummary(babyId) || {};
   const { birth_time, birth_weight_g, birth_length_cm, birth_head_cm, birth_gestation_weeks, ...pub } = baby;
   return { baby: pub, milestones, growth, extras };
 }
 
-module.exports = { build, normSections };
+module.exports = { build, normSections, publicPosts };

@@ -9,6 +9,7 @@ import { Doodles, Logo } from './Brand.jsx';
 const NAV = [
   { to: '/', label: 'Inicio', icon: 'home', end: true },
   { to: '/sueno', label: 'Sueño', icon: 'moon' },
+  { to: '/blog', label: 'Blog', icon: 'book' },
   { to: '/controles', label: 'Controles', icon: 'chart' },
   { to: '/historia', label: 'Mi historia', icon: 'heart' },
   { to: '/publico', label: 'Público', icon: 'globe' },
@@ -46,7 +47,7 @@ export default function Layout() {
   const [more, setMore] = useState(false);
   const [pwd, setPwd] = useState(false);
   const { pathname } = useLocation();
-  const moreActive = ['/historia', '/familia', '/publico', '/pdf'].includes(pathname);
+  const moreActive = ['/historia', '/familia', '/publico', '/pdf'].includes(pathname) || pathname.startsWith('/blog');
   const link = ({ isActive }) => `flex min-h-[52px] flex-col items-center justify-center gap-[3px] text-[11px] ${isActive ? 'font-bold text-brand' : 'font-semibold text-muted'}`;
   const side = ({ isActive }) => `flex min-h-11 items-center gap-3 rounded-2xl px-3.5 text-[15px] font-semibold transition-colors ${isActive ? 'bg-white text-brand shadow-[0_4px_12px_-6px_rgba(110,90,190,0.45)]' : 'text-muted hover:bg-white/60'}`;
 
@@ -88,7 +89,7 @@ export default function Layout() {
       {more && (
         <Modal title="Más" onClose={() => setMore(false)}>
           <nav aria-label="Más secciones" className="flex flex-col gap-1">
-            {[['/historia', 'heart', 'Mi historia'], ['/familia', 'user', 'Familia'], ['/publico', 'globe', 'Página pública'], ['/pdf', 'doc', 'PDF del historial']].map(([to, icon, label]) => (
+            {[['/blog', 'book', 'Blog'], ['/historia', 'heart', 'Mi historia'], ['/familia', 'user', 'Familia'], ['/publico', 'globe', 'Página pública'], ['/pdf', 'doc', 'PDF del historial']].map(([to, icon, label]) => (
               <NavLink key={to} to={to} onClick={() => setMore(false)} className={({ isActive }) => `flex min-h-12 items-center gap-3 rounded-2xl px-3.5 text-base font-semibold ${isActive ? 'bg-white text-brand' : 'text-ink hover:bg-white/70'}`}><Icon name={icon} size={22} />{label}</NavLink>
             ))}
             <div className="mt-3 border-t border-line pt-3"><div className="truncate px-3.5 text-xs text-muted">{user.email}</div>

@@ -8,6 +8,10 @@ import Home from './pages/Home.jsx';
 import Controles from './pages/Controles.jsx';
 import Historia from './pages/Historia.jsx';
 import Sueno from './pages/Sueno.jsx';
+import Blog from './pages/Blog.jsx';
+import BlogPost from './pages/BlogPost.jsx';
+import BlogEdit from './pages/BlogEdit.jsx';
+import PublicBlog from './pages/PublicBlog.jsx';
 import Alerta from './pages/Alerta.jsx';
 import Familia from './pages/Familia.jsx';
 import Publico from './pages/Publico.jsx';
@@ -24,6 +28,10 @@ function Shell() {
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="controles" element={<Controles />} />
+        <Route path="blog" element={<Blog />} />
+        <Route path="blog/nuevo" element={<BlogEdit />} />
+        <Route path="blog/:id" element={<BlogPost />} />
+        <Route path="blog/:id/editar" element={<BlogEdit />} />
         <Route path="sueno" element={<Sueno />} />
         <Route path="historia" element={<Historia />} />
         <Route path="alerta" element={<Alerta />} />
@@ -51,6 +59,8 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/b/:slug" element={<PublicView />} />
+        <Route path="/b/:slug/blog" element={<PublicBlog />} />
+        <Route path="/b/:slug/blog/:id" element={<PublicBlog />} />
         <Route path="*" element={<Private />} />
       </Routes>
     </BrowserRouter>

@@ -26,6 +26,7 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/babies/:babyId/photos', require('./routes/photos'));
 app.use('/api/babies/:babyId/relatives', require('./routes/relativePhotos'));
 app.use('/api/babies/:babyId/sleep', require('./routes/sleep'));
+app.use('/api/babies/:babyId/blog', require('./routes/blog'));
 const { readUnsubToken, esc } = require('./services/mailer');
 const unsubscribe = async (req, res, next) => {
   try {

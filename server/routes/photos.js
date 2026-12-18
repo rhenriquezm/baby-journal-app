@@ -14,7 +14,7 @@ const uploadLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 120, standardHe
 router.use(requireAuth);
 
 router.get('/', requireMembership(), wrap(async (req, res) => {
-  const [rows] = await db.query('SELECT id, milestone_id, featured FROM photos WHERE baby_id = ? ORDER BY featured DESC, id', [+req.params.babyId]);
+  const [rows] = await db.query('SELECT id, milestone_id, featured FROM photos WHERE baby_id = ? AND post_id IS NULL ORDER BY featured DESC, id', [+req.params.babyId]);
   const [[b]] = await db.query('SELECT cover_photo_id FROM babies WHERE id = ?', [+req.params.babyId]);
   res.json({ photos: rows, cover_photo_id: b?.cover_photo_id ?? null });
 }));
@@ -23,12 +23,18 @@ router.post('/', requireMembership(EDIT), uploadLimiter, upload.single('file'), 
   if (!req.file) return res.status(400).json({ error: 'Falta el archivo' });
   const babyId = +req.params.babyId;
   const mid = req.body.milestone_id ? +req.body.milestone_id : null;
+  const pid = req.body.post_id ? +req.body.post_id : null;
+  if (mid && pid) return res.status(400).json({ error: 'Una foto va en un hito o en una entrada, no en ambos' });
+  if (pid) {
+    const [[bp]] = await db.query('SELECT id FROM blog_posts WHERE id = ? AND baby_id = ?', [pid, babyId]); if (!bp) return res.status(404).json({ error: 'Entrada no encontrada' });
+    const [[{ n }]] = await db.query('SELECT COUNT(*) AS n FROM photos WHERE post_id = ?', [pid]); if (n >= 60) return res.status(409).json({ error: 'Una entrada admite hasta 60 fotos.' });
+  }
   if (mid) { const [[m]] = await db.query('SELECT id FROM milestones WHERE id = ? AND baby_id = ?', [mid, babyId]); if (!m) return res.status(404).json({ error: 'Hito no encontrado' }); }
   let saved;
   try { saved = await storage.saveImage(req.file.buffer); } catch { return res.status(400).json({ error: 'El archivo no es una imagen válida' }); }
   const [[has]] = mid ? await db.query('SELECT COUNT(*) AS n FROM photos WHERE milestone_id = ? AND featured = 1', [mid]) : [[{ n: 1 }]];
-  const [r] = await db.query('INSERT INTO photos (baby_id, milestone_id, file, thumb, featured) VALUES (?, ?, ?, ?, ?)', [babyId, mid, saved.file, saved.thumb, has.n ? 0 : 1]);
-  res.status(201).json({ id: r.insertId, milestone_id: mid, featured: has.n ? 0 : 1 });
+  const [r] = await db.query('INSERT INTO photos (baby_id, milestone_id, post_id, file, thumb, featured) VALUES (?, ?, ?, ?, ?, ?)', [babyId, mid, pid, saved.file, saved.thumb, has.n ? 0 : 1]);
+  res.status(201).json({ id: r.insertId, milestone_id: mid, post_id: pid, featured: has.n ? 0 : 1 });
 }));
 
 router.patch('/:id', requireMembership(EDIT), wrap(async (req, res) => {
