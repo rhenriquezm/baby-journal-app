@@ -65,9 +65,9 @@ export default function Layout() {
         </nav>
         {canEdit && <div className="flex-none shrink-0 pt-8"><button onClick={() => setAdding(true)} className="flex w-full min-h-12 items-center justify-center gap-2 rounded-full bg-brand text-[15px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(90,103,216,0.7)] hover:bg-brand-dark"><Icon name="plus" size={20} stroke={2.2} />Agregar hito</button></div>}
         <div className="mt-auto shrink-0 border-t border-line pt-4">
-          <div className="truncate text-xs text-muted">{user.email}</div>
-          <button onClick={() => setPwd(true)} className="mt-1 flex min-h-11 items-center gap-2 text-sm font-semibold text-muted hover:text-ink"><Icon name="lock" size={18} />Cambiar contraseña</button>
-          <button onClick={onLogout} className="flex min-h-11 items-center gap-2 text-sm font-semibold text-muted hover:text-ink"><Icon name="out" size={18} />Cerrar sesión</button>
+          <div className="truncate text-[11px] text-muted">{user.email}</div>
+          <button onClick={() => setPwd(true)} className="mt-0.5 flex min-h-8 items-center gap-1.5 text-xs font-semibold text-muted hover:text-ink"><Icon name="lock" size={14} />Cambiar contraseña</button>
+          <button onClick={onLogout} className="flex min-h-8 items-center gap-1.5 text-xs font-semibold text-muted hover:text-ink"><Icon name="out" size={14} />Cerrar sesión</button>
         </div>
       </aside>
 
