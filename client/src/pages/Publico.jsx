@@ -130,7 +130,7 @@ export default function Publico() {
               <div className="grid max-h-[300px] grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-6">
                 {photos.map(p => (
                   <button key={p.id} type="button" disabled={!canEdit} aria-pressed={coverId === p.id} aria-label="Usar esta foto como portada" onClick={() => setCover(p.id)}
-                    className="relative aspect-square overflow-hidden rounded-xl hover:opacity-85">
+                    className="relative aspect-square overflow-hidden rounded-xl outline-none hover:opacity-85 focus-visible:ring-2 focus-visible:ring-brand/60">
                     <img src={photoSrc(baby.id, p.id)} alt="" loading="lazy" className="size-full object-cover" />
                     {coverId === p.id && <span className="absolute inset-0 rounded-xl ring-[3px] ring-inset ring-brand"><span className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">✓</span></span>}
                   </button>
