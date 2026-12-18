@@ -12,7 +12,7 @@ const dnum = (day) => +day.slice(8, 10);
 const MS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const monthShort = (day) => MS[+day.slice(5, 7) - 1];
 const RANGES = [7, 14, 30];
-const AXIS = '#666666', GRID = '#E7E7E7', BASE = '#C2C2C2';
+const AXIS = '#5E6578', GRID = '#F0E4EC', BASE = '#DCCFE3';
 
 function useWidth() {
   const ref = useRef(null);
@@ -28,6 +28,7 @@ function useWidth() {
 
 const Swatch = ({ color, children }) => <span className="inline-flex items-center gap-2 text-[13px] text-muted"><span className="h-2.5 w-4 rounded-[3px]" style={{ background: color }} />{children}</span>;
 const Legend = () => <div className="flex flex-wrap gap-x-5 gap-y-1"><Swatch color={NIGHT}>Noche</Swatch><Swatch color={NAP}>Siestas</Swatch></div>;
+const LegendDaily = () => <div className="flex flex-wrap gap-x-5 gap-y-1"><span className="inline-flex items-center gap-2 text-[13px] text-muted"><span className="size-2.5 rounded-full" style={{ background: '#5A67D8' }} />Total por día</span><Swatch color="#E9E1FB">Zona de referencia</Swatch></div>;
 
 function Tip({ tip, width }) {
   if (!tip) return null;
@@ -45,39 +46,44 @@ function Tip({ tip, width }) {
   );
 }
 
-// Esquina superior redondeada de 4 px; la base queda recta
-const topRound = (x, y, w, h, r = 4) => { r = Math.min(r, h, w / 2); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; };
+const BAND = '#E9E1FB';
 
+// Línea de horas totales por día, como el gráfico de crecimiento: zona de referencia sombreada y puntos sobre la línea
 function DailyChart({ rows, refRange }) {
   const [boxRef, W] = useWidth();
   const [tip, setTip] = useState(null);
-  const H = 210, L = 36, R = 6, T = 12, B = 26, ph = H - T - B;
-  const maxH = Math.max(16, Math.ceil(Math.max(...rows.map(r => r.total), 0) / 60 / 4) * 4);
-  const pw = Math.max(0, W - L - R), slot = rows.length ? pw / rows.length : 0, bw = Math.min(24, Math.max(4, slot - 6));
+  const H = 220, L = 38, R = 10, T = 14, B = 28, ph = H - T - B;
+  const top = Math.max(...rows.map(r => r.total), 0) / 60;
+  const maxH = Math.max(16, Math.ceil(Math.max(top, refRange.max) / 2) * 2);
+  const pw = Math.max(0, W - L - R), slot = rows.length ? pw / rows.length : 0;
   const y = (h) => T + ph - (h / maxH) * ph;
-  const ticks = []; for (let t = 0; t <= maxH; t += 4) ticks.push(t);
+  const ticks = []; for (let t = 0; t <= maxH; t += 2) ticks.push(t);
   const every = slot >= 40 ? 1 : slot >= 18 ? 2 : 5;
-  const show = (r, i) => (e) => { const rect = boxRef.current.getBoundingClientRect(); setTip({ x: L + slot * i + slot / 2, y: Math.max(0, y(r.total / 60) - 96), title: `${wd(r.day)} ${dnum(r.day)}`, rows: [{ label: 'Noche', value: fmtDur(r.night), color: NIGHT }, { label: 'Siestas', value: fmtDur(r.nap), color: NAP }, { label: 'Total', value: fmtDur(r.total) }] }); };
+  const pts = rows.map((r, i) => ({ r, i, x: L + slot * i + slot / 2, y: y(r.total / 60) })).filter(p => p.r.total > 0);
+  const runs = []; // tramos de días seguidos con datos
+  for (const p of pts) { const run = runs[runs.length - 1]; if (run && run[run.length - 1].i === p.i - 1) run.push(p); else runs.push([p]); }
+  const dot = slot < 14 ? 3 : 5;
+  const show = (r, i) => () => setTip({ x: L + slot * i + slot / 2, y: Math.max(0, y(r.total / 60) - 104), title: `${wd(r.day)} ${dnum(r.day)}`, rows: [{ label: 'Noche', value: fmtDur(r.night), color: NIGHT }, { label: 'Siestas', value: fmtDur(r.nap), color: NAP }, { label: 'Total', value: r.total ? fmtDur(r.total) : '—' }] });
+  const lastPt = pts[pts.length - 1];
   return (
     <div ref={boxRef} className="relative" onPointerLeave={() => setTip(null)}>
       {W > 0 && (
-        <svg width={W} height={H} role="img" aria-label="Horas de sueño por día, noche y siestas. Hay una vista en tabla disponible." className="block">
+        <svg width={W} height={H} role="img" aria-label="Horas de sueño totales por día frente a la zona de referencia. Hay una vista en tabla disponible." className="block">
+          <rect x={L} y={y(refRange.max)} width={pw} height={y(refRange.min) - y(refRange.max)} rx="6" fill={BAND} />
           {ticks.map(t => <g key={t}><line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke={t === 0 ? BASE : GRID} strokeWidth="1" /><text x={L - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill={AXIS}>{t} h</text></g>)}
-          {rows.map((r, i) => {
-            const cx = L + slot * i + slot / 2, x = cx - bw / 2;
-            const hn = (r.night / 60 / maxH) * ph, hp = (r.nap / 60 / maxH) * ph;
-            const yn = T + ph - hn, yp = yn - hp - (hn && hp ? 2 : 0);
-            return (
-              <g key={r.day} tabIndex={0} aria-label={`${wd(r.day)} ${dnum(r.day)}: noche ${fmtDur(r.night)}, siestas ${fmtDur(r.nap)}`} onFocus={show(r, i)} onBlur={() => setTip(null)} onPointerMove={show(r, i)} className="outline-none">
-                <rect x={L + slot * i} y={T} width={slot} height={ph + B} fill="transparent" />
-                {hn > 0 && (hp > 0 ? <rect x={x} y={yn} width={bw} height={hn} fill={NIGHT} /> : <path d={topRound(x, yn, bw, hn)} fill={NIGHT} />)}
-                {hp > 0 && <path d={topRound(x, yp, bw, hp)} fill={NAP} />}
-                {i % every === 0 && <text x={cx} y={H - 8} textAnchor="middle" fontSize="11" fill={AXIS}>{every === 1 && slot >= 40 ? `${wd(r.day)} ${dnum(r.day)}` : dnum(r.day)}</text>}
-              </g>
-            );
-          })}
-          {refRange && <g><line x1={L} x2={W - R} y1={y(refRange.min)} y2={y(refRange.min)} stroke={AXIS} strokeWidth="1.5" strokeDasharray="6 4" />
-            {W >= 520 && <text x={W - R - 2} y={y(refRange.min) - 5} textAnchor="end" fontSize="11" fill={AXIS} stroke="white" strokeWidth="3" paintOrder="stroke">Referencia mín. {refRange.min} h</text>}</g>}
+          {W >= 420 && <text x={W - R - 8} y={y(refRange.max) + 15} textAnchor="end" fontSize="11" fontWeight="600" fill="#4B3F94">Referencia {refRange.min}–{refRange.max} h</text>}
+          {runs.map((run, k) => run.length > 1 && <polygon key={`a${k}`} points={`${run[0].x},${y(0)} ${run.map(p => `${p.x},${p.y}`).join(' ')} ${run[run.length - 1].x},${y(0)}`} fill="#5A67D8" opacity="0.08" />)}
+          {runs.map((run, k) => run.length > 1 && <polyline key={`l${k}`} points={run.map(p => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#5A67D8" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />)}
+          {pts.map(p => p === lastPt
+            ? <circle key={p.i} cx={p.x} cy={p.y} r={dot + 2} fill="#fff" stroke="#5A67D8" strokeWidth="3" />
+            : <circle key={p.i} cx={p.x} cy={p.y} r={dot} fill="#5A67D8" />)}
+          {rows.map((r, i) => (
+            <g key={r.day} tabIndex={0} aria-label={`${wd(r.day)} ${dnum(r.day)}: noche ${fmtDur(r.night)}, siestas ${fmtDur(r.nap)}`} onFocus={show(r, i)} onBlur={() => setTip(null)} onPointerMove={show(r, i)} className="outline-none">
+              <rect x={L + slot * i} y={T} width={slot} height={ph + B} fill="transparent" />
+              {i % every === 0 && <text x={L + slot * i + slot / 2} y={H - 8} textAnchor="middle" fontSize="11" fill={AXIS}>{every === 1 && slot >= 40 ? `${wd(r.day)} ${dnum(r.day)}` : dnum(r.day)}</text>}
+            </g>
+          ))}
+          {pts.length === 0 && <text x={L + pw / 2} y={T + ph / 2} textAnchor="middle" fontSize="12" fill={AXIS}>Sin registros en este periodo</text>}
         </svg>
       )}
       <Tip tip={tip} width={W} />
@@ -85,27 +91,34 @@ function DailyChart({ rows, refRange }) {
   );
 }
 
+// Una fila por día con las noches y siestas sobre las 24 h; las horas nocturnas van sombreadas
 function Timeline({ rows, segs }) {
   const [boxRef, W] = useWidth();
   const [tip, setTip] = useState(null);
-  const L = 50, R = 6, T = 22;
-  const rh = rows.length <= 7 ? 28 : rows.length <= 14 ? 20 : 12, bh = Math.min(14, rh - 6);
-  const H = T + rows.length * rh + 4, pw = Math.max(0, W - L - R);
+  const L = 52, R = 10, T = 24;
+  const rh = rows.length <= 7 ? 30 : rows.length <= 14 ? 22 : 13, bh = Math.min(16, rh - 6);
+  const H = T + rows.length * rh + 6, pw = Math.max(0, W - L - R);
   const x = (m) => L + (m / 1440) * pw;
   const idx = Object.fromEntries(rows.map((r, i) => [r.day, i]));
+  const hours = Array.from({ length: 13 }, (_, i) => i * 2);
+  const wide = W >= 640;
   const show = (g) => () => { const s = g.session; setTip({ x: x((g.from + g.to) / 2), y: T + idx[g.day] * rh + rh, title: `${KIND[s.kind]}${s.open ? ' · en curso' : ''}`, rows: [{ label: 'Horario', value: `${hhmm(s.start)} – ${s.open ? 'ahora' : hhmm(s.end)}` }, { label: 'Duración', value: fmtDur(durMin(s)) }] }); };
   return (
     <div ref={boxRef} className="relative" onPointerLeave={() => setTip(null)}>
       {W > 0 && (
         <svg width={W} height={H} role="img" aria-label="Línea de 24 horas con los horarios de sueño de cada día. Hay una vista en tabla disponible." className="block">
-          {(W < 400 ? [0, 12, 24] : [0, 6, 12, 18, 24]).map(h => <g key={h}><line x1={x(h * 60)} x2={x(h * 60)} y1={T - 4} y2={H - 4} stroke={h === 0 ? BASE : GRID} /><text x={x(h * 60)} y={12} textAnchor={h === 0 ? 'start' : h === 24 ? 'end' : 'middle'} fontSize="11" fill={AXIS}>{String(h).padStart(2, '0')}:00</text></g>)}
+          <rect x={x(0)} y={T - 4} width={x(360) - x(0)} height={H - T} rx="8" fill="#F1ECFB" />
+          <rect x={x(1140)} y={T - 4} width={x(1440) - x(1140)} height={H - T} rx="8" fill="#F1ECFB" />
+          {rows.map((r, i) => i % 2 === 0 && <rect key={r.day} x={L} y={T + i * rh} width={pw} height={rh} fill="#FFFFFF" opacity="0.55" />)}
+          {hours.map(h => <g key={h}><line x1={x(h * 60)} x2={x(h * 60)} y1={T - 4} y2={H - 2} stroke={h === 0 || h === 24 ? BASE : GRID} />
+            <text x={x(h * 60)} y={13} textAnchor={wide ? (h === 0 ? 'start' : h === 24 ? 'end' : 'middle') : 'middle'} fontSize={wide ? 11 : 10} fill={AXIS}>{wide ? `${String(h).padStart(2, '0')}:00` : String(h).padStart(2, '0')}</text></g>)}
           {rows.map((r, i) => <text key={r.day} x={L - 8} y={T + i * rh + rh / 2 + 4} textAnchor="end" fontSize="11" fill={AXIS}>{wd(r.day)} {dnum(r.day)}</text>)}
           {segs.filter(g => g.day in idx).map((g, k) => {
             const top = T + idx[g.day] * rh + (rh - bh) / 2;
             return (
               <g key={k} tabIndex={0} aria-label={`${KIND[g.session.kind]} ${hhmm(g.session.start)} a ${g.session.open ? 'ahora' : hhmm(g.session.end)}`} onFocus={show(g)} onBlur={() => setTip(null)} onPointerMove={show(g)} className="outline-none">
                 <rect x={x(g.from) - 1} y={T + idx[g.day] * rh} width={Math.max(8, x(g.to) - x(g.from) + 2)} height={rh} fill="transparent" />
-                <rect x={x(g.from)} y={top} width={Math.max(3, x(g.to) - x(g.from) - 2)} height={bh} rx="4" fill={g.kind === 'night' ? NIGHT : NAP} />
+                <rect x={x(g.from)} y={top} width={Math.max(4, x(g.to) - x(g.from) - 1)} height={bh} rx={bh / 2} fill={g.kind === 'night' ? NIGHT : NAP} />
               </g>
             );
           })}
@@ -259,14 +272,15 @@ export default function Sueno() {
           {table ? (
             <Card className="mb-5 p-5"><H2 className="mb-3">Horas de sueño por día</H2><DataTable rows={rows} /></Card>
           ) : <>
-            <Card className="mb-5 p-5">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><H2>Horas de sueño por día</H2><Legend /></div>
-              <DailyChart rows={rows} refRange={ref} />
-              <p className="mt-2 text-[12px] leading-snug text-muted">Cada día natural, de 00:00 a 24:00. La línea punteada marca el mínimo de referencia general para la edad ({ref.min} h); no es un diagnóstico.</p>
+            <Card className="mb-5 px-4 pb-4 pt-4 sm:px-5">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"><div className="text-[15px] font-bold">Horas de sueño por día</div><LegendDaily /></div>
+              <div className="mt-3"><DailyChart rows={rows} refRange={ref} /></div>
+              <p className="mt-2 text-[12px] leading-snug text-muted">Cada día natural, de 00:00 a 24:00. La zona sombreada es el rango de referencia general para la edad ({ref.min}–{ref.max} h); no es un diagnóstico. Toca un punto para ver noche y siestas.</p>
             </Card>
-            <Card className="mb-5 p-5">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><H2>Horarios en 24 horas</H2><Legend /></div>
-              <Timeline rows={rows} segs={segs} />
+            <Card className="mb-5 px-4 pb-4 pt-4 sm:px-5">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"><div className="text-[15px] font-bold">Horarios en 24 horas</div><Legend /></div>
+              <div className="mt-3"><Timeline rows={rows} segs={segs} /></div>
+              <p className="mt-2 text-[12px] leading-snug text-muted">El fondo más oscuro marca la noche (00:00–06:00 y 19:00–24:00).</p>
             </Card>
           </>}
 

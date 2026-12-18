@@ -49,7 +49,7 @@ export const PageHeader = ({ title, subtitle, children }) => (
         <h1 className="font-display text-[32px] font-semibold leading-[1.1] lg:text-5xl">{title}</h1>
         {subtitle && <p className="mt-2 text-sm leading-relaxed text-muted lg:text-base">{subtitle}</p>}
       </div>
-      {children}
+      {children && <div className="relative z-10 flex-none">{children}</div>}
     </div>
   </header>
 );
