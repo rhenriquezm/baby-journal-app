@@ -21,7 +21,8 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 function longDate(ymd) { const [y, m, d] = ymd.split('-').map(Number); const dt = new Date(y, m - 1, d); return `${DIAS[dt.getDay()]} ${d} de ${MESES[m - 1]} de ${y}`; }
 
-function renderReminder({ babyName, title, dueDate, daysLeft, babyId, email, test }) {
+function renderReminder({ babyName, title, dueDate, dueTime, daysLeft, babyId, email, test }) {
+  const whenLong = dueTime ? `${longDate(dueDate)} · ${dueTime} h` : longDate(dueDate);
   const when = daysLeft <= 0 ? 'Es hoy' : daysLeft === 1 ? 'Es mañana' : `En ${daysLeft} días`;
   const subject = `${test ? '[Prueba] ' : ''}${when}: ${title} de ${babyName}`;
   const link = `${env.APP_URL}/`;
@@ -32,12 +33,12 @@ function renderReminder({ babyName, title, dueDate, daysLeft, babyId, email, tes
  <div style="margin-top:12px;background:#F9DCC4;border-radius:16px;padding:18px">
   <div style="font-size:12px;font-weight:600;color:#7A3E1D">Próximo control · ${esc(babyName)}</div>
   <div style="font-size:20px;font-weight:700;color:#3B2616;margin-top:4px">${esc(when)}: ${esc(title)}</div>
-  <div style="font-size:14px;color:#5C3A22;margin-top:6px">${esc(longDate(dueDate))}</div>
+  <div style="font-size:14px;color:#5C3A22;margin-top:6px">${esc(whenLong)}</div>
  </div>
  <p style="text-align:center;margin:20px 0"><a href="${link}" style="display:inline-block;background:#2F6F5E;color:#fff;text-decoration:none;font-weight:700;padding:14px 24px;border-radius:14px">Ver el historial</a></p>
  <p style="font-size:12px;color:#5B6670;text-align:center;line-height:1.5">Recibes este aviso porque estás en la lista de ${esc(babyName)}.<br><a href="${unsub}" style="color:#5B6670">Dejar de recibir estos avisos</a></p>
 </div></body></html>`;
-  const text = `${when}: ${title} de ${babyName}\n${longDate(dueDate)}\n\nVer el historial: ${link}\n\nDejar de recibir estos avisos: ${unsub}\n`;
+  const text = `${when}: ${title} de ${babyName}\n${whenLong}\n\nVer el historial: ${link}\n\nDejar de recibir estos avisos: ${unsub}\n`;
   return { subject, html, text, unsub };
 }
 

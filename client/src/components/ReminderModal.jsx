@@ -12,8 +12,8 @@ export default function ReminderModal({ reminder, onClose }) {
   const editing = !!reminder;
   const { baby, members, user, loadData } = useApp();
   const [f, setF] = useState(editing
-    ? { enabled: reminder.enabled, title: reminder.title, due_date: reminder.due_date, days: reminder.days_before, recipients: reminder.recipients }
-    : { enabled: true, title: 'Próximo control', due_date: '', days: [7, 1], recipients: [user.email] });
+    ? { enabled: reminder.enabled, title: reminder.title, due_date: reminder.due_date, due_time: reminder.due_time || '', days: reminder.days_before, recipients: reminder.recipients }
+    : { enabled: true, title: 'Próximo control', due_date: '', due_time: '', days: [7, 1], recipients: [user.email] });
   const [newMail, setNewMail] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -32,7 +32,7 @@ export default function ReminderModal({ reminder, onClose }) {
     if (!f.days.length) return setErr('Elige al menos una anticipación.');
     setBusy(true);
     try {
-      const body = { enabled: f.enabled, title: f.title, due_date: f.due_date, days_before: f.days, recipients: f.recipients };
+      const body = { enabled: f.enabled, title: f.title, due_date: f.due_date, due_time: f.due_time || null, days_before: f.days, recipients: f.recipients };
       await api(editing ? `/babies/${baby.id}/reminders/${reminder.id}` : `/babies/${baby.id}/reminders`, editing ? 'PUT' : 'POST', body);
       await loadData(); onClose();
     } catch (e) { setErr(e.message); setBusy(false); }
@@ -53,8 +53,11 @@ export default function ReminderModal({ reminder, onClose }) {
         </div>
         <Field label="Nombre del control"><input className={inputCls} value={f.title} onChange={e => setF({ ...f, title: e.target.value })} maxLength={200} required /></Field>
         <div>
-          <Field label="Fecha del control"><input className={inputCls} type="date" min={today()} value={f.due_date} onChange={e => setF({ ...f, due_date: e.target.value })} required /></Field>
-          {f.due_date && <div className="mt-2 text-[13px] text-muted">{fmtLong(f.due_date)}</div>}
+          <div className="grid grid-cols-[1fr_auto] gap-3.5">
+            <Field label="Fecha del control"><input className={inputCls} type="date" min={today()} value={f.due_date} onChange={e => setF({ ...f, due_date: e.target.value })} required /></Field>
+            <Field label="Hora (opcional)"><input className={`${inputCls} w-[132px]`} type="time" value={f.due_time} onChange={e => setF({ ...f, due_time: e.target.value })} aria-label="Hora del control" /></Field>
+          </div>
+          {f.due_date && <div className="mt-2 text-[13px] text-muted">{fmtLong(f.due_date)}{f.due_time ? ` · ${f.due_time} h` : ''}</div>}
         </div>
 
         <div>

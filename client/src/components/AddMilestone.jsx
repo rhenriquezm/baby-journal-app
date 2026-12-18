@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api, uploadPhoto } from '../lib/api.js';
 import { today } from '../lib/dates.js';
 import { useApp } from '../lib/store.jsx';
-import { Button, ErrorText, Field, Modal, inputCls } from './ui.jsx';
+import { Button, ErrorText, Field, Icon, Modal, inputCls } from './ui.jsx';
 
 export const CATEGORIES = ['Desarrollo', 'Familia', 'Salud', 'Alimentación', 'Otro'];
 
@@ -44,10 +44,12 @@ export default function AddMilestone({ onClose, milestone }) {
         </div>
         <Field label="Nota (opcional)"><textarea className={`${inputCls} py-3`} rows={3} value={f.note} onChange={set('note')} maxLength={5000} /></Field>
         <Field label={editing ? 'Agregar más fotos (opcional)' : 'Fotos (opcional)'}>
-          <input type="file" accept="image/*" multiple onChange={e => setFiles([...e.target.files].slice(0, 12))}
-            className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-xl file:border-0 file:bg-peach file:px-4 file:font-bold file:text-peach-ink" />
+          <span className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-bold text-ink hover:bg-sand"><Icon name="image" size={18} />{files.length ? 'Cambiar selección' : 'Elegir fotos'}</span>
+            <span className="text-[13px] text-muted">{files.length ? `${files.length} ${files.length === 1 ? 'foto' : 'fotos'}${editing ? '' : ' · la primera será la destacada'}` : 'Hasta 12 fotos'}</span>
+            <input type="file" accept="image/*" multiple className="sr-only" onChange={e => setFiles([...e.target.files].slice(0, 12))} />
+          </span>
         </Field>
-        {files.length > 0 && <div className="text-[13px] text-muted">{files.length} foto(s){editing ? '' : ' · la primera será la destacada'}</div>}
         <ErrorText>{err}</ErrorText>
         <Button className="w-full" disabled={busy}>{busy ? (prog || 'Guardando…') : (editing ? 'Guardar cambios' : 'Guardar hito')}</Button>
       </form>

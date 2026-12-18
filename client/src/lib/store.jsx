@@ -26,7 +26,7 @@ export function AppProvider({ user, onLogout, children }) {
 
   const selectBaby = (id) => { localStorage.setItem('babyId', id); setBabyId(id); };
   // Controles programados que aún no pasan, del más próximo al más lejano
-  const upcoming = useMemo(() => data.reminders.filter(r => r.due_date >= today()).sort((a, b) => a.due_date.localeCompare(b.due_date)), [data.reminders]);
+  const upcoming = useMemo(() => data.reminders.filter(r => r.due_date >= today()).sort((a, b) => a.due_date.localeCompare(b.due_date) || (a.due_time || '').localeCompare(b.due_time || '')), [data.reminders]);
   const canEdit = baby && ['owner', 'editor'].includes(baby.role);
   const photosOf = (mid) => data.photos.filter(p => p.milestone_id === mid);
   const featuredOf = (mid) => { const l = photosOf(mid); return l.find(p => p.featured) || l[0] || null; };

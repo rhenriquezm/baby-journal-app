@@ -20,7 +20,7 @@ export function NextCheckup({ className = '' }) {
         <div className="text-xs font-bold uppercase tracking-wide text-peach-ink">{upcoming.length > 1 ? `Próximos controles · ${upcoming.length}` : 'Próximo control'}</div>
         {next ? <>
           <div className="mt-0.5 truncate text-base font-bold leading-snug text-peach-deep">{next.title}</div>
-          <div className="mt-0.5 text-[13px] leading-snug text-peach-ink">{fmtWeekday(next.due_date)}{next.enabled && first != null ? ` · aviso ${first} ${first === 1 ? 'día' : 'días'} antes` : ' · sin aviso'}</div>
+          <div className="mt-0.5 text-[13px] leading-snug text-peach-ink">{fmtWeekday(next.due_date)}{next.due_time ? ` · ${next.due_time} h` : ''}{next.enabled && first != null ? ` · aviso ${first} ${first === 1 ? 'día' : 'días'} antes` : ' · sin aviso'}</div>
         </> : <div className="mt-0.5 text-base font-bold text-peach-deep">Aún no hay uno programado</div>}
       </div>
       {rest.length > 0 && <span className="flex-none rounded-full bg-white/80 px-2.5 py-1 text-xs font-bold text-peach-ink">+{rest.length} más</span>}

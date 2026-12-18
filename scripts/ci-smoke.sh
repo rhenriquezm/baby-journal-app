@@ -255,6 +255,12 @@ call "quitar la hora" 200 -b "$TMP/a" -H "$J" -X PATCH -d '{"time":null}' "$B/ap
 call "sin hora" 200 -b "$TMP/a" "$B/api/babies/$BID/checkups"; pj "assert all(c['time'] is None for c in d if c['id']==$CT)" "hora quitada"
 call "borrar control con hora" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/checkups/$CT"
 
+echo "Hora del control programado"
+call "programar con hora" 201 -b "$TMP/a" -H "$J" -d '{"enabled":true,"title":"Control con hora","due_date":"2027-06-10","due_time":"15:45","days_before":[1],"recipients":["ci@example.com"]}' "$B/api/babies/$BID/reminders"; RT=$(field "['id']"); pj "assert d['due_time']=='15:45'" "devuelve la hora"
+call "hora inválida → 400" 400 -b "$TMP/a" -H "$J" -d '{"enabled":true,"title":"x","due_date":"2027-06-10","due_time":"99:99","days_before":[1],"recipients":["ci@example.com"]}' "$B/api/babies/$BID/reminders"
+call "cambiar y quitar la hora" 200 -b "$TMP/a" -H "$J" -X PUT -d '{"enabled":true,"title":"Control con hora","due_date":"2027-06-10","due_time":null,"days_before":[1],"recipients":["ci@example.com"]}' "$B/api/babies/$BID/reminders/$RT"; pj "assert d['due_time'] is None" "sin hora"
+call "borrar el aviso con hora" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/reminders/$RT"
+
 echo "Portada propia"
 call "subir portada propia" 201 -b "$TMP/a" -F "file=@$TMP/f.png" -F "cover=1" "$B/api/babies/$BID/photos"; CV1=$(field "['id']")
 call "la portada queda fijada" 200 -b "$TMP/a" "$B/api/babies/$BID/photos"; pj "assert d['cover_photo_id']==$CV1 and all(p['id']!=$CV1 for p in d['photos'])" "es la portada y no cuenta como foto de hito"
