@@ -37,8 +37,8 @@ body {
 }
 button, input, select, textarea { font-family: inherit; }
 /* iOS Safari: los campos de fecha ignoran el ancho del contenedor y se salen de la tarjeta */
-input[type='date'], input[type='time'] { min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; text-align: left; }
-input[type='date']::-webkit-date-and-time-value, input[type='time']::-webkit-date-and-time-value { text-align: left; min-height: 1.4em; }
+input[type='date'], input[type='time'] { display: block; box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; -webkit-min-logical-width: 0; overflow: hidden; -webkit-appearance: none; appearance: none; text-align: left; }
+input[type='date']::-webkit-date-and-time-value, input[type='time']::-webkit-date-and-time-value { text-align: left; min-height: 1.4em; margin: 0; padding: 0; }
 /* Títulos con peso medio y un poco más compactos, como en las apps de Google */
 h1.font-display, h2.font-display { font-weight: 500; letter-spacing: -0.015em; }
 button { cursor: pointer; }
