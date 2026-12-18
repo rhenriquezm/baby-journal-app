@@ -14,16 +14,16 @@ export function NextCheckup({ className = '' }) {
   const [next, ...rest] = upcoming;
   const first = next?.days_before?.[0];
   return (
-    <button onClick={() => nav('/alerta')} className={`flex w-full min-w-0 items-center gap-3 rounded-3xl bg-peach p-4 text-left ${className}`}>
-      <div className="flex size-10 flex-none items-center justify-center rounded-2xl bg-white text-peach-ink"><Icon name="bell" size={22} /></div>
+    <button onClick={() => nav('/alerta')} aria-label={next ? `Próximo control: ${next.title}. Ver todos` : 'Programar un control'} className={`flex w-full min-w-0 items-center gap-3.5 rounded-[22px] border border-white bg-peach/70 p-4 text-left shadow-[0_10px_24px_-18px_rgba(138,66,32,0.5)] transition-colors hover:bg-peach ${className}`}>
+      <div className="flex size-11 flex-none items-center justify-center rounded-2xl bg-white text-peach-ink"><Icon name="bell" size={22} /></div>
       <div className="min-w-0 flex-1">
-        <div className="text-xs font-semibold text-peach-ink">{upcoming.length > 1 ? `Próximos controles (${upcoming.length})` : 'Próximo control'}</div>
+        <div className="text-xs font-bold uppercase tracking-wide text-peach-ink">{upcoming.length > 1 ? `Próximos controles · ${upcoming.length}` : 'Próximo control'}</div>
         {next ? <>
-          <div className="truncate text-[15px] font-bold text-peach-deep">{next.title}</div>
-          <div className="text-[13px] text-peach-ink">{fmtWeekday(next.due_date)}{next.enabled && first != null ? ` · aviso ${first} ${first === 1 ? 'día' : 'días'} antes` : ' · sin aviso'}</div>
-          {rest.length > 0 && <div className="mt-1 text-xs font-bold text-peach-ink">y {rest.length} más · ver todos</div>}
-        </> : <div className="text-[15px] font-bold text-peach-deep">Aún no hay uno programado</div>}
+          <div className="mt-0.5 truncate text-base font-bold leading-snug text-peach-deep">{next.title}</div>
+          <div className="mt-0.5 text-[13px] leading-snug text-peach-ink">{fmtWeekday(next.due_date)}{next.enabled && first != null ? ` · aviso ${first} ${first === 1 ? 'día' : 'días'} antes` : ' · sin aviso'}</div>
+        </> : <div className="mt-0.5 text-base font-bold text-peach-deep">Aún no hay uno programado</div>}
       </div>
+      {rest.length > 0 && <span className="flex-none rounded-full bg-white/80 px-2.5 py-1 text-xs font-bold text-peach-ink">+{rest.length} más</span>}
     </button>
   );
 }
@@ -127,16 +127,19 @@ export default function Home() {
         </div>
         <BabySwitcher />
       </header>
-      <header className="hidden lg:block">
-        <div className="text-sm font-semibold text-muted">Diario de</div>
-        <H1 className="!text-5xl">{baby.name}</H1>
-        <div className="mt-3 text-base text-muted">{ageLong(baby.birth_date)} · {milestones.length} {milestones.length === 1 ? 'hito' : 'hitos'} · {photos.length} {photos.length === 1 ? 'foto' : 'fotos'}</div>
+      <header className="hidden items-start justify-between gap-10 lg:flex">
+        <div className="min-w-0">
+          <div className="text-sm font-semibold text-muted">Diario de</div>
+          <H1 className="!text-5xl">{baby.name}</H1>
+          <div className="mt-3 text-base text-muted">{ageLong(baby.birth_date)} · {milestones.length} {milestones.length === 1 ? 'hito' : 'hitos'} · {photos.length} {photos.length === 1 ? 'foto' : 'fotos'}</div>
+        </div>
+        <div className="w-[360px] flex-none pt-14"><NextCheckup /></div>
       </header>
 
-      <div className="mt-7 grid gap-7 lg:mt-10 lg:grid-cols-[1fr_320px] lg:items-start lg:gap-10">
-        <NextCheckup className="lg:order-2" />
+      <div className="mt-7 grid gap-7 lg:mt-10">
+        <div className="lg:hidden"><NextCheckup /></div>
 
-        <section className="min-w-0 lg:order-1">
+        <section className="mx-auto w-full min-w-0 max-w-[900px]">
           <div className="mb-4 flex items-center justify-between">
             <H2>Línea de tiempo</H2>
             <button onClick={() => setShowFilter(!showFilter)} aria-expanded={showFilter} className="min-h-11 px-1 text-sm font-semibold text-brand">Filtrar{activeCount > 0 && <span className="ml-1.5 rounded-full bg-brand px-2 py-0.5 text-xs text-white">{activeCount}</span>}</button>
