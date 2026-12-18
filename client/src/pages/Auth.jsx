@@ -6,13 +6,21 @@ import { Button, ErrorText, Field, inputCls } from '../components/ui.jsx';
 // Botón oficial de Google (Google Identity Services). Solo aparece si el servidor tiene GOOGLE_CLIENT_ID.
 function GoogleButton({ clientId, onCredential, onError }) {
   const box = useRef(null);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     let dead = false;
+    const reveal = () => {
+      const link = document.querySelector('link[href*="accounts.google.com/gsi/style"]');
+      const show = () => setTimeout(() => !dead && setReady(true), 150);
+      if (!link || link.sheet) show();
+      else { link.addEventListener('load', show, { once: true }); link.addEventListener('error', show, { once: true }); setTimeout(() => !dead && setReady(true), 1500); }
+    };
     const draw = () => {
       if (dead || !box.current || !window.google?.accounts?.id) return;
       window.google.accounts.id.initialize({ client_id: clientId, callback: (r) => onCredential(r.credential), ux_mode: 'popup' });
       box.current.innerHTML = '';
       window.google.accounts.id.renderButton(box.current, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', locale: 'es', logo_alignment: 'left', width: Math.min(384, box.current.clientWidth || 320) });
+      reveal();
     };
     if (window.google?.accounts?.id) draw();
     else {
@@ -23,7 +31,7 @@ function GoogleButton({ clientId, onCredential, onError }) {
     }
     return () => { dead = true; };
   }, [clientId]);
-  return <div ref={box} className="flex min-h-11 w-full justify-center" />;
+  return <div ref={box} className={'flex h-11 w-full justify-center overflow-hidden transition-opacity duration-200 ' + (ready ? 'opacity-100' : 'opacity-0')} />;
 }
 
 export default function Auth({ onDone }) {
