@@ -10,7 +10,16 @@ const prod = env.NODE_ENV === 'production';
 // Detrás de Passenger/Apache: IP real del cliente (rate limit, auditoría) y detección de HTTPS
 if (prod) app.set('trust proxy', 1);
 if (prod) app.use((req, res, next) => req.secure || req.path.startsWith('/api/unsubscribe') ? next() : res.redirect(301, `https://${req.headers.host}${req.originalUrl}`));
-app.use(helmet());
+// Con el login de Google activado se permite cargar su script y su botón (iframe); el resto de la política es la de helmet
+const google = !!env.GOOGLE_CLIENT_ID;
+const csp = helmet.contentSecurityPolicy.getDefaultDirectives();
+if (google) {
+  csp['script-src'] = ["'self'", 'https://accounts.google.com/gsi/client'];
+  csp['frame-src'] = ["'self'", 'https://accounts.google.com/gsi/'];
+  csp['connect-src'] = ["'self'", 'https://accounts.google.com/gsi/'];
+  csp['style-src'] = [...(csp['style-src'] || ["'self'"]), 'https://accounts.google.com/gsi/style'];
+}
+app.use(helmet({ contentSecurityPolicy: { directives: csp }, crossOriginOpenerPolicy: { policy: google ? 'same-origin-allow-popups' : 'same-origin' } }));
 app.use(express.json({ limit: '100kb' }));
 app.use(loadUser);
 

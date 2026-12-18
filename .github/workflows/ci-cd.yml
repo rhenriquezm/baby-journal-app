@@ -53,6 +53,9 @@ jobs:
       - name: Revisar sintaxis del servidor
         run: find server -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
 
+      - name: Pruebas unitarias (verificación del login con Google)
+        run: node --test server/test/*.test.js
+
       - name: Compilar el cliente
         working-directory: client
         run: |

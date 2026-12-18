@@ -1,9 +1,38 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { Logo, LogoMark } from '../components/Brand.jsx';
 import { Button, ErrorText, Field, inputCls } from '../components/ui.jsx';
 
+// Botón oficial de Google (Google Identity Services). Solo aparece si el servidor tiene GOOGLE_CLIENT_ID.
+function GoogleButton({ clientId, onCredential, onError }) {
+  const box = useRef(null);
+  useEffect(() => {
+    let dead = false;
+    const draw = () => {
+      if (dead || !box.current || !window.google?.accounts?.id) return;
+      window.google.accounts.id.initialize({ client_id: clientId, callback: (r) => onCredential(r.credential), ux_mode: 'popup' });
+      box.current.innerHTML = '';
+      window.google.accounts.id.renderButton(box.current, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', locale: 'es', logo_alignment: 'left', width: Math.min(384, box.current.clientWidth || 320) });
+    };
+    if (window.google?.accounts?.id) draw();
+    else {
+      const s = document.createElement('script');
+      s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.defer = true; s.onload = draw;
+      s.onerror = () => onError('No se pudo cargar el acceso con Google. Usa tu correo y contraseña.');
+      document.head.appendChild(s);
+    }
+    return () => { dead = true; };
+  }, [clientId]);
+  return <div ref={box} className="flex min-h-11 w-full justify-center" />;
+}
+
 export default function Auth({ onDone }) {
+  const [gid, setGid] = useState(null);
+  useEffect(() => { api('/auth/config').then(c => setGid(c.google_client_id || null)).catch(() => {}); }, []);
+  const withGoogle = async (credential) => {
+    setErr('');
+    try { onDone(await api('/auth/google', 'POST', { credential })); } catch (e) { setErr(e.message); }
+  };
   const [mode, setMode] = useState('login');
   const [f, setF] = useState({ email: '', password: '' });
   const [err, setErr] = useState('');
@@ -31,6 +60,10 @@ export default function Auth({ onDone }) {
             <h2 className="font-display text-[32px] font-semibold leading-tight">{mode === 'login' ? 'Bienvenida de vuelta' : 'Crea tu cuenta'}</h2>
             <p className="mt-1 text-sm text-muted">{mode === 'login' ? 'Entra para ver el diario de tu bebé.' : 'Empieza a guardar los momentos importantes.'}</p>
           </div>
+          {gid && <>
+            <GoogleButton clientId={gid} onCredential={withGoogle} onError={setErr} />
+            <div className="flex items-center gap-3 text-xs font-semibold text-muted" aria-hidden="true"><span className="h-px flex-1 bg-line" />o con tu correo<span className="h-px flex-1 bg-line" /></div>
+          </>}
           <Field label="Correo"><input className={inputCls} type="email" autoComplete="email" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} required /></Field>
           <Field label={mode === 'login' ? 'Contraseña' : 'Contraseña (mínimo 10 caracteres)'}>
             <input className={inputCls} type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={mode === 'login' ? undefined : 10} value={f.password} onChange={e => setF({ ...f, password: e.target.value })} required />
