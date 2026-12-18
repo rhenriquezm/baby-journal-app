@@ -28,7 +28,8 @@ export default function PublicBlog() {
   };
 
   if (missing) return <div className="flex min-h-screen items-center justify-center p-6 text-center"><div><h1 className="font-display text-3xl font-semibold">Esta página no está disponible</h1><Link to={`/b/${slug}`} className="mt-3 inline-block font-bold text-brand">Volver</Link></div></div>;
-  if (!d) return null;
+  // Al cambiar entre la lista y una entrada, `d` aún trae los datos de la pantalla anterior hasta que llega la nueva respuesta
+  if (!d || (id ? !d.post : !d.items)) return null;
   const back = `/b/${encodeURIComponent(slug)}`;
   const foot = <div className="flex flex-col items-center gap-2 pb-10 pt-10 text-center text-xs text-muted"><LogoMark size={36} /><p>Solo se muestra lo que su familia eligió compartir.<br />Hecho con Diario de hitos</p></div>;
 
