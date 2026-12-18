@@ -11,8 +11,8 @@ export default function AddCheckup({ onClose, checkup }) {
   const { baby, loadData } = useApp();
   const show = (v) => v == null ? '' : String(v).replace('.', ',');
   const [f, setF] = useState(editing ? {
-    date: checkup.date, weight_kg: show(checkup.weight_kg), height_cm: show(checkup.height_cm), head_cm: show(checkup.head_cm), notes: checkup.notes || '',
-  } : { date: today(), weight_kg: '', height_cm: '', head_cm: '', notes: '' });
+    date: checkup.date, time: checkup.time || '', weight_kg: show(checkup.weight_kg), height_cm: show(checkup.height_cm), head_cm: show(checkup.head_cm), notes: checkup.notes || '',
+  } : { date: today(), time: '', weight_kg: '', height_cm: '', head_cm: '', notes: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -22,7 +22,7 @@ export default function AddCheckup({ onClose, checkup }) {
     setBusy(true);
     try {
       await api(editing ? `/babies/${baby.id}/checkups/${checkup.id}` : `/babies/${baby.id}/checkups`, editing ? 'PATCH' : 'POST', {
-        date: f.date, weight_kg: n(f.weight_kg), height_cm: n(f.height_cm), head_cm: n(f.head_cm), notes: f.notes || null,
+        date: f.date, time: f.time || null, weight_kg: n(f.weight_kg), height_cm: n(f.height_cm), head_cm: n(f.head_cm), notes: f.notes || null,
       });
       await loadData(); onClose();
     } catch (e) { setErr(e.message); setBusy(false); }
@@ -31,7 +31,10 @@ export default function AddCheckup({ onClose, checkup }) {
   return (
     <Modal title={editing ? 'Editar control' : 'Registrar control'} onClose={onClose}>
       <form onSubmit={submit} className="space-y-5">
-        <Field label="Fecha del control"><input className={inputCls} type="date" value={f.date} onChange={set('date')} max={today()} required /></Field>
+        <div className="grid grid-cols-[1fr_auto] gap-3.5">
+          <Field label="Fecha del control"><input className={inputCls} type="date" value={f.date} onChange={set('date')} max={today()} required /></Field>
+          <Field label="Hora (opcional)"><input className={`${inputCls} w-[132px]`} type="time" value={f.time} onChange={set('time')} aria-label="Hora del control" /></Field>
+        </div>
         <div className="grid grid-cols-3 gap-3.5">
           <Field label="Peso (kg)"><input {...num} placeholder="6,4" value={f.weight_kg} onChange={set('weight_kg')} /></Field>
           <Field label="Talla (cm)"><input {...num} placeholder="63" value={f.height_cm} onChange={set('height_cm')} /></Field>

@@ -1,0 +1,1 @@
+ALTER TABLE checkups ADD COLUMN time TIME NULL AFTER date;

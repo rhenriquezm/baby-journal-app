@@ -247,6 +247,14 @@ call "borrar entrada con fotos" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$BLOG
 call "su foto ya no existe → 404" 404 -b "$TMP/a" "$B/api/babies/$BID/photos/$BPH3/thumb"
 call "borrar entrada inexistente → 404" 404 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$BLOG/$BP3"
 
+echo "Hora del control"
+call "control con hora" 201 -b "$TMP/a" -H "$J" -d '{"date":"2026-12-01","time":"09:30","weight_kg":6}' "$B/api/babies/$BID/checkups"; CT=$(field "['id']")
+call "hora inválida → 400" 400 -b "$TMP/a" -H "$J" -d '{"date":"2026-12-01","time":"25:61","weight_kg":6}' "$B/api/babies/$BID/checkups"
+call "la hora vuelve en la lista" 200 -b "$TMP/a" "$B/api/babies/$BID/checkups"; pj "assert any(c['id']==$CT and c['time']=='09:30' for c in d) and any(c['time'] is None for c in d)" "hora guardada; sin hora = null"
+call "quitar la hora" 200 -b "$TMP/a" -H "$J" -X PATCH -d '{"time":null}' "$B/api/babies/$BID/checkups/$CT"
+call "sin hora" 200 -b "$TMP/a" "$B/api/babies/$BID/checkups"; pj "assert all(c['time'] is None for c in d if c['id']==$CT)" "hora quitada"
+call "borrar control con hora" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/checkups/$CT"
+
 echo "Portada propia"
 call "subir portada propia" 201 -b "$TMP/a" -F "file=@$TMP/f.png" -F "cover=1" "$B/api/babies/$BID/photos"; CV1=$(field "['id']")
 call "la portada queda fijada" 200 -b "$TMP/a" "$B/api/babies/$BID/photos"; pj "assert d['cover_photo_id']==$CV1 and all(p['id']!=$CV1 for p in d['photos'])" "es la portada y no cuenta como foto de hito"

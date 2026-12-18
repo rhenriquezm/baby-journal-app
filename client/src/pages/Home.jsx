@@ -46,8 +46,8 @@ export default function Home() {
 
   const all = useMemo(() => [
     ...milestones.map(m => ({ type: 'm', id: 'm' + m.id, date: m.date, m, text: [m.title, m.note, m.category].join(' ') })),
-    ...checkups.map(c => ({ type: 'c', id: 'c' + c.id, date: c.date, c, text: ['control', c.notes].join(' ') })),
-  ].sort((a, b) => b.date.localeCompare(a.date)), [milestones, checkups]);
+    ...checkups.map(c => ({ type: 'c', id: 'c' + c.id, date: c.date, time: c.time || '', c, text: ['control', c.notes].join(' ') })),
+  ].sort((a, b) => b.date.localeCompare(a.date) || (b.time || '').localeCompare(a.time || '')), [milestones, checkups]);
   const years = useMemo(() => [...new Set(all.map(i => i.date.slice(0, 4)))], [all]);
   const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const items = useMemo(() => {
@@ -195,7 +195,7 @@ export default function Home() {
                       <div key={i.id} className="relative pb-7 pl-10 md:grid md:grid-cols-2 md:gap-x-12 md:pl-0">
                         <span aria-hidden="true" className={`absolute left-0 top-1 z-10 size-6 rounded-full border-4 border-cream shadow-sm md:left-1/2 md:-translate-x-1/2 ${right ? 'bg-brand' : 'bg-[#E58AA3]'}`} />
                         <div className={`min-w-0 ${right ? 'md:col-start-2' : 'md:col-start-1'}`}>
-                          <div className={`mb-2 font-display text-lg font-semibold ${right ? 'text-brand' : 'text-pink-ink'} ${right ? '' : 'md:text-right'}`}>{fmtDay(i.date)}</div>
+                          <div className={`mb-2 font-display text-lg font-semibold ${right ? 'text-brand' : 'text-pink-ink'} ${right ? '' : 'md:text-right'}`}>{fmtDay(i.date)}{i.time && <span className="font-sans text-sm font-semibold opacity-80"> · {i.time}</span>}</div>
                           {i.type === 'm' ? milestoneCard(i) : checkupCard(i)}
                         </div>
                       </div>

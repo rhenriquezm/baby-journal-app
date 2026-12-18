@@ -10,6 +10,7 @@ const { requireAuth, requireMembership } = require('../middleware/auth');
 router.use(requireAuth);
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const hour = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).or(z.literal(''));
 const num = (max) => z.number().positive().max(max).nullish();
 const EDIT = ['owner', 'editor'];
 const bad = (res) => res.status(400).json({ error: 'Datos inválidos' });
@@ -162,23 +163,23 @@ router.post('/:babyId/reminders/:id/test', requireMembership(EDIT), wrap(async (
 
 // ---- Controles
 router.get('/:babyId/checkups', requireMembership(), wrap(async (req, res) => {
-  const [rows] = await db.query('SELECT id, date, weight_kg, height_cm, head_cm, notes, next_checkup_date FROM checkups WHERE baby_id = ? ORDER BY date DESC, id DESC', [+req.params.babyId]);
-  res.json(rows.map(r => ({ ...r, weight_kg: r.weight_kg && +r.weight_kg, height_cm: r.height_cm && +r.height_cm, head_cm: r.head_cm && +r.head_cm })));
+  const [rows] = await db.query('SELECT id, date, time, weight_kg, height_cm, head_cm, notes, next_checkup_date FROM checkups WHERE baby_id = ? ORDER BY date DESC, time DESC, id DESC', [+req.params.babyId]);
+  res.json(rows.map(r => ({ ...r, time: r.time ? String(r.time).slice(0, 5) : null, weight_kg: r.weight_kg && +r.weight_kg, height_cm: r.height_cm && +r.height_cm, head_cm: r.head_cm && +r.head_cm })));
 }));
 
 router.post('/:babyId/checkups', requireMembership(EDIT), wrap(async (req, res) => {
-  const p = z.object({ date, weight_kg: num(30), height_cm: num(150), head_cm: num(70), notes: z.string().max(5000).nullish(),
+  const p = z.object({ date, time: hour.nullish(), weight_kg: num(30), height_cm: num(150), head_cm: num(70), notes: z.string().max(5000).nullish(),
     next_checkup_date: date.nullish(), next_title: z.string().trim().max(200).nullish() }).safeParse(req.body);
   if (!p.success) return bad(res);
   const d = p.data, babyId = +req.params.babyId;
-  const [r] = await db.query('INSERT INTO checkups (baby_id, date, weight_kg, height_cm, head_cm, notes, next_checkup_date) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    [babyId, d.date, d.weight_kg ?? null, d.height_cm ?? null, d.head_cm ?? null, d.notes ?? null, d.next_checkup_date ?? null]);
+  const [r] = await db.query('INSERT INTO checkups (baby_id, date, time, weight_kg, height_cm, head_cm, notes, next_checkup_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    [babyId, d.date, d.time || null, d.weight_kg ?? null, d.height_cm ?? null, d.head_cm ?? null, d.notes ?? null, d.next_checkup_date ?? null]);
   if (d.next_checkup_date) await syncCheckupReminder(babyId, r.insertId, d.next_checkup_date, d.next_title, req.user.email);
   res.status(201).json({ id: r.insertId });
 }));
 
 router.patch('/:babyId/checkups/:id', requireMembership(EDIT), wrap(async (req, res) => {
-  const p = z.object({ date: date.optional(), weight_kg: num(30), height_cm: num(150), head_cm: num(70), notes: z.string().max(5000).nullish(),
+  const p = z.object({ date: date.optional(), time: hour.nullish(), weight_kg: num(30), height_cm: num(150), head_cm: num(70), notes: z.string().max(5000).nullish(),
     next_checkup_date: date.nullish(), next_title: z.string().trim().max(200).nullish() }).strict().safeParse(req.body);
   if (!p.success) return bad(res);
   const d = p.data, babyId = +req.params.babyId, id = +req.params.id;
@@ -187,7 +188,7 @@ router.patch('/:babyId/checkups/:id', requireMembership(EDIT), wrap(async (req, 
   const has = (k) => d[k] !== undefined ? d[k] : cur[k];
   if (has('weight_kg') == null && has('height_cm') == null && has('head_cm') == null) return res.status(400).json({ error: 'Anota al menos una medida.' });
   const sets = [], vals = [];
-  for (const k of ['date', 'weight_kg', 'height_cm', 'head_cm', 'notes', 'next_checkup_date']) if (d[k] !== undefined) { sets.push(`${k} = ?`); vals.push(d[k] === '' ? null : d[k]); }
+  for (const k of ['date', 'time', 'weight_kg', 'height_cm', 'head_cm', 'notes', 'next_checkup_date']) if (d[k] !== undefined) { sets.push(`${k} = ?`); vals.push(d[k] === '' ? null : d[k]); }
   if (sets.length) await db.query(`UPDATE checkups SET ${sets.join(', ')} WHERE id = ? AND baby_id = ?`, [...vals, id, babyId]);
   if (d.next_checkup_date !== undefined) await syncCheckupReminder(babyId, id, d.next_checkup_date || null, d.next_title, req.user.email);
   res.json({ ok: true });
