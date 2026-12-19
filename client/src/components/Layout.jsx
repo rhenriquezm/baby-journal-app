@@ -28,16 +28,18 @@ function BabySwitcher({ align = 'right' }) {
   const [open, setOpen] = useState(false);
   const nav = useNavigate();
   if (!baby) return null;
+  const others = babies.filter(b => b.id !== baby.id);
   return (
     <div className="relative">
       <button aria-label="Cambiar de bebé" aria-expanded={open} onClick={() => setOpen(!open)}
         className="flex size-11 items-center justify-center rounded-full border-2 border-white bg-peach text-base font-bold text-peach-ink shadow-[0_0_0_1px_var(--color-line)]">{initial(baby.name)}</button>
       {open && (
         <div className={`absolute z-30 mt-2 w-56 rounded-2xl border border-line bg-white p-1.5 shadow-lg ${align === 'right' ? 'right-0' : 'left-0'}`}>
-          {babies.map(b => (
+          {others.map(b => (
             <button key={b.id} onClick={() => { selectBaby(b.id); setOpen(false); nav('/'); }}
-              className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-semibold hover:bg-sand ${b.id === baby.id ? 'text-brand' : ''}`}>
-              <span className="flex size-7 items-center justify-center rounded-full bg-peach text-xs font-bold text-peach-ink">{initial(b.name)}</span>{b.name}
+              className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 py-1.5 text-left text-sm font-semibold hover:bg-sand">
+              <span className="flex size-9 flex-none items-center justify-center rounded-full bg-peach text-sm font-bold text-peach-ink">{initial(b.name)}</span>
+              <span className="min-w-0"><span className="block leading-snug">{b.name}</span>{!b.born && <span className="block text-[12px] font-medium text-muted">Esperando</span>}</span>
             </button>
           ))}
           <button onClick={() => { setOpen(false); nav('/nuevo-bebe'); }} className="min-h-11 w-full rounded-xl px-3 text-left text-sm font-bold text-brand hover:bg-sand">+ Agregar bebé</button>
