@@ -296,6 +296,13 @@ call "el enlace del invitado quitado ya no sirve → 404" 404 "$B/api/rsvp/$TK"
 call "eliminar evento (con fotos)" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/events/$EV"; has '"photos_deleted":1' "borró su foto"
 call "la foto ya no existe → 404" 404 -b "$TMP/a" "$B/api/babies/$BID/photos/$EPH/thumb"
 
+echo "Baby shower (embarazo)"
+call "crear baby shower" 201 -b "$TMP/a" -H "$J" -d '{"kind":"babyshower","title":"Baby shower de la familia","date":"2026-01-10","place":"Casa de la abuela","theme":"butter"}' "$B/api/babies/$BID/events"; SH=$(field "['id']")
+call "foto del baby shower" 201 -b "$TMP/a" -F "file=@$TMP/f.png" -F "event_id=$SH" "$B/api/babies/$BID/photos"
+call "lista de baby shower con portada" 200 -b "$TMP/a" "$B/api/babies/$BID/events?kind=babyshower"; pj "assert len(d)==1 and d[0]['photos']==1 and d[0]['cover']" "1 shower con foto y portada"
+call "los cumpleaños no incluyen el baby shower" 200 -b "$TMP/a" "$B/api/babies/$BID/events?kind=cumpleanos"; pj "assert all(e['kind']=='cumpleanos' for e in d)" "solo cumpleaños"
+call "eliminar baby shower" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/events/$SH"
+
 echo "Login con Google (sin configurar)"
 call "la configuración no expone ningún ID" 200 "$B/api/auth/config"; has '"google_client_id":null' "Google desactivado por defecto"
 call "Google sin configurar → 404" 404 -H "$J" -d '{"credential":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}' "$B/api/auth/google"

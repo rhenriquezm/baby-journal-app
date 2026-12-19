@@ -54,7 +54,7 @@ function List({ baby, canEdit }) {
   const nav = useNavigate();
   const [list, setList] = useState(null);
   const [modal, setModal] = useState(false);
-  const load = useCallback(() => api(`/babies/${baby.id}/events`).then(setList).catch(() => setList([])), [baby.id]);
+  const load = useCallback(() => api(`/babies/${baby.id}/events?kind=cumpleanos`).then(setList).catch(() => setList([])), [baby.id]);
   useEffect(() => { setList(null); load(); }, [load]);
   return (
     <div>

@@ -36,7 +36,7 @@ export default function HomeSummary() {
   useEffect(() => {
     let dead = false;
     api(`/babies/${baby.id}/sleep?from=${addDays(day, -8)}&to=${day}`).then(r => !dead && setSleep(r)).catch(() => !dead && setSleep([]));
-    api(`/babies/${baby.id}/events`).then(r => !dead && setEvents(r)).catch(() => {});
+    api(`/babies/${baby.id}/events?kind=cumpleanos`).then(r => !dead && setEvents(r)).catch(() => {});
     return () => { dead = true; };
   }, [baby.id, day]);
 

@@ -19,7 +19,7 @@ const text = (max) => z.string().trim().max(max).nullish();
 const nul = (v) => (v === undefined || v === '' ? null : v);
 
 const eventBody = z.object({
-  kind: z.enum(['cumpleanos', 'fiesta']).default('cumpleanos'),
+  kind: z.enum(['cumpleanos', 'babyshower', 'fiesta']).default('cumpleanos'),
   title: z.string().trim().min(1).max(160), date, time: hour, place: text(200), address: text(300), message: text(3000),
   theme: z.enum(THEMES).default('pink'), rsvp_deadline: date.nullish().or(z.literal('')),
 }).strict();
@@ -29,13 +29,15 @@ const toGuest = (g) => ({ id: g.id, name: g.name, email: g.email, status: g.stat
 const own = async (req) => { const [[e]] = await db.query('SELECT * FROM events WHERE id = ? AND baby_id = ?', [+req.params.id, +req.params.babyId]); return e; };
 
 router.get('/', requireMembership(), wrap(async (req, res) => {
+  const kind = ['cumpleanos', 'babyshower', 'fiesta'].includes(req.query.kind) ? req.query.kind : null;
   const [rows] = await db.query(`SELECT e.*,
     (SELECT COUNT(*) FROM event_guests g WHERE g.event_id = e.id) AS guests,
     (SELECT COALESCE(SUM(g.party_size), 0) FROM event_guests g WHERE g.event_id = e.id AND g.status = 'yes') AS yes,
     (SELECT COUNT(*) FROM event_guests g WHERE g.event_id = e.id AND g.status = 'pending') AS pending,
-    (SELECT COUNT(*) FROM photos p WHERE p.event_id = e.id) AS photos
-    FROM events e WHERE e.baby_id = ? ORDER BY e.date DESC, e.id DESC`, [+req.params.babyId]);
-  res.json(rows.map(r => ({ ...toEvent(r), guests: r.guests, yes: +r.yes, pending: r.pending, photos: r.photos })));
+    (SELECT COUNT(*) FROM photos p WHERE p.event_id = e.id) AS photos,
+    (SELECT p.id FROM photos p WHERE p.event_id = e.id ORDER BY p.id LIMIT 1) AS cover
+    FROM events e WHERE e.baby_id = ? ${kind ? 'AND e.kind = ?' : ''} ORDER BY e.date DESC, e.id DESC`, kind ? [+req.params.babyId, kind] : [+req.params.babyId]);
+  res.json(rows.map(r => ({ ...toEvent(r), guests: r.guests, yes: +r.yes, pending: r.pending, photos: r.photos, cover: r.cover })));
 }));
 
 router.post('/', requireMembership(EDIT), wrap(async (req, res) => {

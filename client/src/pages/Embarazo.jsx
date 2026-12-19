@@ -9,9 +9,10 @@ import { NextCheckup } from './Home.jsx';
 import PregVisits from '../components/pregnancy/PregVisits.jsx';
 import PregWeight from '../components/pregnancy/PregWeight.jsx';
 import PregDiary from '../components/pregnancy/PregDiary.jsx';
+import PregShowers from '../components/pregnancy/PregShowers.jsx';
 import { BagList, ContractionTimer, KickCounter } from '../components/pregnancy/PregTools.jsx';
 
-const TABS = [['resumen', 'Resumen'], ['controles', 'Controles'], ['peso', 'Peso y vientre'], ['diario', 'Diario'], ['pataditas', 'Pataditas'], ['contracciones', 'Contracciones'], ['bolso', 'Bolso']];
+const TABS = [['resumen', 'Resumen'], ['controles', 'Controles'], ['peso', 'Peso y vientre'], ['diario', 'Diario'], ['pataditas', 'Pataditas'], ['contracciones', 'Contracciones'], ['showers', 'Baby shower'], ['bolso', 'Bolso']];
 
 export function SetupModal({ baby, data, onClose, onSaved }) {
   const p = data?.pregnancy;
@@ -172,6 +173,7 @@ export default function Embarazo() {
         {tab === 'diario' && <PregDiary baby={baby} d={d} canEdit={canEdit} reload={load} />}
         {tab === 'pataditas' && <KickCounter baby={baby} d={d} canEdit={canEdit} reload={load} />}
         {tab === 'contracciones' && <ContractionTimer baby={baby} d={d} canEdit={canEdit} reload={load} />}
+        {tab === 'showers' && <PregShowers baby={baby} canEdit={canEdit} />}
         {tab === 'bolso' && <BagList baby={baby} d={d} canEdit={canEdit} reload={load} />}
       </>}
       {setup && <SetupModal baby={baby} data={d} onClose={() => setSetup(false)} onSaved={load} />}
