@@ -1,5 +1,9 @@
 # Arquitectura de «Diario de un bebé»
 
+![Diagrama de arquitectura](img/arquitectura.png)
+
+*Imagen: `docs/img/arquitectura.png` (también en `.svg`, editable).*
+
 Aplicación web para llevar el diario de un bebé (o de un embarazo) en familia: hitos con fotos, controles, sueño, blog, árbol familiar, página pública, embarazo y fiestas con invitaciones por correo.
 
 ## Vista general

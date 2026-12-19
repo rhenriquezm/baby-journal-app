@@ -1,5 +1,9 @@
 # Esquema de la base de datos
 
+![Diagrama de la base de datos](img/esquema-bd.png)
+
+*Imagen: `docs/img/esquema-bd.png` (también en `.svg`, editable).*
+
 MySQL 8. Migraciones `server/db/migrations/001…013`, aplicadas solas al arrancar la app (con candado para que no corran dos a la vez).
 
 Todo cuelga de `babies`: al borrar un bebé se borran en cascada sus tablas hijas (los archivos de fotos los borra el servidor aparte).
