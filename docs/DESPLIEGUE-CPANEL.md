@@ -124,7 +124,7 @@ DB_PASSWORD=<la que generaste>
 ## 5. Configuración (`.env`)
 
 Crea el archivo `/home/USUARIO/bebe-diario/server/.env` (File Manager → *+ File* → `.env` → *Edit*).
-**Usa el archivo `.env` y no las "Environment variables" del panel**: el cron de alertas no ve las variables del panel.
+**Puedes usar el archivo `.env` o las "Environment variables" del panel.** Si usas las del panel, el cron de alertas no las ve: en ese caso usa la variante por HTTP de la sección 11.1.
 
 ```ini
 NODE_ENV=production
@@ -275,6 +275,8 @@ Sin esto, los avisos no salen (los botones y el cron funcionan, pero falla el en
 
 ## 11. Tarea programada (cron) de alertas
 
+> **Si usas variables de entorno del panel en vez de `.env`** (o simplemente no puedes probar el cron en un terminal), usa la variante por HTTP de abajo (11.1): el cron no necesita ver ninguna credencial.
+
 El script revisa cada 15 minutos si toca avisar. Sin cron **no se envía ninguna alerta**.
 
 1. cPanel → **Cron Jobs** → *Add New Cron Job*.
@@ -289,6 +291,21 @@ cd /home/USUARIO/bebe-diario/server && /home/USUARIO/nodevenv/bebe-diario/server
 5. Revisa `alertas.log` tras 15 minutos: debe haber una línea nueva `[alertas] … enviados: 0` (o más).
 
 > El script no duplica envíos y cierra el aviso cuando pasa la fecha. La hora usa `TZ=America/Santiago` del `.env`.
+
+### 11.1 Variante por HTTP (recomendada si usas las variables del panel)
+
+El cron solo llama a la app con un token; la app (que sí ve sus variables) revisa y envía los avisos.
+
+1. Genera un token de al menos 24 caracteres (por ejemplo en el terminal: `openssl rand -hex 24`).
+2. Agrégalo como variable `CRON_TOKEN` (en el panel de Node.js o en el `.env`) y reinicia la app.
+3. En **Cron Jobs**, frecuencia `*/15 * * * *`, comando (reemplaza TOKEN y el dominio):
+
+```bash
+curl -fsS -X POST -H "Content-Type: application/json" -H "Authorization: Bearer TOKEN" -d '{}' https://TU-DOMINIO/api/jobs/reminders >> /home/USUARIO/alertas.log 2>&1
+```
+
+4. Prueba: pon la frecuencia en cada minuto, espera, y mira `alertas.log`: debe aparecer `{"ok":true,"sent":0}`. Luego vuelve a `*/15`.
+5. El token solo permite ejecutar la revisión de avisos (no da acceso a datos). Si crees que se filtró, cámbialo y reinicia.
 
 ---
 

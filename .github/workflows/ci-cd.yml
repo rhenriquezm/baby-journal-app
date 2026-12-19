@@ -73,6 +73,7 @@ jobs:
           DB_ALLOW_PUBLIC_KEY: 'true'
           AUTO_MIGRATE: 'true'
           APP_SECRET: ci-secreto-de-prueba
+          CRON_TOKEN: ci-token-de-prueba-del-cron-0123456789
           APP_URL: http://localhost:3000
           STORAGE_DIR: ${{ runner.temp }}/storage
         run: |

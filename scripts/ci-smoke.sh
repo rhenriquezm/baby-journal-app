@@ -303,6 +303,15 @@ call "lista de baby shower con portada" 200 -b "$TMP/a" "$B/api/babies/$BID/even
 call "los cumpleaños no incluyen el baby shower" 200 -b "$TMP/a" "$B/api/babies/$BID/events?kind=cumpleanos"; pj "assert all(e['kind']=='cumpleanos' for e in d)" "solo cumpleaños"
 call "eliminar baby shower" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/events/$SH"
 
+echo "Tarea programada por HTTP (cron)"
+if [ -n "${CRON_TOKEN:-}" ]; then
+  call "cron sin token → 401" 401 -H "$J" -d '{}' "$B/api/jobs/reminders"
+  call "cron con token equivocado → 401" 401 -H "$J" -H "Authorization: Bearer incorrecto" -d '{}' "$B/api/jobs/reminders"
+  call "cron con token revisa los avisos" 200 -H "$J" -H "Authorization: Bearer $CRON_TOKEN" -d '{}' "$B/api/jobs/reminders"; has '"ok":true' "responde ok"
+else
+  call "cron sin CRON_TOKEN configurado: la ruta no existe → 404" 404 -H "$J" -d '{}' "$B/api/jobs/reminders"
+fi
+
 echo "Login con Google (sin configurar)"
 call "la configuración no expone ningún ID" 200 "$B/api/auth/config"; has '"google_client_id":null' "Google desactivado por defecto"
 call "Google sin configurar → 404" 404 -H "$J" -d '{"credential":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}' "$B/api/auth/google"
