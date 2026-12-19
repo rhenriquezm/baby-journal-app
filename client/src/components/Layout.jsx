@@ -62,7 +62,7 @@ export default function Layout() {
   const NAV = unborn ? UNBORN_NAV : hasPreg ? [...BORN_NAV.slice(0, 6), { to: '/embarazo', label: 'Embarazo', icon: 'pregnant' }, ...BORN_NAV.slice(6)] : BORN_NAV;
   const moreItems = unborn
     ? [['/historia', 'heart', 'Mi historia'], ['/familia', 'user', 'Familia'], ['/alerta', 'bell', 'Avisos por correo']]
-    : [['/blog', 'book', 'Blog'], ['/historia', 'heart', 'Mi historia'], ['/cumpleanos', 'gift', 'Cumpleaños'], ...(hasPreg ? [['/embarazo', 'pregnant', 'Embarazo']] : []), ['/familia', 'user', 'Familia'], ['/publico', 'globe', 'Página pública'], ['/pdf', 'doc', 'PDF del historial']];
+    : [['/blog', 'book', 'Blog'], ['/historia', 'heart', 'Mi historia'], ['/cumpleanos', 'gift', 'Cumpleaños'], ...(hasPreg ? [['/embarazo', 'pregnant', 'Embarazo']] : []), ['/familia', 'user', 'Familia'], ['/publico', 'globe', 'Página pública']];
   const moreActive = moreItems.some(([to]) => to === pathname) || pathname.startsWith('/cumpleanos') || (!unborn && pathname.startsWith('/blog'));
   const link = ({ isActive }) => `flex min-h-[52px] flex-col items-center justify-center gap-[3px] text-[11px] ${isActive ? 'font-bold text-brand' : 'font-semibold text-muted'}`;
   const side = ({ isActive }) => `flex min-h-11 items-center gap-3 rounded-2xl px-3.5 text-[15px] font-semibold transition-colors ${isActive ? 'bg-white text-brand shadow-[0_4px_12px_-6px_rgba(110,90,190,0.45)]' : 'text-muted hover:bg-white/60'}`;
@@ -78,7 +78,6 @@ export default function Layout() {
         </div>}
         <nav aria-label="Navegación principal" className="mt-6 flex flex-none shrink-0 flex-col gap-1">
           {NAV.map(n => <NavLink key={n.to} to={n.to} end={n.end} className={side}><Icon name={n.icon} size={22} />{n.label}</NavLink>)}
-          {!unborn && <NavLink to="/pdf" className={side}><Icon name="doc" size={22} />PDF del historial</NavLink>}
         </nav>
         {canEdit && <div className="flex-none shrink-0 pt-8"><button onClick={() => setAdding(true)} className="flex w-full min-h-12 items-center justify-center gap-2 rounded-full bg-brand text-[15px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(90,103,216,0.7)] hover:bg-brand-dark"><Icon name="plus" size={20} stroke={2.2} />Agregar hito</button></div>}
         <div className="mt-auto shrink-0 border-t border-line pt-3">
