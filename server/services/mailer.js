@@ -27,16 +27,24 @@ function renderReminder({ babyName, title, dueDate, dueTime, daysLeft, babyId, e
   const subject = `${test ? '[Prueba] ' : ''}${when}: ${title} de ${babyName}`;
   const link = `${env.APP_URL}/`;
   const unsub = `${env.APP_URL}/api/unsubscribe?t=${unsubToken(babyId, email)}`;
-  const html = `<!doctype html><html lang="es"><body style="margin:0;background:#FBF7F2;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#26323A">
-<div style="max-width:480px;margin:0 auto;padding:24px 16px">
- <div style="font-size:13px;font-weight:600;color:#5B6670">Diario de un bebé</div>
- <div style="margin-top:12px;background:#F9DCC4;border-radius:16px;padding:18px">
-  <div style="font-size:12px;font-weight:600;color:#7A3E1D">Próximo control · ${esc(babyName)}</div>
-  <div style="font-size:20px;font-weight:700;color:#3B2616;margin-top:4px">${esc(when)}: ${esc(title)}</div>
-  <div style="font-size:14px;color:#5C3A22;margin-top:6px">${esc(whenLong)}</div>
+  const F = "'Google Sans','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+  const html = `<!doctype html><html lang="es"><body style="margin:0;background:#FFFAF5;font-family:${F};color:#2E3445">
+<div style="background:#FFFAF5;padding:28px 14px">
+ <div style="max-width:480px;margin:0 auto">
+  <div style="padding:0 6px 14px">
+   <span style="display:inline-block;background:#E9E1FB;color:#4B3F94;font-size:13px;font-weight:700;padding:7px 14px;border-radius:999px">Diario de un bebé</span>
+   <span style="display:inline-block;vertical-align:middle;margin-left:10px;white-space:nowrap"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#F6B8CC"></span> <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#F5D77A"></span> <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#9FD9BD"></span></span>
+  </div>
+  <div style="background:#FFFFFF;border:1px solid #F0E4EC;border-radius:24px;padding:22px">
+   <div style="background:#FFE3D3;border-radius:18px;padding:20px">
+    <div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#8A4220">Próximo control · ${esc(babyName)}</div>
+    <div style="font-size:22px;line-height:1.25;font-weight:700;color:#4A2412;margin-top:8px">${esc(when)}: ${esc(title)}</div>
+    <div style="margin-top:12px"><span style="display:inline-block;background:#FFFFFF;color:#8A4220;font-size:14px;font-weight:600;padding:7px 14px;border-radius:999px">${esc(whenLong)}</span></div>
+   </div>
+   <p style="text-align:center;margin:24px 0 6px"><a href="${link}" style="display:inline-block;background:#5A67D8;color:#FFFFFF;text-decoration:none;font-size:16px;font-weight:700;padding:15px 30px;border-radius:999px">Ver el historial</a></p>
+  </div>
+  <p style="font-size:12px;color:#5E6578;text-align:center;line-height:1.6;margin:18px 8px 0">Recibes este aviso porque estás en la lista de ${esc(babyName)}.<br><a href="${unsub}" style="color:#5E6578">Dejar de recibir estos avisos</a></p>
  </div>
- <p style="text-align:center;margin:20px 0"><a href="${link}" style="display:inline-block;background:#2F6F5E;color:#fff;text-decoration:none;font-weight:700;padding:14px 24px;border-radius:14px">Ver el historial</a></p>
- <p style="font-size:12px;color:#5B6670;text-align:center;line-height:1.5">Recibes este aviso porque estás en la lista de ${esc(babyName)}.<br><a href="${unsub}" style="color:#5B6670">Dejar de recibir estos avisos</a></p>
 </div></body></html>`;
   const text = `${when}: ${title} de ${babyName}\n${whenLong}\n\nVer el historial: ${link}\n\nDejar de recibir estos avisos: ${unsub}\n`;
   return { subject, html, text, unsub };
