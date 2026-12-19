@@ -107,7 +107,10 @@ export function WeekClocks({ days, rows, segs, today, nowMin, sel, onSel }) {
 // Detalle del día elegido: cada tramo con su inicio, fin y duración
 export function DayDetail({ day, row, segs, today, nowMin, piece, onPiece }) {
   const pieces = useMemo(() => day ? dayPieces(day, segs, day === today ? nowMin : null) : [], [day, segs, today, nowMin]);
+  const [open, setOpen] = useState(false);
   if (!day) return null;
+  const LIMIT = 4, folded = pieces.length > LIMIT && !open;
+  const visible = folded ? pieces.slice(-LIMIT) : pieces;
   return (
     <div className="mt-3 rounded-[18px] bg-sand/60 p-3.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -116,7 +119,7 @@ export function DayDetail({ day, row, segs, today, nowMin, piece, onPiece }) {
       </div>
       {pieces.length === 0 ? <p className="mt-2 text-[13px] text-muted">Sin registros este día.</p> : (
         <ul className="mt-2 divide-y divide-line/70">
-          {pieces.map(p => {
+          {visible.map(p => {
             const on = piece === pieceKey(p), s = p.session, cross = s && (dayOf(s.start) !== day || dayOf(s.to) !== day);
             return (
               <li key={pieceKey(p)}>
@@ -136,6 +139,7 @@ export function DayDetail({ day, row, segs, today, nowMin, piece, onPiece }) {
           })}
         </ul>
       )}
+      {pieces.length > LIMIT && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="mx-auto mt-1 flex min-h-11 items-center gap-1 rounded-full px-3 text-[13px] font-bold text-brand hover:bg-white/70">{open ? 'Ver menos' : `Ver los ${pieces.length} tramos del día`}</button>}
     </div>
   );
 }
