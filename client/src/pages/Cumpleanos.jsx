@@ -56,6 +56,7 @@ function List({ baby, canEdit }) {
   const [modal, setModal] = useState(false);
   const load = useCallback(() => api(`/babies/${baby.id}/events?kind=cumpleanos`).then(setList).catch(() => setList([])), [baby.id]);
   useEffect(() => { setList(null); load(); }, [load]);
+  useEffect(() => { window.addEventListener('rsvp-update', load); return () => window.removeEventListener('rsvp-update', load); }, [load]);
   return (
     <div>
       <PageHeader title="Cumpleaños" subtitle={`Invitaciones y recuerdos de las fiestas de ${baby.name}`}>
@@ -229,6 +230,7 @@ function Detail({ baby, canEdit }) {
   const [edit, setEdit] = useState(false); const [del, setDel] = useState(false);
   const load = useCallback(() => api(`/babies/${baby.id}/events/${id}`).then(setD).catch(() => setD(null)), [baby.id, id]);
   useEffect(() => { setD(undefined); load(); }, [load]);
+  useEffect(() => { window.addEventListener('rsvp-update', load); return () => window.removeEventListener('rsvp-update', load); }, [load]);
   if (d === undefined) return <div className="py-16 text-center text-muted">Cargando…</div>;
   if (d === null) return <Card className="mx-auto max-w-md p-7 text-center"><H2>No encontramos esta fiesta</H2><Link to="/cumpleanos" className="mt-4 inline-block min-h-11 font-bold text-brand">Volver a Cumpleaños</Link></Card>;
   const e = d.event, th = THEMES[e.theme] || THEMES.pink;

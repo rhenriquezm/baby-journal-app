@@ -50,6 +50,19 @@ router.post('/', requireMembership(EDIT), wrap(async (req, res) => {
   res.status(201).json({ id: r.insertId });
 }));
 
+// Respuestas nuevas de invitados (para avisar en pantalla mientras alguien tiene la página abierta).
+// Sin «since» solo devuelve la hora del servidor; con «since» devuelve lo respondido después de esa hora.
+router.get('/activity', requireMembership(), wrap(async (req, res) => {
+  const [[{ now }]] = await db.query("SELECT DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s') AS now");
+  const since = typeof req.query.since === 'string' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(req.query.since) ? req.query.since : null;
+  if (!since) return res.json({ now, items: [] });
+  const [rows] = await db.query(`SELECT g.id, g.name, g.status, g.party_size, e.id AS event_id, e.title,
+      DATE_FORMAT(g.responded_at, '%Y-%m-%d %H:%i:%s') AS at
+    FROM event_guests g JOIN events e ON e.id = g.event_id
+    WHERE e.baby_id = ? AND g.responded_at > ? AND g.responded_at <= ? ORDER BY g.responded_at LIMIT 20`, [+req.params.babyId, since, now]);
+  res.json({ now, items: rows.map(r => ({ id: r.id, name: r.name, status: r.status, party_size: r.party_size, event_id: r.event_id, title: r.title, at: r.at })) });
+}));
+
 router.get('/:id', requireMembership(), wrap(async (req, res) => {
   const e = await own(req); if (!e) return res.status(404).json({ error: 'No encontrado' });
   const [guests] = await db.query('SELECT id, name, email, status, party_size, reply_note, invited_at, responded_at FROM event_guests WHERE event_id = ? ORDER BY name, id', [e.id]);

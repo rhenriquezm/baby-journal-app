@@ -285,6 +285,11 @@ call "la respuesta llega al organizador" 200 -b "$TMP/a" "$B/api/babies/$BID/eve
 call "cambiar la respuesta a no" 200 -H "$J" -d '{"status":"no"}' "$B/api/rsvp/$TK"
 call "resumen en la lista de eventos" 200 -b "$TMP/a" "$B/api/babies/$BID/events"; pj "e=d[0]; assert e['guests']==2 and e['yes']==0 and e['pending']==1" "contadores"
 call "enviar invitaciones (sin SMTP en CI: no se cae)" 200 -b "$TMP/a" -H "$J" -d '{}' "$B/api/babies/$BID/events/$EV/invite"; has '"failed"' "informa los envíos fallidos"
+call "actividad: sin «since» devuelve la hora del servidor" 200 -b "$TMP/a" "$B/api/babies/$BID/events/activity"; ACT=$(field "['now']"); has '"items":\[\]' "sin novedades"
+call "otra cuenta no ve la actividad → 404" 404 -b "$TMP/c" "$B/api/babies/$BID/events/activity"
+sleep 1
+call "nueva respuesta de un invitado" 200 -H "$J" -d '{"status":"yes","party_size":2,"note":"Ahí estaremos"}' "$B/api/rsvp/$TK"
+call "la actividad trae la respuesta nueva" 200 -b "$TMP/a" --get --data-urlencode "since=$ACT" "$B/api/babies/$BID/events/activity"; pj "assert len(d['items'])==1 and d['items'][0]['status']=='yes' and d['items'][0]['party_size']==2" "1 respuesta nueva"
 call "mover la fiesta al pasado (plazo vencido)" 200 -b "$TMP/a" -H "$J" -X PATCH -d '{"title":"Primer añito","date":"2020-03-10","rsvp_deadline":"2020-03-01"}' "$B/api/babies/$BID/events/$EV"
 call "responder fuera de plazo → 409" 409 -H "$J" -d '{"status":"yes"}' "$B/api/rsvp/$TK"
 call "foto del evento" 201 -b "$TMP/a" -F "file=@$TMP/f.png" -F "event_id=$EV" "$B/api/babies/$BID/photos"; EPH=$(field "['id']")

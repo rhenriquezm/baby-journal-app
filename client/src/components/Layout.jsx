@@ -1,3 +1,4 @@
+import RsvpWatcher from './RsvpWatcher.jsx';
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../lib/store.jsx';
@@ -91,6 +92,7 @@ export default function Layout() {
 
       <main className="min-w-0 flex-1 pb-28 lg:pb-12">
         <div className="relative mx-auto w-full max-w-[1080px] px-5 pt-8 lg:px-12 lg:pt-12"><Doodles className="absolute right-5 top-6 hidden h-24 w-32 sm:block lg:right-12 lg:top-10" /><Outlet context={{ openAdd: () => setAdding(true) }} /></div>
+        <RsvpWatcher />
       </main>
 
       {/* Barra inferior (móvil) */}
