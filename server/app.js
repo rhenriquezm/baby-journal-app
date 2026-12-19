@@ -37,6 +37,8 @@ app.use('/api/babies/:babyId/relatives', require('./routes/relativePhotos'));
 app.use('/api/babies/:babyId/sleep', require('./routes/sleep'));
 app.use('/api/babies/:babyId/blog', require('./routes/blog'));
 app.use('/api/babies/:babyId/pregnancy', require('./routes/pregnancy'));
+app.use('/api/babies/:babyId/events', require('./routes/events'));
+app.use('/api/rsvp', require('./routes/rsvp'));
 const { readUnsubToken, esc } = require('./services/mailer');
 const unsubscribe = async (req, res, next) => {
   try {

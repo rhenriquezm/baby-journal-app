@@ -12,6 +12,7 @@ const BORN_NAV = [
   { to: '/blog', label: 'Blog', icon: 'book' },
   { to: '/controles', label: 'Controles', icon: 'chart' },
   { to: '/historia', label: 'Mi historia', icon: 'heart' },
+  { to: '/cumpleanos', label: 'Cumpleaños', icon: 'gift' },
   { to: '/publico', label: 'Público', icon: 'globe' },
   { to: '/familia', label: 'Familia', icon: 'user' },
 ];
@@ -58,11 +59,11 @@ export default function Layout() {
   const { pathname } = useLocation();
   const unborn = !!baby && !baby.born;
   const hasPreg = !!baby && (unborn || !!baby.has_pregnancy);
-  const NAV = unborn ? UNBORN_NAV : hasPreg ? [...BORN_NAV.slice(0, 5), { to: '/embarazo', label: 'Embarazo', icon: 'pregnant' }, ...BORN_NAV.slice(5)] : BORN_NAV;
+  const NAV = unborn ? UNBORN_NAV : hasPreg ? [...BORN_NAV.slice(0, 6), { to: '/embarazo', label: 'Embarazo', icon: 'pregnant' }, ...BORN_NAV.slice(6)] : BORN_NAV;
   const moreItems = unborn
     ? [['/historia', 'heart', 'Mi historia'], ['/familia', 'user', 'Familia'], ['/alerta', 'bell', 'Avisos por correo']]
-    : [['/blog', 'book', 'Blog'], ['/historia', 'heart', 'Mi historia'], ...(hasPreg ? [['/embarazo', 'pregnant', 'Embarazo']] : []), ['/familia', 'user', 'Familia'], ['/publico', 'globe', 'Página pública'], ['/pdf', 'doc', 'PDF del historial']];
-  const moreActive = moreItems.some(([to]) => to === pathname) || (!unborn && pathname.startsWith('/blog'));
+    : [['/blog', 'book', 'Blog'], ['/historia', 'heart', 'Mi historia'], ['/cumpleanos', 'gift', 'Cumpleaños'], ...(hasPreg ? [['/embarazo', 'pregnant', 'Embarazo']] : []), ['/familia', 'user', 'Familia'], ['/publico', 'globe', 'Página pública'], ['/pdf', 'doc', 'PDF del historial']];
+  const moreActive = moreItems.some(([to]) => to === pathname) || pathname.startsWith('/cumpleanos') || (!unborn && pathname.startsWith('/blog'));
   const link = ({ isActive }) => `flex min-h-[52px] flex-col items-center justify-center gap-[3px] text-[11px] ${isActive ? 'font-bold text-brand' : 'font-semibold text-muted'}`;
   const side = ({ isActive }) => `flex min-h-11 items-center gap-3 rounded-2xl px-3.5 text-[15px] font-semibold transition-colors ${isActive ? 'bg-white text-brand shadow-[0_4px_12px_-6px_rgba(110,90,190,0.45)]' : 'text-muted hover:bg-white/60'}`;
 

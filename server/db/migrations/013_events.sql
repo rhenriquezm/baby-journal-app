@@ -1,0 +1,30 @@
+CREATE TABLE events (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  baby_id INT UNSIGNED NOT NULL,
+  kind VARCHAR(20) NOT NULL DEFAULT 'cumpleanos',
+  title VARCHAR(160) NOT NULL,
+  date DATE NOT NULL,
+  time TIME NULL,
+  place VARCHAR(200) NULL,
+  address VARCHAR(300) NULL,
+  message TEXT NULL,
+  theme VARCHAR(12) NOT NULL DEFAULT 'pink',
+  rsvp_deadline DATE NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (baby_id) REFERENCES babies(id) ON DELETE CASCADE
+);
+CREATE TABLE event_guests (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  event_id INT UNSIGNED NOT NULL,
+  name VARCHAR(120) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  token CHAR(32) NOT NULL UNIQUE,
+  status VARCHAR(10) NOT NULL DEFAULT 'pending',
+  party_size TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  reply_note VARCHAR(500) NULL,
+  invited_at DATETIME NULL,
+  responded_at DATETIME NULL,
+  UNIQUE KEY uq_event_guest (event_id, email),
+  FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE
+);
+ALTER TABLE photos ADD COLUMN event_id INT UNSIGNED NULL, ADD CONSTRAINT fk_photos_event FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE;

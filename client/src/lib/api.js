@@ -44,6 +44,16 @@ export async function uploadBellyPhoto(babyId, file, day) {
   return d;
 }
 
+export async function uploadEventPhoto(babyId, file, eventId) {
+  const fd = new FormData();
+  fd.append('file', await shrink(file));
+  fd.append('event_id', String(eventId));
+  const r = await fetch(`/api/babies/${babyId}/photos`, { method: 'POST', body: fd });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'No se pudo subir la foto');
+  return d;
+}
+
 export const relativePhotoSrc = (babyId, id, v) => `/api/babies/${babyId}/relatives/${id}/photo?v=${v || ''}`;
 export async function uploadRelativePhoto(babyId, id, file) {
   const fd = new FormData();

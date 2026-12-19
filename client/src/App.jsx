@@ -17,6 +17,8 @@ import Familia from './pages/Familia.jsx';
 import Publico from './pages/Publico.jsx';
 import Pdf from './pages/Pdf.jsx';
 import Embarazo from './pages/Embarazo.jsx';
+import Cumpleanos from './pages/Cumpleanos.jsx';
+import PublicRsvp from './pages/PublicRsvp.jsx';
 import NewBaby from './pages/NewBaby.jsx';
 import PublicView from './pages/PublicView.jsx';
 
@@ -29,6 +31,8 @@ function Shell() {
       <Route element={<Layout />}>
         <Route index element={baby && !baby.born ? <Embarazo /> : <Home />} />
         <Route path="embarazo" element={baby && !baby.born ? <Navigate to="/" replace /> : <Embarazo />} />
+        <Route path="cumpleanos" element={baby && !baby.born ? <Navigate to="/" replace /> : <Cumpleanos />} />
+        <Route path="cumpleanos/:id" element={baby && !baby.born ? <Navigate to="/" replace /> : <Cumpleanos />} />
         <Route path="controles" element={baby && !baby.born ? <Navigate to="/" replace /> : <Controles />} />
         <Route path="blog" element={<Blog />} />
         <Route path="blog/nuevo" element={<BlogEdit />} />
@@ -60,6 +64,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/rsvp/:token" element={<PublicRsvp />} />
         <Route path="/b/:slug" element={<PublicView />} />
         <Route path="/b/:slug/blog" element={<PublicBlog />} />
         <Route path="/b/:slug/blog/:id" element={<PublicBlog />} />

@@ -59,4 +59,42 @@ async function sendReminder(to, data) {
     headers: { 'List-Unsubscribe': `<${m.unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
   });
 }
-module.exports = { sendReminder, readUnsubToken, esc };
+
+// ---- Invitaciones a eventos (cumpleaños): personalizables y con enlace propio de confirmación
+const THEME = { pink: ['#FFDCE7', '#94304F'], mint: ['#D7F2E6', '#1F6049'], butter: ['#FFF1C2', '#7A5A00'], mist: ['#DDEFFC', '#245B80'], lilac: ['#E9E1FB', '#4B3F94'], peach: ['#FFE3D3', '#8A4220'] };
+function renderInvitation({ babyName, event, guestName, token }) {
+  const [bg, ink] = THEME[event.theme] || THEME.pink;
+  const whenLong = event.time ? `${longDate(event.date)} · ${event.time} h` : longDate(event.date);
+  const link = `${env.APP_URL}/rsvp/${token}`;
+  const F = "'Google Sans','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+  const msg = String(event.message || '').trim();
+  const msgHtml = esc(msg).replace(/\r?\n/g, '<br>');
+  const where = [event.place, event.address].filter(Boolean).join(' · ');
+  const deadline = event.rsvp_deadline ? `Confirma antes del ${longDate(event.rsvp_deadline)}.` : '';
+  const subject = `Invitación: ${event.title}`;
+  const html = `<!doctype html><html lang="es"><body style="margin:0;background:#FFFAF5;font-family:${F};color:#2E3445">
+<div style="background:#FFFAF5;padding:28px 14px">
+ <div style="max-width:480px;margin:0 auto">
+  <div style="padding:0 6px 14px"><span style="display:inline-block;background:#E9E1FB;color:#4B3F94;font-size:13px;font-weight:700;padding:7px 14px;border-radius:999px">Diario de un bebé</span></div>
+  <div style="background:#FFFFFF;border:1px solid #F0E4EC;border-radius:24px;padding:22px">
+   <div style="background:${bg};border-radius:18px;padding:24px 20px;text-align:center">
+    <div style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:${ink}">Estás invitado${guestName ? `, ${esc(guestName)}` : ''}</div>
+    <div style="font-size:26px;line-height:1.2;font-weight:700;color:${ink};margin-top:10px">${esc(event.title)}</div>
+    <div style="margin-top:16px"><span style="display:inline-block;background:#FFFFFF;color:${ink};font-size:14px;font-weight:700;padding:8px 16px;border-radius:999px">${esc(whenLong)}</span></div>
+    ${where ? `<div style="margin-top:10px;font-size:15px;color:${ink}">${esc(where)}</div>` : ''}
+   </div>
+   ${msg ? `<p style="font-size:16px;line-height:1.55;color:#2E3445;margin:20px 4px 0">${msgHtml}</p>` : ''}
+   <p style="text-align:center;margin:26px 0 6px"><a href="${link}" style="display:inline-block;background:#5A67D8;color:#FFFFFF;text-decoration:none;font-size:16px;font-weight:700;padding:15px 30px;border-radius:999px">Confirmar asistencia</a></p>
+   ${deadline ? `<p style="text-align:center;font-size:13px;color:#5E6578;margin:10px 0 0">${esc(deadline)}</p>` : ''}
+  </div>
+  <p style="font-size:12px;color:#5E6578;text-align:center;line-height:1.6;margin:18px 8px 0">Recibes esta invitación porque la familia de ${esc(babyName)} quiere compartir este momento contigo.<br>Si no puedes abrir el botón, copia este enlace: ${esc(link)}</p>
+ </div>
+</div></body></html>`;
+  const text = `${event.title}\n${whenLong}${where ? `\n${where}` : ''}\n\n${msg ? msg + '\n\n' : ''}Confirma tu asistencia: ${link}\n${deadline}\n`;
+  return { subject, html, text };
+}
+async function sendInvitation(to, { replyTo, ...data }) {
+  const m = renderInvitation(data);
+  await getTransport().sendMail({ from: env.MAIL_FROM, to, replyTo: replyTo || undefined, subject: m.subject, html: m.html, text: m.text });
+}
+module.exports = { sendReminder, sendInvitation, renderInvitation, readUnsubToken, esc };
