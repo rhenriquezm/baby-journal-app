@@ -163,8 +163,8 @@ export default function Embarazo() {
           <Link to="/nuevo-bebe" className="mt-5 inline-flex min-h-12 items-center rounded-full bg-brand px-6 font-bold text-white">Agregar bebé</Link>
         </Card>
       ) : <>
-        <div role="tablist" aria-label="Secciones del embarazo" className="-mx-5 mb-5 flex gap-1.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
-          {TABS.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-10 flex-none rounded-full px-4 text-sm font-bold ${tab === k ? 'bg-brand text-white' : 'bg-white text-muted shadow-[0_0_0_1px_var(--color-line)] hover:bg-sand'}`}>{label}</button>)}
+        <div role="tablist" aria-label="Secciones del embarazo" className="-mx-5 mb-5 flex gap-2 overflow-x-auto px-5 py-1.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+          {TABS.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-10 flex-none rounded-full px-4 text-sm font-bold ${tab === k ? 'border border-brand bg-brand text-white' : 'border border-line bg-white text-muted hover:bg-sand'}`}>{label}</button>)}
         </div>
         {tab === 'resumen' && <Resumen baby={baby} d={d} canEdit={canEdit && !baby.born} onEdit={() => setSetup(true)} onBorn={() => setBorn(true)} go={setTab} />}
         {tab === 'controles' && <PregVisits baby={baby} d={d} canEdit={canEdit} reload={load} />}
