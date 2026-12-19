@@ -38,6 +38,7 @@ app.use('/api/babies/:babyId/sleep', require('./routes/sleep'));
 app.use('/api/babies/:babyId/blog', require('./routes/blog'));
 app.use('/api/babies/:babyId/pregnancy', require('./routes/pregnancy'));
 app.use('/api/babies/:babyId/events', require('./routes/events'));
+app.use('/api/babies/:babyId/notifications', require('./routes/notifications'));
 app.use('/api/rsvp', require('./routes/rsvp'));
 app.use('/api/jobs', require('./routes/jobs'));
 const { readUnsubToken, esc } = require('./services/mailer');

@@ -18,6 +18,7 @@ import Publico from './pages/Publico.jsx';
 import Pdf from './pages/Pdf.jsx';
 import Embarazo from './pages/Embarazo.jsx';
 import Cumpleanos from './pages/Cumpleanos.jsx';
+import Notificaciones from './pages/Notificaciones.jsx';
 import PublicRsvp from './pages/PublicRsvp.jsx';
 import NewBaby from './pages/NewBaby.jsx';
 import PublicView from './pages/PublicView.jsx';
@@ -31,6 +32,7 @@ function Shell() {
       <Route element={<Layout />}>
         <Route index element={baby && !baby.born ? <Embarazo /> : <Home />} />
         <Route path="embarazo" element={baby && !baby.born ? <Navigate to="/" replace /> : <Embarazo />} />
+        <Route path="notificaciones" element={<Notificaciones />} />
         <Route path="cumpleanos" element={baby && !baby.born ? <Navigate to="/" replace /> : <Cumpleanos />} />
         <Route path="cumpleanos/:id" element={baby && !baby.born ? <Navigate to="/" replace /> : <Cumpleanos />} />
         <Route path="controles" element={baby && !baby.born ? <Navigate to="/" replace /> : <Controles />} />

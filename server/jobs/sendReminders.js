@@ -3,6 +3,7 @@
 // registra lo enviado en reminder_sends (sin duplicados) y cierra el recordatorio al pasar la fecha.
 const db = require('../config/db');
 const { sendReminder } = require('../services/mailer');
+const { notify } = require('../services/notify');
 
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dayDiff = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5);
@@ -28,6 +29,7 @@ async function run(now = new Date()) {
       try { await sendReminder(email, { babyName: r.baby_name, title: r.title, dueDate: r.due_date, dueTime: r.due_time ? String(r.due_time).slice(0, 5) : null, notes: r.notes, daysLeft: left, babyId: r.baby_id }); sent++; }
       catch (e) { ok = false; console.error(`[alertas] fallo enviando a ${email}:`, e.message); }
     }
+    if (ok && to.length) await notify(r.baby_id, 'reminder', `Aviso enviado: ${r.title}`, `${to.length} ${to.length === 1 ? 'destinatario' : 'destinatarios'} · faltan ${left} ${left === 1 ? 'día' : 'días'}`, '/alerta');
     if (ok) for (const d of reached) await db.query('INSERT IGNORE INTO reminder_sends (reminder_id, days_before) VALUES (?, ?)', [r.id, d]);
   }
   return sent;

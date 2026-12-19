@@ -4,6 +4,7 @@ const { rateLimit } = require('express-rate-limit');
 const { z } = require('zod');
 const db = require('../config/db');
 const { sendRsvpNotice } = require('../services/mailer');
+const { notify } = require('../services/notify');
 
 router.use(rateLimit({ windowMs: 10 * 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false }));
 const ok = (t) => /^[a-f0-9]{32}$/.test(t || '');
@@ -54,6 +55,10 @@ router.post('/:token', async (req, res, next) => {
     const changed = r.status !== p.data.status || r.party_size !== size || (r.reply_note || null) !== note;
     await db.query('UPDATE event_guests SET status = ?, party_size = ?, reply_note = ?, responded_at = NOW() WHERE id = ?', [p.data.status, size, note, r.gid]);
     res.json({ ok: true });
+    if (changed) {
+      const verb = { yes: 'confirmó que va', maybe: 'respondió «quizás»', no: 'no podrá ir' }[p.data.status];
+      notify(r.baby_id, 'rsvp', `${r.guest_name} ${verb}`, `${r.title}${p.data.status === 'yes' && size > 1 ? ` · ${size} personas` : ''}${note ? ` — “${note}”` : ''}`, `/cumpleanos/${r.event_id}`);
+    }
     if (changed) notifyOwners(r, p.data.status, size, note).catch(e => console.error('[rsvp] aviso por correo:', e.message));
   } catch (e) { next(e); }
 });

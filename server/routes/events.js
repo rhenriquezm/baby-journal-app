@@ -6,6 +6,7 @@ const db = require('../config/db');
 const env = require('../config/env');
 const storage = require('../services/storage');
 const { sendInvitation } = require('../services/mailer');
+const { notify } = require('../services/notify');
 const { requireAuth, requireMembership } = require('../middleware/auth');
 
 router.use(requireAuth);
@@ -48,19 +49,6 @@ router.post('/', requireMembership(EDIT), wrap(async (req, res) => {
   const c = cols(p.data);
   const [r] = await db.query('INSERT INTO events (baby_id, kind, title, date, time, place, address, message, theme, rsvp_deadline) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [id, c.kind, c.title, c.date, c.time, c.place, c.address, c.message, c.theme, c.rsvp_deadline]);
   res.status(201).json({ id: r.insertId });
-}));
-
-// Respuestas nuevas de invitados (para avisar en pantalla mientras alguien tiene la página abierta).
-// Sin «since» solo devuelve la hora del servidor; con «since» devuelve lo respondido después de esa hora.
-router.get('/activity', requireMembership(), wrap(async (req, res) => {
-  const [[{ now }]] = await db.query("SELECT DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s') AS now");
-  const since = typeof req.query.since === 'string' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(req.query.since) ? req.query.since : null;
-  if (!since) return res.json({ now, items: [] });
-  const [rows] = await db.query(`SELECT g.id, g.name, g.status, g.party_size, e.id AS event_id, e.title,
-      DATE_FORMAT(g.responded_at, '%Y-%m-%d %H:%i:%s') AS at
-    FROM event_guests g JOIN events e ON e.id = g.event_id
-    WHERE e.baby_id = ? AND g.responded_at > ? AND g.responded_at <= ? ORDER BY g.responded_at LIMIT 20`, [+req.params.babyId, since, now]);
-  res.json({ now, items: rows.map(r => ({ id: r.id, name: r.name, status: r.status, party_size: r.party_size, event_id: r.event_id, title: r.title, at: r.at })) });
 }));
 
 router.get('/:id', requireMembership(), wrap(async (req, res) => {
@@ -132,6 +120,7 @@ router.post('/:id/invite', requireMembership(EDIT), inviteLimiter, wrap(async (r
       await db.query('UPDATE event_guests SET invited_at = NOW() WHERE id = ?', [g.id]); sent++;
     } catch (err) { console.error('[invitaciones] fallo enviando a', g.email, err.message); failed.push(g.email); }
   }
+  if (sent) await notify(e.baby_id, 'invite', `Invitaciones enviadas: ${e.title}`, `${sent} ${sent === 1 ? 'enviada' : 'enviadas'}${failed.length ? ` · ${failed.length} no se pudieron enviar (${failed.slice(0, 3).join(', ')})` : ''}`, `/cumpleanos/${e.id}`);
   res.json({ sent, failed });
 }));
 
