@@ -68,6 +68,7 @@ export default function Sueno() {
   const [win, setWin] = useState(null);     // registros del periodo cuando se mira el pasado
   const [sel, setSel] = useState({ day: null, piece: null });
   const [blk, setBlk] = useState(null);
+  const [allDays, setAllDays] = useState(false);   // relojes: últimos 4 días o los 7
   const [version, setVersion] = useState(0);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -95,7 +96,7 @@ export default function Sueno() {
   const rows = useMemo(() => perDay(inRange, days), [inRange, days]);
   const segs = useMemo(() => segments(inRange), [inRange]);
   const st = useMemo(() => stats(inRange, rows, offset === 0 ? today : '', now), [inRange, rows, today, offset, now]);
-  const weekDays = useMemo(() => days.slice(-7), [days]);
+  const weekDays = useMemo(() => days.slice(-(allDays ? 7 : 4)), [days, allDays]);
   const weekRows = useMemo(() => rows.filter(r => weekDays.includes(r.day)), [rows, weekDays]);
   const nowMin = minOfDay(now);
   // Día elegido en los relojes: por defecto el último con registros de la semana
@@ -164,9 +165,10 @@ export default function Sueno() {
             <Card className="mb-5 p-5"><H2 className="mb-3">Horas de sueño por día</H2><DataTable rows={rows} today={today} /></Card>
           ) : <>
             <Card className="mb-5 px-3 pb-4 pt-4 sm:px-5">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1"><div className="text-[15px] font-bold">Tu semana en relojes de 24 horas</div><Legend awake /></div>
-              <p className="mb-3 mt-1 px-1 text-[12px] leading-snug text-muted">{weekDays.length === 7 ? 'Siete días' : `${weekDays.length} días`}, del {dnum(weekDays[0])} {monthShort(weekDays[0])} al {dnum(weekDays[weekDays.length - 1])} {monthShort(weekDays[weekDays.length - 1])}. Cada reloj parte a las 0 h arriba y avanza hacia la derecha. Toca un día o un tramo de color para ver sus horarios.</p>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1"><div className="text-[15px] font-bold">Relojes de 24 horas</div><Legend awake /></div>
+              <p className="mb-3 mt-1 px-1 text-[12px] leading-snug text-muted">{weekDays.length === 7 ? 'Siete días' : `Últimos ${weekDays.length} días`}, del {dnum(weekDays[0])} {monthShort(weekDays[0])} al {dnum(weekDays[weekDays.length - 1])} {monthShort(weekDays[weekDays.length - 1])}. Cada reloj parte a las 0 h arriba y avanza hacia la derecha. Toca un día o un tramo de color para ver sus horarios.</p>
               <WeekClocks days={weekDays} rows={weekRows} segs={segs} today={today} nowMin={nowMin} sel={{ day: selDay, piece: selPiece }} onSel={setSel} />
+              {days.length > 4 && <button type="button" aria-expanded={allDays} onClick={() => setAllDays(!allDays)} className="mx-auto mt-2 flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-bold text-brand hover:bg-sand">{allDays ? 'Ver solo los últimos 4 días' : 'Ver los 7 días'}<Icon name="back" size={16} className={allDays ? 'rotate-90' : '-rotate-90'} /></button>}
               <DayDetail day={selDay} row={weekRows.find(r => r.day === selDay) || { total: 0 }} segs={segs} today={today} nowMin={nowMin} piece={selPiece} onPiece={(piece) => setSel({ day: selDay, piece: selPiece === piece ? null : piece })} />
             </Card>
             <Card className="mb-5 px-3 pb-4 pt-4 sm:px-5">
