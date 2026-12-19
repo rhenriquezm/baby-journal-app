@@ -99,6 +99,9 @@ export default function Sueno() {
   // Siestas del periodo: cuántas hubo (por día en que empezaron) y cuánto sumaron
   const napCount = useMemo(() => inRange.filter(s => s.kind === 'nap' && days.includes(dayOf(s.start))).length, [inRange, days]);
   const napMinutes = useMemo(() => rows.reduce((a, r) => a + r.nap, 0), [rows]);
+  // Siestas del último día del periodo (hoy, si se mira el periodo actual)
+  const dayNaps = useMemo(() => inRange.filter(s => s.kind === 'nap' && dayOf(s.start) === endDay).length, [inRange, endDay]);
+  const dayNapMin = rows.find(r => r.day === endDay)?.nap || 0;
   const weekDays = useMemo(() => days.slice(-(allDays ? 7 : 4)), [days, allDays]);
   const weekRows = useMemo(() => rows.filter(r => weekDays.includes(r.day)), [rows, weekDays]);
   const nowMin = minOfDay(now);
@@ -159,7 +162,10 @@ export default function Sueno() {
             </Tile>
             <Tile label="Tiempo despierto" value={st.awake == null ? dash : fmtHours(st.awake)} sub="Promedio por día" />
             <Tile label="Siestas por día" value={st.napsPerDay == null ? dash : st.napsPerDay.toFixed(1).replace('.', ',')} sub={st.napAvg == null ? 'Sin siestas' : `Duran ${fmtDur(st.napAvg)} en promedio`} />
-            <Tile label="Total de siestas" value={String(napCount)} sub={napCount ? `${napCount === 1 ? 'siesta' : 'siestas'} en ${range} días · ${fmtHours(napMinutes)} en total` : `Sin siestas en ${range} días`} />
+            <Tile label="Total de siestas" value={String(napCount)} sub={<>
+              <span className="block">{napCount ? `${napCount === 1 ? 'siesta' : 'siestas'} en ${range} días · ${fmtHours(napMinutes)}` : `Sin siestas en ${range} días`}</span>
+              <span className="mt-0.5 block font-semibold text-ink/80">{offset === 0 ? 'Hoy' : `${wd(endDay)} ${dnum(endDay)}`}: {dayNaps} {dayNaps === 1 ? 'siesta' : 'siestas'}{dayNaps ? ` · ${fmtDur(dayNapMin)}` : ''}</span>
+            </>} />
             <Tile label="Sueño nocturno" value={st.night == null ? dash : fmtHours(st.night)} sub={st.wakings == null ? 'Promedio por día' : `${st.wakings.toFixed(1).replace('.', ',')} despertares por noche`} />
             <Tile label="Hora de dormir" value={st.bedtime == null ? dash : clock(st.bedtime)} sub="Hora habitual de la noche" />
           </div>
