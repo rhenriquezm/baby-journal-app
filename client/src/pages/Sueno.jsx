@@ -125,7 +125,7 @@ export default function Sueno() {
     try { await api(`/babies/${baby.id}/sleep/${o.id}`, 'PATCH', { kind: o.kind, start: o.start, end: nowStamp(), wakings: o.wakings, note: o.note }); await reload(); } catch (e) { setErr(e.message); }
     setBusy(false);
   };
-  const shown = showAll ? inRange : inRange.slice(0, 8);
+  const shown = showAll || inRange.length <= 6 ? inRange : inRange.slice(0, 5);
   const none = raw && raw.length === 0;
   const dash = '—';
 
@@ -206,7 +206,7 @@ export default function Sueno() {
                 </li>
               ))}
             </ul>
-            {inRange.length > 8 && <button onClick={() => setShowAll(!showAll)} className="mt-2 min-h-11 text-sm font-bold text-brand">{showAll ? 'Ver menos' : `Ver los ${inRange.length} registros`}</button>}
+            {inRange.length > 6 && <button onClick={() => setShowAll(!showAll)} className="mt-2 min-h-11 text-sm font-bold text-brand">{showAll ? 'Ver menos' : `Ver los ${inRange.length} registros`}</button>}
             {inRange.length === 0 && <p className="py-4 text-sm text-muted">No hay registros en este periodo.</p>}
           </Card>
         </>}

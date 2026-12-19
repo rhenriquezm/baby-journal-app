@@ -227,6 +227,24 @@ export const TrendLegend = () => (
   <div className="flex flex-wrap gap-x-4 gap-y-1">{SERIES.map(s => <span key={s.key} className="inline-flex items-center gap-2 text-[13px] text-muted"><span className="h-[3px] w-4 rounded" style={{ background: s.color }} />{s.label}</span>)}<Swatch color={BAND}>Referencia</Swatch></div>
 );
 
+// Curva suave que pasa por todos los puntos sin pasarse de los valores (spline monótono)
+function smoothPath(pts) {
+  const n = pts.length;
+  if (n < 3) return pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x},${y}`).join(' ');
+  const dx = [], m = [], t = [];
+  for (let i = 0; i < n - 1; i++) { dx[i] = pts[i + 1][0] - pts[i][0]; m[i] = (pts[i + 1][1] - pts[i][1]) / dx[i]; }
+  t[0] = m[0]; t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; }
+    const a = t[i] / m[i], b = t[i + 1] / m[i], h = Math.hypot(a, b);
+    if (h > 3) { t[i] = 3 * a / h * m[i]; t[i + 1] = 3 * b / h * m[i]; }
+  }
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < n - 1; i++) d += ` C${pts[i][0] + dx[i] / 3},${pts[i][1] + t[i] * dx[i] / 3} ${pts[i + 1][0] - dx[i] / 3},${pts[i + 1][1] - t[i + 1] * dx[i] / 3} ${pts[i + 1][0]},${pts[i + 1][1]}`;
+  return d;
+}
+
 export function TrendChart({ rows, refRange, onlyTotal }) {
   const [boxRef, W] = useWidth();
   const [tip, setTip] = useState(null);
@@ -251,8 +269,8 @@ export function TrendChart({ rows, refRange, onlyTotal }) {
           {ticks.map(t => <g key={t}><line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke={t === 0 ? BASE : GRID} /><text x={L - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill={AXIS}>{t} h</text></g>)}
           {W >= 420 && <text x={W - R - 8} y={y(refRange.max) + 15} textAnchor="end" fontSize="11" fontWeight="600" fill="#4B3F94">Referencia {refRange.min}–{refRange.max} h</text>}
           {[...series].reverse().map(s => runs.map((run, k) => {
-            const pts = run.map(p => `${p.x},${y(p.r[s.key] / 60)}`);
-            return run.length > 1 && <polyline key={`${s.key}${k}`} points={pts.join(' ')} fill="none" stroke={s.color} strokeWidth={s.w} strokeLinejoin="round" strokeLinecap="round" />;
+            const pts = run.map(p => [p.x, y(p.r[s.key] / 60)]);
+            return run.length > 1 && <path key={`${s.key}${k}`} d={smoothPath(pts)} fill="none" stroke={s.color} strokeWidth={s.w} strokeLinejoin="round" strokeLinecap="round" />;
           }))}
           {[...series].reverse().map(s => withData.map(p => (s.key === 'total' || slot >= 14 || run1(runs, p)) && <circle key={`${s.key}${p.i}`} cx={p.x} cy={y(p.r[s.key] / 60)} r={s.key === 'total' ? (slot < 14 ? 3 : 4.5) : (slot < 14 ? 2 : 3)} fill={s.color} stroke="#fff" strokeWidth={slot < 14 ? 0 : 1.5} />))}
           {rows.map((r, i) => (
