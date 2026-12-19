@@ -29,7 +29,7 @@ function renderReminder({ babyName, title, dueDate, dueTime, daysLeft, babyId, e
   const unsub = `${env.APP_URL}/api/unsubscribe?t=${unsubToken(babyId, email)}`;
   const html = `<!doctype html><html lang="es"><body style="margin:0;background:#FBF7F2;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#26323A">
 <div style="max-width:480px;margin:0 auto;padding:24px 16px">
- <div style="font-size:13px;font-weight:600;color:#5B6670">Diario de hitos</div>
+ <div style="font-size:13px;font-weight:600;color:#5B6670">Diario de un bebé</div>
  <div style="margin-top:12px;background:#F9DCC4;border-radius:16px;padding:18px">
   <div style="font-size:12px;font-weight:600;color:#7A3E1D">Próximo control · ${esc(babyName)}</div>
   <div style="font-size:20px;font-weight:700;color:#3B2616;margin-top:4px">${esc(when)}: ${esc(title)}</div>

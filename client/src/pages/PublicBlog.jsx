@@ -15,7 +15,7 @@ export default function PublicBlog() {
   const photo = (pid, full) => `/api/public/${encodeURIComponent(slug)}/photo/${pid}${full ? '?full=1' : ''}`;
 
   useEffect(() => {
-    document.title = 'Diario de hitos';
+    document.title = 'Diario de un bebé';
     const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex,nofollow'; document.head.appendChild(m);
     setD(null); setMissing(false);
     api(`/public/${encodeURIComponent(slug)}/blog${id ? '/' + id : ''}`).then(setD).catch(() => setMissing(true));
@@ -31,7 +31,7 @@ export default function PublicBlog() {
   // Al cambiar entre la lista y una entrada, `d` aún trae los datos de la pantalla anterior hasta que llega la nueva respuesta
   if (!d || (id ? !d.post : !d.items)) return null;
   const back = `/b/${encodeURIComponent(slug)}`;
-  const foot = <div className="flex flex-col items-center gap-2 pb-10 pt-10 text-center text-xs text-muted"><LogoMark size={36} /><p>Solo se muestra lo que su familia eligió compartir.<br />Hecho con Diario de hitos</p></div>;
+  const foot = <div className="flex flex-col items-center gap-2 pb-10 pt-10 text-center text-xs text-muted"><LogoMark size={36} /><p>Solo se muestra lo que su familia eligió compartir.<br />Hecho con Diario de un bebé</p></div>;
 
   if (id) {
     const p = d.post, inText = new Set(photoIdsIn(p.body)), rest = p.photos.filter(x => !inText.has(x) && x !== p.cover_id);
