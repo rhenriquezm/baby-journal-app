@@ -68,10 +68,16 @@ router.post('/google', limiter, async (req, res, next) => {
     catch (e) { console.error('[google]', e.message); return res.status(401).json({ error: 'No se pudo verificar tu cuenta de Google.' }); }
     let [[u]] = await db.query('SELECT id, email FROM users WHERE google_sub = ?', [g.sub]);
     if (!u) {
-      [[u]] = await db.query('SELECT id, email, google_sub FROM users WHERE email = ?', [g.email]);
+      [[u]] = await db.query('SELECT id, email, google_sub, email_verified_at FROM users WHERE email = ?', [g.email]);
       if (u) {
         // Misma persona: Google confirmó que el correo es suyo, se vincula a la cuenta existente
         if (u.google_sub && u.google_sub !== g.sub) return res.status(409).json({ error: 'Ese correo ya está vinculado a otra cuenta de Google.' });
+        // Si la cuenta se creó por registro sin verificar el correo, quien la creó pudo no ser el dueño del correo:
+        // se anulan su contraseña y sus sesiones para que no conserve acceso (pre-hijacking)
+        if (!u.email_verified_at) {
+          await db.query('UPDATE users SET password_hash = NULL WHERE id = ?', [u.id]);
+          await db.query('DELETE FROM sessions WHERE user_id = ?', [u.id]);
+        }
         await db.query('UPDATE users SET google_sub = ?, email_verified_at = COALESCE(email_verified_at, NOW()) WHERE id = ?', [g.sub, u.id]);
       } else {
         if (process.env.ALLOW_REGISTRATION === 'false') return res.status(403).json({ error: 'El registro está cerrado. Pide a quien administra el diario que cree tu cuenta.' });
