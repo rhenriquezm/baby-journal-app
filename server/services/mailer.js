@@ -97,4 +97,39 @@ async function sendInvitation(to, { replyTo, ...data }) {
   const m = renderInvitation(data);
   await getTransport().sendMail({ from: env.MAIL_FROM, to, replyTo: replyTo || undefined, subject: m.subject, html: m.html, text: m.text });
 }
-module.exports = { sendReminder, sendInvitation, renderInvitation, readUnsubToken, esc };
+
+// Aviso para quien administra el diario: un invitado respondió a la invitación.
+const VERB = { yes: ['confirmó que va', '#D7F2E6', '#1F6049'], maybe: ['respondió «quizás»', '#FFF1C2', '#7A5A00'], no: ['no podrá ir', '#FFDCE7', '#94304F'] };
+function renderRsvpNotice({ babyName, event, eventId, guestName, status, partySize, note, totals }) {
+  const [verb, bg, ink] = VERB[status] || VERB.maybe;
+  const F = "'Google Sans','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+  const link = `${env.APP_URL}/cumpleanos/${eventId}`;
+  const whenLong = event.time ? `${longDate(event.date)} · ${event.time} h` : longDate(event.date);
+  const people = status === 'yes' && partySize > 1 ? ` (${partySize} personas)` : '';
+  const sum = `${totals.yes} ${totals.yes === 1 ? 'persona confirmada' : 'personas confirmadas'} · ${totals.maybe} quizás · ${totals.no} no pueden · ${totals.pending} sin responder`;
+  const subject = `${guestName} ${verb}${people ? ' ' + people.trim() : ''}: ${event.title}`;
+  const html = `<!doctype html><html lang="es"><body style="margin:0;background:#FFFAF5;font-family:${F};color:#2E3445">
+<div style="background:#FFFAF5;padding:28px 14px">
+ <div style="max-width:480px;margin:0 auto">
+  <div style="padding:0 6px 14px"><span style="display:inline-block;background:#E9E1FB;color:#4B3F94;font-size:13px;font-weight:700;padding:7px 14px;border-radius:999px">Diario de un bebé</span></div>
+  <div style="background:#FFFFFF;border:1px solid #F0E4EC;border-radius:24px;padding:22px">
+   <div style="background:${bg};border-radius:18px;padding:22px 20px;text-align:center">
+    <div style="font-size:22px;line-height:1.25;font-weight:700;color:${ink}">${esc(guestName)} ${verb}${esc(people)}</div>
+    <div style="font-size:15px;color:${ink};margin-top:8px">${esc(event.title)}</div>
+    <div style="font-size:13px;color:${ink};margin-top:4px;opacity:.85">${esc(whenLong)}</div>
+   </div>
+   ${note ? `<p style="font-size:15px;line-height:1.55;margin:18px 4px 0;background:#F6F0FB;border-radius:14px;padding:12px 14px">“${esc(note).replace(/\r?\n/g, '<br>')}”</p>` : ''}
+   <p style="font-size:14px;color:#5E6578;margin:18px 4px 0;text-align:center">${esc(sum)}</p>
+   <p style="text-align:center;margin:22px 0 4px"><a href="${link}" style="display:inline-block;background:#5A67D8;color:#FFFFFF;text-decoration:none;font-size:16px;font-weight:700;padding:14px 28px;border-radius:999px">Ver los invitados</a></p>
+  </div>
+  <p style="font-size:12px;color:#5E6578;text-align:center;line-height:1.6;margin:18px 8px 0">Recibes este aviso porque administras el diario de ${esc(babyName)}.</p>
+ </div>
+</div></body></html>`;
+  const text = `${guestName} ${verb}${people}\n${event.title} · ${whenLong}\n${note ? `\n“${note}”\n` : ''}\n${sum}\n\nVer los invitados: ${link}\n`;
+  return { subject, html, text };
+}
+async function sendRsvpNotice(to, data) {
+  const m = renderRsvpNotice(data);
+  await getTransport().sendMail({ from: env.MAIL_FROM, to, subject: m.subject, html: m.html, text: m.text });
+}
+module.exports = { sendReminder, sendInvitation, sendRsvpNotice, renderInvitation, renderRsvpNotice, readUnsubToken, esc };
