@@ -9,7 +9,7 @@ const dayDiff = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + '
 
 async function run(now = new Date()) {
   const today = ymd(now);
-  const [rows] = await db.query(`SELECT r.id, r.baby_id, r.title, r.due_date, r.due_time, r.days_before, r.recipients, b.name AS baby_name
+  const [rows] = await db.query(`SELECT r.id, r.baby_id, r.title, r.due_date, r.due_time, r.notes, r.days_before, r.recipients, b.name AS baby_name
     FROM reminders r JOIN babies b ON b.id = r.baby_id WHERE r.enabled = 1 AND r.sent_at IS NULL`);
   let sent = 0;
   for (const r of rows) {
@@ -25,7 +25,7 @@ async function run(now = new Date()) {
     const to = r.recipients.split(',').filter(e => e && !blocked.has(e));
     let ok = true;
     for (const email of to) {
-      try { await sendReminder(email, { babyName: r.baby_name, title: r.title, dueDate: r.due_date, dueTime: r.due_time ? String(r.due_time).slice(0, 5) : null, daysLeft: left, babyId: r.baby_id }); sent++; }
+      try { await sendReminder(email, { babyName: r.baby_name, title: r.title, dueDate: r.due_date, dueTime: r.due_time ? String(r.due_time).slice(0, 5) : null, notes: r.notes, daysLeft: left, babyId: r.baby_id }); sent++; }
       catch (e) { ok = false; console.error(`[alertas] fallo enviando a ${email}:`, e.message); }
     }
     if (ok) for (const d of reached) await db.query('INSERT IGNORE INTO reminder_sends (reminder_id, days_before) VALUES (?, ?)', [r.id, d]);

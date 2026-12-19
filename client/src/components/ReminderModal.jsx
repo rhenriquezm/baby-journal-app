@@ -12,8 +12,8 @@ export default function ReminderModal({ reminder, preset, onClose }) {
   const editing = !!reminder;
   const { baby, members, user, loadData } = useApp();
   const [f, setF] = useState(editing
-    ? { enabled: reminder.enabled, title: reminder.title, due_date: reminder.due_date, due_time: reminder.due_time || '', days: reminder.days_before, recipients: reminder.recipients }
-    : { enabled: true, title: preset?.title || 'Próximo control', due_date: preset?.due_date || '', due_time: preset?.due_time || '', days: [7, 1], recipients: [user.email] });
+    ? { enabled: reminder.enabled, title: reminder.title, due_date: reminder.due_date, due_time: reminder.due_time || '', notes: reminder.notes || '', days: reminder.days_before, recipients: reminder.recipients }
+    : { enabled: true, title: preset?.title || 'Próximo control', due_date: preset?.due_date || '', due_time: preset?.due_time || '', notes: '', days: [7, 1], recipients: [user.email] });
   const [newMail, setNewMail] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -32,7 +32,7 @@ export default function ReminderModal({ reminder, preset, onClose }) {
     if (!f.days.length) return setErr('Elige al menos una anticipación.');
     setBusy(true);
     try {
-      const body = { enabled: f.enabled, title: f.title, due_date: f.due_date, due_time: f.due_time || null, days_before: f.days, recipients: f.recipients };
+      const body = { enabled: f.enabled, title: f.title, due_date: f.due_date, due_time: f.due_time || null, notes: f.notes.trim() || null, days_before: f.days, recipients: f.recipients };
       await api(editing ? `/babies/${baby.id}/reminders/${reminder.id}` : `/babies/${baby.id}/reminders`, editing ? 'PUT' : 'POST', body);
       await loadData(); onClose();
     } catch (e) { setErr(e.message); setBusy(false); }
@@ -59,6 +59,11 @@ export default function ReminderModal({ reminder, preset, onClose }) {
           </div>
           {f.due_date && <div className="mt-2 text-[13px] text-muted">{fmtLong(f.due_date)}{f.due_time ? ` · ${f.due_time} h` : ''}</div>}
         </div>
+
+        <Field label="Notas y preguntas para la consulta (opcional)">
+          <textarea className={`${inputCls} min-h-28 py-3`} value={f.notes} maxLength={3000} placeholder={'Una por línea. Ej:\n¿Cuándo empezar con sólidos?\nConsultar por el sueño'} onChange={e => setF({ ...f, notes: e.target.value })} />
+          <span className="mt-1.5 block text-[12px] leading-snug text-muted">Las verás en el aviso por correo para no olvidarlas.</span>
+        </Field>
 
         <div>
           <div className="mb-3 text-[13px] font-semibold text-muted">Avisar con anticipación</div>

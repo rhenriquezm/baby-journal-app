@@ -40,6 +40,7 @@ export default function Alerta() {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2"><span className="break-words text-[15px] font-bold">{r.title}</span><Pill tone="peach">{faltan(r.due_date)}</Pill></div>
               <div className="mt-1 text-sm text-muted">{fmtDayYear(r.due_date)}{r.due_time && <span className="font-semibold text-ink/80"> · {r.due_time} h</span>}</div>
+              {r.notes && <div className="mt-2 rounded-2xl bg-sand/80 px-3.5 py-2.5"><div className="text-[12px] font-bold uppercase tracking-wide text-lilac-ink">Para consultar</div><p className="mt-1 whitespace-pre-line break-words text-[14px] leading-snug text-ink/85">{r.notes}</p></div>}
               <div className="mt-1.5 text-[13px] font-semibold text-mist-ink">
                 {r.enabled ? `Avisa ${r.days_before.map(dias).join(', ').replace(/, ([^,]*)$/, ' y $1')} antes · ${r.recipients.length} ${r.recipients.length === 1 ? 'persona' : 'personas'}` : 'Sin aviso por correo'}
               </div>

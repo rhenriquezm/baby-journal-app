@@ -21,7 +21,8 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 function longDate(ymd) { const [y, m, d] = ymd.split('-').map(Number); const dt = new Date(y, m - 1, d); return `${DIAS[dt.getDay()]} ${d} de ${MESES[m - 1]} de ${y}`; }
 
-function renderReminder({ babyName, title, dueDate, dueTime, daysLeft, babyId, email, test }) {
+function renderReminder({ babyName, title, dueDate, dueTime, notes, daysLeft, babyId, email, test }) {
+  const lines = String(notes || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean).slice(0, 30);
   const whenLong = dueTime ? `${longDate(dueDate)} · ${dueTime} h` : longDate(dueDate);
   const when = daysLeft <= 0 ? 'Es hoy' : daysLeft === 1 ? 'Es mañana' : `En ${daysLeft} días`;
   const subject = `${test ? '[Prueba] ' : ''}${when}: ${title} de ${babyName}`;
@@ -41,12 +42,13 @@ function renderReminder({ babyName, title, dueDate, dueTime, daysLeft, babyId, e
     <div style="font-size:22px;line-height:1.25;font-weight:700;color:#4A2412;margin-top:8px">${esc(when)}: ${esc(title)}</div>
     <div style="margin-top:12px"><span style="display:inline-block;background:#FFFFFF;color:#8A4220;font-size:14px;font-weight:600;padding:7px 14px;border-radius:999px">${esc(whenLong)}</span></div>
    </div>
+   ${lines.length ? `<div style="margin-top:16px;background:#F6F0FB;border-radius:18px;padding:16px 18px"><div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#4B3F94">Para consultar con el doctor</div>${lines.map(l => `<div style="font-size:15px;line-height:1.45;color:#2E3445;margin-top:8px">• ${esc(l)}</div>`).join('')}</div>` : ''}
    <p style="text-align:center;margin:24px 0 6px"><a href="${link}" style="display:inline-block;background:#5A67D8;color:#FFFFFF;text-decoration:none;font-size:16px;font-weight:700;padding:15px 30px;border-radius:999px">Ver el historial</a></p>
   </div>
   <p style="font-size:12px;color:#5E6578;text-align:center;line-height:1.6;margin:18px 8px 0">Recibes este aviso porque estás en la lista de ${esc(babyName)}.<br><a href="${unsub}" style="color:#5E6578">Dejar de recibir estos avisos</a></p>
  </div>
 </div></body></html>`;
-  const text = `${when}: ${title} de ${babyName}\n${whenLong}\n\nVer el historial: ${link}\n\nDejar de recibir estos avisos: ${unsub}\n`;
+  const text = `${when}: ${title} de ${babyName}\n${whenLong}\n${lines.length ? `\nPara consultar con el doctor:\n${lines.map(l => '- ' + l).join('\n')}\n` : ''}\nVer el historial: ${link}\n\nDejar de recibir estos avisos: ${unsub}\n`;
   return { subject, html, text, unsub };
 }
 

@@ -261,6 +261,12 @@ call "hora inválida → 400" 400 -b "$TMP/a" -H "$J" -d '{"enabled":true,"title
 call "cambiar y quitar la hora" 200 -b "$TMP/a" -H "$J" -X PUT -d '{"enabled":true,"title":"Control con hora","due_date":"2027-06-10","due_time":null,"days_before":[1],"recipients":["ci@example.com"]}' "$B/api/babies/$BID/reminders/$RT"; pj "assert d['due_time'] is None" "sin hora"
 call "borrar el aviso con hora" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/reminders/$RT"
 
+echo "Notas del control programado"
+call "control programado con notas" 201 -b "$TMP/a" -H "$J" -d '{"enabled":false,"title":"Pediatra","due_date":"2027-03-01","notes":"¿Sólidos?\nPreguntar por el sueño","days_before":[1],"recipients":["a@example.com"]}' "$B/api/babies/$BID/reminders"; RN=$(field "['id']"); has 'Preguntar por el sueño' "devuelve las notas"
+call "listar con notas" 200 -b "$TMP/a" "$B/api/babies/$BID/reminders"; has 'Sólidos' "las notas se listan"
+call "editar y quitar notas" 200 -b "$TMP/a" -H "$J" -X PUT -d '{"enabled":false,"title":"Pediatra","due_date":"2027-03-01","notes":"","days_before":[1],"recipients":["a@example.com"]}' "$B/api/babies/$BID/reminders/$RN"; has '"notes":""' "notas vacías"
+call "borrar control con notas" 200 -b "$TMP/a" -H "$J" -X DELETE -d '{}' "$B/api/babies/$BID/reminders/$RN"
+
 echo "Login con Google (sin configurar)"
 call "la configuración no expone ningún ID" 200 "$B/api/auth/config"; has '"google_client_id":null' "Google desactivado por defecto"
 call "Google sin configurar → 404" 404 -H "$J" -d '{"credential":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}' "$B/api/auth/google"

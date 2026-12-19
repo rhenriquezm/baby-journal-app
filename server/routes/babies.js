@@ -105,25 +105,25 @@ router.delete('/:babyId/milestones/:id', requireMembership(EDIT), wrap(async (re
 // ---- Próximos controles (cada uno con su aviso por correo)
 const MAX_REMINDERS = 20;
 const toReminder = (r) => ({
-  id: r.id, checkup_id: r.checkup_id, title: r.title, due_date: r.due_date, due_time: r.due_time ? String(r.due_time).slice(0, 5) : null, enabled: !!r.enabled,
+  id: r.id, checkup_id: r.checkup_id, title: r.title, due_date: r.due_date, due_time: r.due_time ? String(r.due_time).slice(0, 5) : null, notes: r.notes || '', enabled: !!r.enabled,
   days_before: r.days_before.split(',').map(Number).filter(n => !Number.isNaN(n)),
   recipients: r.recipients.split(',').filter(Boolean),
 });
 const listReminders = async (babyId) => {
-  const [rows] = await db.query('SELECT id, checkup_id, title, due_date, due_time, days_before, recipients, enabled FROM reminders WHERE baby_id = ? AND sent_at IS NULL ORDER BY due_date, due_time, id', [babyId]);
+  const [rows] = await db.query('SELECT id, checkup_id, title, due_date, due_time, notes, days_before, recipients, enabled FROM reminders WHERE baby_id = ? AND sent_at IS NULL ORDER BY due_date, due_time, id', [babyId]);
   return rows.map(toReminder);
 };
 const getReminder = async (babyId, id) => {
-  const [[r]] = await db.query('SELECT id, checkup_id, title, due_date, due_time, days_before, recipients, enabled FROM reminders WHERE id = ? AND baby_id = ?', [id, babyId]);
+  const [[r]] = await db.query('SELECT id, checkup_id, title, due_date, due_time, notes, days_before, recipients, enabled FROM reminders WHERE id = ? AND baby_id = ?', [id, babyId]);
   return r ? toReminder(r) : null;
 };
 const reminderBody = z.object({
-  enabled: z.boolean(), title: z.string().trim().min(1).max(200), due_date: date, due_time: hour.nullish(),
+  enabled: z.boolean(), title: z.string().trim().min(1).max(200), due_date: date, due_time: hour.nullish(), notes: z.string().trim().max(3000).nullish(),
   days_before: z.array(z.number().int().min(0).max(90)).max(6),
   recipients: z.array(z.string().email().max(255)).min(1).max(10),
 });
 const reminderCols = (d) => ({
-  title: d.title, due_date: d.due_date, due_time: d.due_time || null, enabled: d.enabled ? 1 : 0,
+  title: d.title, due_date: d.due_date, due_time: d.due_time || null, notes: d.notes || null, enabled: d.enabled ? 1 : 0,
   days_before: [...new Set(d.days_before)].sort((a, b) => b - a).join(',') || '1', recipients: [...new Set(d.recipients)].join(','),
 });
 // Un aviso ligado a un control (se crea o se mueve junto con él)
@@ -145,8 +145,8 @@ router.post('/:babyId/reminders', requireMembership(EDIT), wrap(async (req, res)
   const babyId = +req.params.babyId;
   if ((await listReminders(babyId)).length >= MAX_REMINDERS) return res.status(400).json({ error: `Puedes tener hasta ${MAX_REMINDERS} controles programados.` });
   const c = reminderCols(p.data);
-  const [r] = await db.query('INSERT INTO reminders (baby_id, title, due_date, due_time, days_before, recipients, enabled) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    [babyId, c.title, c.due_date, c.due_time, c.days_before, c.recipients, c.enabled]);
+  const [r] = await db.query('INSERT INTO reminders (baby_id, title, due_date, due_time, notes, days_before, recipients, enabled) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    [babyId, c.title, c.due_date, c.due_time, c.notes, c.days_before, c.recipients, c.enabled]);
   res.status(201).json(await getReminder(babyId, r.insertId));
 }));
 
@@ -158,8 +158,8 @@ router.put('/:babyId/reminders/:id', requireMembership(EDIT), wrap(async (req, r
   // Si se cambia la fecha, los avisos ya enviados dejan de valer para la nueva fecha
   const prev = await getReminder(babyId, id);
   if (!prev) return res.status(404).json({ error: 'No encontrado' });
-  await db.query('UPDATE reminders SET title = ?, due_date = ?, due_time = ?, days_before = ?, recipients = ?, enabled = ?, sent_at = NULL WHERE id = ? AND baby_id = ?',
-    [c.title, c.due_date, c.due_time, c.days_before, c.recipients, c.enabled, id, babyId]);
+  await db.query('UPDATE reminders SET title = ?, due_date = ?, due_time = ?, notes = ?, days_before = ?, recipients = ?, enabled = ?, sent_at = NULL WHERE id = ? AND baby_id = ?',
+    [c.title, c.due_date, c.due_time, c.notes, c.days_before, c.recipients, c.enabled, id, babyId]);
   if (prev.due_date !== c.due_date) await db.query('DELETE FROM reminder_sends WHERE reminder_id = ?', [id]);
   res.json(await getReminder(babyId, id));
 }));
@@ -175,7 +175,7 @@ router.post('/:babyId/reminders/:id/test', requireMembership(EDIT), wrap(async (
   if (!r) return res.status(404).json({ error: 'No encontrado' });
   const [[b]] = await db.query('SELECT name FROM babies WHERE id = ?', [+req.params.babyId]);
   const left = Math.round((new Date(r.due_date + 'T00:00:00') - new Date(new Date().toDateString())) / 864e5);
-  try { await sendReminder(req.user.email, { babyName: b.name, title: r.title, dueDate: r.due_date, dueTime: r.due_time, daysLeft: left, babyId: +req.params.babyId, test: true }); }
+  try { await sendReminder(req.user.email, { babyName: b.name, title: r.title, dueDate: r.due_date, dueTime: r.due_time, notes: r.notes, daysLeft: left, babyId: +req.params.babyId, test: true }); }
   catch (e) { console.error(e); return res.status(502).json({ error: 'No se pudo enviar: revisa la configuración SMTP' }); }
   res.json({ ok: true });
 }));
