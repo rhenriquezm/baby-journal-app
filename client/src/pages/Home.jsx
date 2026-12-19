@@ -5,6 +5,7 @@ import { ageLong, ageShort, cm, cap, daysBetween, fmtDay, fmtWeekday, kg, mes, t
 import { BabySwitcher } from '../components/Layout.jsx';
 import { Card, ConfirmModal, H1, H2, IconBox, Icon, PhotoSlot, Pill, inputCls, toneFor } from '../components/ui.jsx';
 import PhotoViewer from '../components/PhotoViewer.jsx';
+import HomeSummary from '../components/HomeSummary.jsx';
 import AddMilestone from '../components/AddMilestone.jsx';
 import { api, photoSrc } from '../lib/api.js';
 
@@ -136,10 +137,11 @@ export default function Home() {
         <div className="w-[360px] flex-none pt-14"><NextCheckup /></div>
       </header>
 
-      <div className="mt-7 grid gap-7 lg:mt-10">
+      <div className="mt-7 grid gap-7 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] lg:items-start lg:gap-10">
         <div className="lg:hidden"><NextCheckup /></div>
+        <div className="lg:sticky lg:top-6 lg:order-last lg:col-start-2 lg:row-span-2 lg:row-start-1"><HomeSummary /></div>
 
-        <section className="mx-auto w-full min-w-0 max-w-[900px]">
+        <section className="mx-auto w-full min-w-0 max-w-[900px] lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:mx-0">
           <div className="mb-4 flex items-center justify-between">
             <H2>Línea de tiempo</H2>
             <button onClick={() => setShowFilter(!showFilter)} aria-expanded={showFilter} className="min-h-11 px-1 text-sm font-semibold text-brand">Filtrar{activeCount > 0 && <span className="ml-1.5 rounded-full bg-brand px-2 py-0.5 text-xs text-white">{activeCount}</span>}</button>
@@ -186,16 +188,16 @@ export default function Home() {
           ) : (
             <div className="flex flex-col">
               <div className="relative">
-                <div aria-hidden="true" className="absolute bottom-0 left-[11px] top-3 w-0.5 rounded-full bg-gradient-to-b from-pink via-lilac to-mist md:left-1/2 md:-translate-x-1/2" />
+                <div aria-hidden="true" className="absolute bottom-0 left-[11px] top-3 w-0.5 rounded-full bg-gradient-to-b from-pink via-lilac to-mist md:left-1/2 md:-translate-x-1/2 lg:left-[11px] lg:translate-x-0" />
                 {groups.map(g => <div key={g.key} className="relative pb-2">
-                  <h3 data-month={g.key} className="relative z-10 mb-4 w-fit scroll-mt-24 rounded-full border border-line bg-white px-4 py-1.5 font-display text-sm font-medium text-muted shadow-sm md:mx-auto">{cap(mes(g.key + '-01'))} {g.key.slice(0, 4)}</h3>
+                  <h3 data-month={g.key} className="relative z-10 mb-4 w-fit scroll-mt-24 rounded-full border border-line bg-white px-4 py-1.5 font-display text-sm font-medium text-muted shadow-sm md:mx-auto lg:mx-0">{cap(mes(g.key + '-01'))} {g.key.slice(0, 4)}</h3>
                   {g.items.map(i => {
                     const right = (order.get(i.id) ?? 0) % 2 === 1;
                     return (
-                      <div key={i.id} className="relative pb-7 pl-10 md:grid md:grid-cols-2 md:gap-x-12 md:pl-0">
-                        <span aria-hidden="true" className={`absolute left-0 top-1 z-10 size-6 rounded-full border-4 border-cream shadow-sm md:left-1/2 md:-translate-x-1/2 ${right ? 'bg-brand' : 'bg-[#E58AA3]'}`} />
-                        <div className={`min-w-0 ${right ? 'md:col-start-2' : 'md:col-start-1'}`}>
-                          <div className={`mb-2 font-display text-lg font-semibold ${right ? 'text-brand' : 'text-pink-ink'} ${right ? '' : 'md:text-right'}`}>{fmtDay(i.date)}{i.time && <span className="font-sans text-sm font-semibold opacity-80"> · {i.time}</span>}</div>
+                      <div key={i.id} className="relative pb-7 pl-10 md:grid md:grid-cols-2 md:gap-x-12 md:pl-0 lg:block lg:pl-10">
+                        <span aria-hidden="true" className={`absolute left-0 top-1 z-10 size-6 rounded-full border-4 border-cream shadow-sm md:left-1/2 md:-translate-x-1/2 lg:left-0 lg:translate-x-0 ${right ? 'bg-brand' : 'bg-[#E58AA3]'}`} />
+                        <div className={`min-w-0 ${right ? 'md:col-start-2' : 'md:col-start-1'} lg:col-start-auto`}>
+                          <div className={`mb-2 font-display text-lg font-semibold ${right ? 'text-brand' : 'text-pink-ink'} ${right ? '' : 'md:text-right lg:text-left'}`}>{fmtDay(i.date)}{i.time && <span className="font-sans text-sm font-semibold opacity-80"> · {i.time}</span>}</div>
                           {i.type === 'm' ? milestoneCard(i) : checkupCard(i)}
                         </div>
                       </div>
