@@ -172,10 +172,10 @@ export default function Sueno() {
               <DayDetail day={selDay} row={weekRows.find(r => r.day === selDay) || { total: 0 }} segs={segs} today={today} nowMin={nowMin} piece={selPiece} onPiece={(piece) => setSel({ day: selDay, piece: selPiece === piece ? null : piece })} />
             </Card>
             <Card className="mb-5 px-3 pb-4 pt-4 sm:px-5">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1"><div className="text-[15px] font-bold">Horarios en 24 horas</div><Legend /></div>
-              <div className="mt-3"><Timeline rows={rows} segs={segs} sel={blk} onSel={setBlk} /></div>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1"><div className="text-[15px] font-bold">Horarios en 24 horas</div><Legend awake /></div>
+              <div className="mt-3"><Timeline rows={rows} segs={segs} sel={blk} onSel={setBlk} today={today} nowMin={nowMin} /></div>
               <BlockInfo g={blockSeg} />
-              <p className="mt-2 px-1 text-[12px] leading-snug text-muted">El fondo más oscuro marca la noche (00:00–06:00 y 19:00–24:00).</p>
+              <p className="mt-2 px-1 text-[12px] leading-snug text-muted">En gris, el tiempo despierto. El fondo más oscuro marca la noche (00:00–06:00 y 19:00–24:00).</p>
             </Card>
           </>}
 

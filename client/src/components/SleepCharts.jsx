@@ -144,7 +144,7 @@ export function DayDetail({ day, row, segs, today, nowMin, piece, onPiece }) {
 
 const compact = (m) => { m = Math.round(m); if (m < 60) return `${m} min`; const h = Math.floor(m / 60), r = m % 60; return r ? `${h} h ${r}` : `${h} h`; };
 
-export function Timeline({ rows, segs, sel, onSel }) {
+export function Timeline({ rows, segs, sel, onSel, today, nowMin }) {
   const [boxRef, W] = useWidth();
   const L = 46, R = 6, T = 22;
   const rh = rows.length <= 7 ? 40 : rows.length <= 14 ? 30 : 19, bh = rows.length <= 7 ? 30 : rows.length <= 14 ? 22 : 14;
@@ -154,6 +154,8 @@ export function Timeline({ rows, segs, sel, onSel }) {
   const hours = Array.from({ length: 13 }, (_, i) => i * 2);
   const wide = W >= 640;
   const key = (g) => `${g.day}-${g.kind}-${g.from}`;
+  // Tramos despierto: los huecos entre sueños de cada día (hoy solo hasta ahora)
+  const awake = useMemo(() => rows.flatMap(r => dayPieces(r.day, segs, r.day === today ? nowMin : null).filter(p => p.kind === 'awake').map(p => ({ ...p, day: r.day }))), [rows, segs, today, nowMin]);
   return (
     <div ref={boxRef}>
       {W > 0 && (
@@ -164,6 +166,15 @@ export function Timeline({ rows, segs, sel, onSel }) {
           {hours.map(h => <g key={h}><line x1={x(h * 60)} x2={x(h * 60)} y1={T - 4} y2={H - 2} stroke={h === 0 || h === 24 ? BASE : GRID} />
             <text x={x(h * 60)} y={13} textAnchor={wide ? (h === 0 ? 'start' : h === 24 ? 'end' : 'middle') : 'middle'} fontSize={wide ? 11 : 10} fill={AXIS}>{wide ? `${String(h).padStart(2, '0')}:00` : String(h).padStart(2, '0')}</text></g>)}
           {rows.map((r, i) => <text key={r.day} x={L - 7} y={T + i * rh + rh / 2 + 4} textAnchor="end" fontSize="11" fill={AXIS}>{wd(r.day)} {dnum(r.day)}</text>)}
+          {awake.filter(a => a.day in idx).map(a => {
+            const top = T + idx[a.day] * rh + (rh - bh) / 2, w = Math.max(4, x(a.to) - x(a.from) - 1);
+            return (
+              <g key={`aw-${a.day}-${a.from}`} aria-hidden="true">
+                <rect x={x(a.from)} y={top} width={w} height={bh} rx={Math.min(bh / 2, 10)} fill={AWAKE} />
+                {w >= 44 && bh >= 22 && <text x={x(a.from) + w / 2} y={top + bh / 2 + 4} textAnchor="middle" fontSize="11" fontWeight="600" fill={AXIS}>{compact(a.to - a.from)}</text>}
+              </g>
+            );
+          })}
           {segs.filter(g => g.day in idx).map(g => {
             const top = T + idx[g.day] * rh + (rh - bh) / 2, w = Math.max(6, x(g.to) - x(g.from) - 1);
             const on = sel === key(g), s = g.session;
