@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { api, photoSrc, uploadPhoto } from '../lib/api.js';
 import { useApp } from '../lib/store.jsx';
-import { Button, ErrorText, Modal } from './ui.jsx';
+import { Button, ConfirmModal, ErrorText, Modal } from './ui.jsx';
 
 export default function PhotoViewer({ milestone, onClose }) {
   const { baby, photosOf, coverId, canEdit, loadData } = useApp();
@@ -9,6 +9,7 @@ export default function PhotoViewer({ milestone, onClose }) {
   const [sel, setSel] = useState(0);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [askDel, setAskDel] = useState(false);
   const input = useRef();
   const cur = list[Math.min(sel, list.length - 1)];
   const act = async (fn) => { setErr(''); setBusy(true); try { await fn(); await loadData(); } catch (e) { setErr(e.message); } setBusy(false); };
@@ -41,7 +42,7 @@ export default function PhotoViewer({ milestone, onClose }) {
                 {coverId !== cur.id
                   ? <button className={chip} disabled={busy} onClick={() => act(() => api(`/babies/${baby.id}/photos/${cur.id}`, 'PATCH', { cover: true }))}>Usar como portada</button>
                   : <span className="flex min-h-11 items-center rounded-xl bg-mist px-4 text-sm font-bold text-mist-ink">Es la portada</span>}
-                <button className={`${chip} !text-red-700`} disabled={busy} onClick={() => confirm('¿Eliminar esta foto?') && act(() => api(`/babies/${baby.id}/photos/${cur.id}`, 'DELETE'))}>Eliminar</button>
+                <button className={`${chip} !text-red-700`} disabled={busy} onClick={() => setAskDel(true)}>Eliminar</button>
               </div>
             )}
             <input ref={input} type="file" accept="image/*" multiple hidden onChange={add} />
@@ -50,6 +51,7 @@ export default function PhotoViewer({ milestone, onClose }) {
         )}
         <ErrorText>{err}</ErrorText>
       </div>
+      {askDel && cur && <ConfirmModal title="Eliminar foto" onClose={() => setAskDel(false)} onConfirm={() => act(() => api(`/babies/${baby.id}/photos/${cur.id}`, 'DELETE'))}>¿Eliminar esta foto? No se puede deshacer.</ConfirmModal>}
     </Modal>
   );
 }

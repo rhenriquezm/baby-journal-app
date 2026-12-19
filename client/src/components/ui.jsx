@@ -103,7 +103,7 @@ export function Modal({ title, onClose, children }) {
   );
 }
 
-export function ConfirmModal({ title, children, confirmLabel = 'Eliminar', onConfirm, onClose }) {
+export function ConfirmModal({ title, children, confirmLabel = 'Eliminar', busyLabel = 'Eliminando…', danger = true, onConfirm, onClose }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const go = async () => { setBusy(true); setErr(''); try { await onConfirm(); onClose(); } catch (e) { setErr(e.message); setBusy(false); } };
@@ -113,7 +113,7 @@ export function ConfirmModal({ title, children, confirmLabel = 'Eliminar', onCon
       {err && <div className="mt-3"><ErrorText>{err}</ErrorText></div>}
       <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Button variant="ghost" onClick={onClose} disabled={busy}>Cancelar</Button>
-        <button onClick={go} disabled={busy} className="min-h-12 rounded-full bg-red-700 px-6 text-base font-bold text-white hover:bg-red-800 disabled:opacity-50">{busy ? 'Eliminando…' : confirmLabel}</button>
+        <button onClick={go} disabled={busy} className={`min-h-12 rounded-full px-6 text-base font-bold text-white disabled:opacity-50 ${danger ? 'bg-red-700 hover:bg-red-800' : 'bg-brand hover:bg-brand-dark'}`}>{busy ? busyLabel : confirmLabel}</button>
       </div>
     </Modal>
   );

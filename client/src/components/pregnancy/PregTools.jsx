@@ -16,6 +16,7 @@ export function KickCounter({ baby, d, canEdit, reload }) {
   const key = `kick:${baby.id}`;
   const [run, setRun] = useState(() => stored(key));   // { start: ms, count }
   const [del, setDel] = useState(null);
+  const [discard, setDiscard] = useState(false);
   const [err, setErr] = useState('');
   useTick(!!run);
   const save = (v) => { setRun(v); v ? localStorage.setItem(key, JSON.stringify(v)) : localStorage.removeItem(key); };
@@ -41,7 +42,7 @@ export function KickCounter({ baby, d, canEdit, reload }) {
             <Button variant="ghost" className="min-h-11 px-5 text-sm" onClick={() => save({ ...run, count: Math.max(0, run.count - 1) })}>Quitar una</Button>
             <Button className="min-h-11 px-5 text-sm" onClick={finish}>Terminar y guardar</Button>
           </div>
-          <button onClick={() => save(null)} className="mt-3 min-h-10 text-sm font-semibold text-muted">Descartar</button>
+          <button onClick={() => setDiscard(true)} className="mt-3 min-h-10 text-sm font-semibold text-muted">Descartar</button>
         </>}
         <ErrorText>{err}</ErrorText>
       </Card>
@@ -56,6 +57,7 @@ export function KickCounter({ baby, d, canEdit, reload }) {
         )}
       </Card>
       <p className="px-1 text-[12px] leading-snug text-muted">{NOTE}</p>
+      {discard && <ConfirmModal title="Descartar la sesión" confirmLabel="Descartar" busyLabel="Descartando…" onConfirm={() => save(null)} onClose={() => setDiscard(false)}>¿Descartar esta sesión sin guardarla? Se perderán las {run?.count} pataditas contadas.</ConfirmModal>}
       {del && <ConfirmModal title="Eliminar sesión" onConfirm={async () => { await api(`/babies/${baby.id}/pregnancy/kicks/${del.id}`, 'DELETE', {}); await reload(); }} onClose={() => setDel(null)}>¿Eliminar esta sesión de pataditas? No se puede deshacer.</ConfirmModal>}
     </div>
   );
@@ -124,6 +126,7 @@ export function ContractionTimer({ baby, d, canEdit, reload }) {
 /* ───────────── Bolso para la clínica ───────────── */
 export function BagList({ baby, d, canEdit, reload }) {
   const [text, setText] = useState({});
+  const [rm, setRm] = useState(null);
   const [err, setErr] = useState('');
   const url = `/babies/${baby.id}/pregnancy/bag`;
   const run = async (fn) => { setErr(''); try { await fn(); await reload(); } catch (e) { setErr(e.message); } };
@@ -149,7 +152,7 @@ export function BagList({ baby, d, canEdit, reload }) {
                   <input type="checkbox" checked={i.done} disabled={!canEdit} onChange={e => run(() => api(`${url}/${i.id}`, 'PATCH', { done: e.target.checked }))} className="size-5 flex-none accent-[#5A67D8]" />
                   <span className={`text-[15px] leading-snug ${i.done ? 'text-muted line-through' : ''}`}>{i.item}</span>
                 </label>
-                {canEdit && <button aria-label={`Quitar ${i.item}`} onClick={() => run(() => api(`${url}/${i.id}`, 'DELETE', {}))} className="flex size-10 flex-none items-center justify-center rounded-full text-muted hover:bg-sand"><Icon name="close" size={18} /></button>}
+                {canEdit && <button aria-label={`Quitar ${i.item}`} onClick={() => setRm(i)} className="flex size-10 flex-none items-center justify-center rounded-full text-muted hover:bg-sand"><Icon name="close" size={18} /></button>}
               </li>))}</ul>
             {canEdit && <form className="mt-2 flex gap-2" onSubmit={e => { e.preventDefault(); const t = (text[grp] || '').trim(); if (t) run(async () => { await api(url, 'POST', { grp, item: t }); setText({ ...text, [grp]: '' }); }); }}>
               <input className={`${inputCls} !min-h-11`} placeholder="Agregar a la lista" maxLength={160} value={text[grp] || ''} onChange={e => setText({ ...text, [grp]: e.target.value })} aria-label={`Agregar a ${g.label}`} />
@@ -158,6 +161,7 @@ export function BagList({ baby, d, canEdit, reload }) {
           </Card>
         );
       })}
+      {rm && <ConfirmModal title="Quitar de la lista" confirmLabel="Quitar" busyLabel="Quitando…" onConfirm={() => run(() => api(`${url}/${rm.id}`, 'DELETE', {}))} onClose={() => setRm(null)}>¿Quitar «{rm.item}» de la lista del bolso?</ConfirmModal>}
     </div>
   );
 }

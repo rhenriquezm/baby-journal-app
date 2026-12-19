@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { fmtDayYear, ageLong } from '../lib/dates.js';
 import { useApp } from '../lib/store.jsx';
-import { Button, Card, ErrorText, Field, H2, Icon, Modal, PageHeader, Pill, inputCls, initial } from '../components/ui.jsx';
+import { Button, Card, ConfirmModal, ErrorText, Field, H2, Icon, Modal, PageHeader, Pill, inputCls, initial } from '../components/ui.jsx';
 
 const ROLE = { owner: 'Dueño', editor: 'Editor', viewer: 'Lector' };
 
@@ -36,6 +36,7 @@ export default function Familia() {
   const [err, setErr] = useState('');
   const [ok, setOk] = useState('');
   const [del, setDel] = useState(false);
+  const [rm, setRm] = useState(null);
   if (!baby) return null;
   const owner = baby.role === 'owner';
   const invite = async (e) => {
@@ -55,7 +56,7 @@ export default function Familia() {
                 <span className="flex size-10 flex-none items-center justify-center rounded-full bg-peach font-bold text-peach-ink">{initial(m.email)}</span>
                 <div className="min-w-0 flex-1"><div className="truncate text-[15px] font-bold">{m.email}{m.id === user.id && <span className="font-medium text-muted"> (tú)</span>}</div></div>
                 <Pill className="flex-none" tone={m.role === 'owner' ? 'peach' : 'mist'}>{ROLE[m.role]}</Pill>
-                {owner && m.role !== 'owner' && <button onClick={() => remove(m.id)} className="min-h-11 px-2 text-sm font-semibold text-red-700">Quitar</button>}
+                {owner && m.role !== 'owner' && <button onClick={() => setRm(m)} className="min-h-11 px-2 text-sm font-semibold text-red-700">Quitar</button>}
               </Card>
             ))}
           </div>
@@ -87,6 +88,7 @@ export default function Familia() {
           <button onClick={onLogout} className="min-h-11 text-sm font-semibold text-muted underline lg:hidden">Cerrar sesión</button>
         </section>
       </div>
+      {rm && <ConfirmModal title="Quitar acceso" confirmLabel="Quitar acceso" busyLabel="Quitando…" onConfirm={() => remove(rm.id)} onClose={() => setRm(null)}>¿Quitar a {rm.email} del diario de {baby.name}? Dejará de poder verlo, pero puedes volver a invitarle cuando quieras.</ConfirmModal>}
       {del && <DeleteBabyModal baby={baby} onClose={() => setDel(false)} onDone={async () => {
         localStorage.removeItem('babyId');
         const list = await loadBabies();

@@ -3,12 +3,13 @@ import { Link } from 'react-router-dom';
 import { api, photoSrc, relativePhotoSrc, uploadPhoto } from '../lib/api.js';
 import { useApp } from '../lib/store.jsx';
 import PublicPage from '../components/PublicPage.jsx';
-import { Card, ErrorText, H2, Icon, PageHeader, Pill, Switch, inputCls } from '../components/ui.jsx';
+import { Card, ConfirmModal, ErrorText, H2, Icon, PageHeader, Pill, Switch, inputCls } from '../components/ui.jsx';
 
 export default function Publico() {
   const { baby, milestones, loadData, photos, coverId, canEdit } = useApp();
   const [pub, setPub] = useState(null);
   const [upCover, setUpCover] = useState(false);
+  const [ask, setAsk] = useState(null);   // { kind: 'cover' | 'on' | 'off' }
   const [prev, setPrev] = useState(null);
   const [msg, setMsg] = useState(null);
   const [consent, setConsent] = useState(false);
@@ -72,7 +73,7 @@ export default function Publico() {
           <Card className="space-y-5 p-5 lg:p-6">
             <div className="flex items-center justify-between gap-3">
               <div><div className="text-base font-bold">Compartir página pública</div><div className="mt-0.5 text-[13px] text-muted">{pub.active ? 'Cualquiera con el enlace puede verla' : 'Pausada: nadie puede verla'}</div></div>
-              <Switch checked={pub.active} label="Página pública activa" onChange={(v) => (owner && (!v || consent || pub.slug)) ? save({ ...pub, active: v }) : setErr(owner ? 'Marca la casilla de consentimiento para activarla.' : 'Solo el dueño puede cambiar esto.')} />
+              <Switch checked={pub.active} label="Página pública activa" onChange={(v) => (owner && (!v || consent || pub.slug)) ? setAsk({ kind: v ? 'on' : 'off' }) : setErr(owner ? 'Marca la casilla de consentimiento para activarla.' : 'Solo el dueño puede cambiar esto.')} />
             </div>
             {!pub.active && !pub.slug && (
               <label className="flex items-start gap-3 rounded-xl bg-peach p-3 text-sm text-peach-deep">
@@ -132,7 +133,7 @@ export default function Publico() {
 
           <Card className="p-5 lg:p-6">
             <div className="flex items-center justify-between gap-3"><H2>Foto de portada</H2>
-              {coverId && canEdit && <button onClick={() => setCover(null)} className="min-h-11 px-2 text-sm font-bold text-brand">Quitar portada</button>}</div>
+              {coverId && canEdit && <button onClick={() => setAsk({ kind: 'cover' })} className="min-h-11 px-2 text-sm font-bold text-brand">Quitar portada</button>}</div>
             <p className="mb-3 mt-1 text-[13px] text-muted">{coverId ? 'Sube una foto propia o elige otra de tus hitos.' : 'Sin portada: se muestra un fondo de colores. Sube una foto propia o elige una de tus hitos.'}</p>
             {ownCover && <div className="mb-3 flex items-center gap-3 rounded-2xl bg-field p-2.5">
               <img src={photoSrc(baby.id, coverId)} alt="Portada actual" className="size-16 shrink-0 rounded-xl object-cover" />
@@ -163,6 +164,9 @@ export default function Publico() {
           </div>
         </div>
       </div>
+      {ask?.kind === 'cover' && <ConfirmModal title="Quitar la portada" confirmLabel="Quitar portada" busyLabel="Quitando…" onConfirm={() => setCover(null)} onClose={() => setAsk(null)}>¿Quitar la portada de la página pública?{ownCover ? ' Tu foto de portada propia se eliminará.' : ''}</ConfirmModal>}
+      {ask?.kind === 'on' && <ConfirmModal danger={false} title="Activar la página pública" confirmLabel="Activar" busyLabel="Activando…" onConfirm={() => save({ ...pub, active: true })} onClose={() => setAsk(null)}>Cualquier persona que tenga el enlace podrá ver lo que hayas elegido mostrar. Puedes pausarla cuando quieras.</ConfirmModal>}
+      {ask?.kind === 'off' && <ConfirmModal danger={false} title="Pausar la página pública" confirmLabel="Pausar" busyLabel="Pausando…" onConfirm={() => save({ ...pub, active: false })} onClose={() => setAsk(null)}>Nadie podrá ver la página hasta que la actives de nuevo. El enlace se conserva.</ConfirmModal>}
     </div>
   );
 }
