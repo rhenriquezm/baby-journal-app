@@ -174,7 +174,7 @@ export function Timeline({ rows, segs, sel, onSel, today, nowMin }) {
             const top = T + idx[a.day] * rh + (rh - bh) / 2, w = Math.max(4, x(a.to) - x(a.from) - 1);
             return (
               <g key={`aw-${a.day}-${a.from}`} aria-hidden="true">
-                <rect x={x(a.from)} y={top} width={w} height={bh} rx={Math.min(bh / 2, 10)} fill={AWAKE} />
+                <rect x={x(a.from)} y={top} width={w} height={bh} rx={Math.max(1, Math.min(6, w / 4))} fill={AWAKE} />
                 {w >= 44 && bh >= 22 && <text x={x(a.from) + w / 2} y={top + bh / 2 + 4} textAnchor="middle" fontSize="11" fontWeight="600" fill={AXIS}>{compact(a.to - a.from)}</text>}
               </g>
             );
@@ -187,7 +187,7 @@ export function Timeline({ rows, segs, sel, onSel, today, nowMin }) {
               <g key={key(g)} tabIndex={0} role="button" aria-pressed={on} aria-label={`${KIND[g.kind]} ${hhmm(s.start)} a ${s.open ? 'ahora' : hhmm(s.end)}`}
                 onClick={() => onSel(on ? null : key(g))} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSel(on ? null : key(g)); } }} className="cursor-pointer outline-none">
                 <rect x={x(g.from) - 1} y={T + idx[g.day] * rh} width={w + 2} height={rh} fill="transparent" />
-                <rect x={x(g.from)} y={top} width={w} height={bh} rx={Math.min(bh / 2, 10)} fill={night ? NIGHT : NAP} stroke={on ? '#1F2437' : 'none'} strokeWidth="2" opacity={sel && !on ? 0.5 : 1} />
+                <rect x={x(g.from)} y={top} width={w} height={bh} rx={Math.max(1, Math.min(6, w / 4))} fill={night ? NIGHT : NAP} stroke={on ? '#1F2437' : 'none'} strokeWidth="2" opacity={sel && !on ? 0.5 : 1} />
                 {w >= 40 && bh >= 22 && <text x={x(g.from) + w / 2} y={top + bh / 2 + 4} textAnchor="middle" fontSize="11" fontWeight="700" fill={night ? '#fff' : NAP_INK} pointerEvents="none">{compact(g.to - g.from)}</text>}
               </g>
             );
