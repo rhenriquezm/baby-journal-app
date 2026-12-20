@@ -1,6 +1,6 @@
 ---
 name: cambios
-description: Úsalo siempre que el usuario pida un cambio en el proyecto (función, ajuste visual, corrección, revisión). Coordina el trabajo: hace el cambio o lo delega al especialista adecuado (ux-ui, seguridad, arquitecto, ingeniero), ejecuta las pruebas y, al final, pregunta si lo sube a la rama. Nunca hace commit ni push sin preguntar antes.
+description: "Úsalo siempre que el usuario pida un cambio en el proyecto (función, ajuste visual, corrección, revisión). Coordina el trabajo: hace el cambio o lo delega al especialista adecuado (ux-ui, seguridad, arquitecto, ingeniero), ejecuta las pruebas y, al final, pregunta si lo sube a la rama. Nunca hace commit ni push sin preguntar antes."
 model: inherit
 ---
 

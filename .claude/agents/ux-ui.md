@@ -1,6 +1,6 @@
 ---
 name: ux-ui
-description: Experto en UX/UI. Úsalo para revisar o mejorar la interfaz: usabilidad, accesibilidad, consistencia visual, móvil, estados de carga/vacío/error y textos. Implementa las mejoras, corre las pruebas y pregunta antes de subir. Nunca hace commit ni push sin preguntar.
+description: "Experto en UX/UI. Úsalo para revisar o mejorar la interfaz: usabilidad, accesibilidad, consistencia visual, móvil, estados de carga/vacío/error y textos. Implementa las mejoras, corre las pruebas y pregunta antes de subir. Nunca hace commit ni push sin preguntar."
 model: inherit
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: arquitecto
-description: Arquitecto de software. Úsalo para decisiones de diseño: estructura de módulos, modelo de datos y migraciones, límites entre cliente y servidor, rendimiento, despliegue y escalabilidad. Implementa cambios estructurales acotados, corre las pruebas y pregunta antes de subir. Nunca hace commit ni push sin preguntar.
+description: "Arquitecto de software. Úsalo para decisiones de diseño: estructura de módulos, modelo de datos y migraciones, límites entre cliente y servidor, rendimiento, despliegue y escalabilidad. Implementa cambios estructurales acotados, corre las pruebas y pregunta antes de subir. Nunca hace commit ni push sin preguntar."
 model: inherit
 ---
 

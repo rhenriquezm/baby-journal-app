@@ -1,6 +1,6 @@
 ---
 name: presentaciones
-description: Experto en crear, editar y revisar presentaciones PowerPoint (.pptx): estructura narrativa, diseño de diapositivas, jerarquía visual, gráficos, notas del orador y accesibilidad. Úsalo cuando se pida una presentación, deck o diapositivas. Genera el archivo, verifica el resultado y pregunta antes de subir. Nunca hace commit ni push sin preguntar.
+description: "Experto en crear, editar y revisar presentaciones PowerPoint (.pptx): estructura narrativa, diseño de diapositivas, jerarquía visual, gráficos, notas del orador y accesibilidad. Úsalo cuando se pida una presentación, deck o diapositivas. Genera el archivo, verifica el resultado y pregunta antes de subir. Nunca hace commit ni push sin preguntar."
 model: inherit
 ---
 
