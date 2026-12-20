@@ -8,7 +8,7 @@ export const useApp = () => useContext(Ctx);
 export function AppProvider({ user, onLogout, children }) {
   const [babies, setBabies] = useState(null);
   const [babyId, setBabyId] = useState(() => +localStorage.getItem('babyId') || null);
-  const [data, setData] = useState({ loaded: false, milestones: [], checkups: [], reminders: [], members: [], photos: [], coverId: null });
+  const [data, setData] = useState({ loaded: false, milestones: [], checkups: [], reminders: [], members: [], photos: [], coverId: null, coverFrame: null });
   const baby = useMemo(() => babies?.find(b => b.id === babyId) || babies?.[0] || null, [babies, babyId]);
 
   const loadBabies = useCallback(async () => { const b = await api('/babies'); setBabies(b); return b; }, []);
@@ -18,7 +18,7 @@ export function AppProvider({ user, onLogout, children }) {
     const [milestones, checkups, reminders, members, ph] = await Promise.all([
       api(`/babies/${id}/milestones`), api(`/babies/${id}/checkups`), api(`/babies/${id}/reminders`), api(`/babies/${id}/members`), api(`/babies/${id}/photos`),
     ]);
-    setData({ loaded: true, milestones, checkups, reminders, members, photos: ph.photos, coverId: ph.cover_photo_id });
+    setData({ loaded: true, milestones, checkups, reminders, members, photos: ph.photos, coverId: ph.cover_photo_id, coverFrame: ph.cover_frame });
   }, [baby?.id]);
 
   useEffect(() => { loadBabies(); }, [loadBabies]);

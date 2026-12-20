@@ -5,6 +5,7 @@ import { ageLongAt, fmtDayYear, fmtLong } from '../lib/dates.js';
 import Markdown, { photoIdsIn } from '../components/Markdown.jsx';
 import { Icon, Pill } from '../components/ui.jsx';
 import { LogoMark } from '../components/Brand.jsx';
+import { FramedImg } from '../components/Framed.jsx';
 
 // Blog público: lista de entradas (/b/:slug/blog) o una entrada (/b/:slug/blog/:id)
 export default function PublicBlog() {
@@ -38,7 +39,7 @@ export default function PublicBlog() {
     return (
       <div className="min-h-screen bg-cream font-sans text-ink"><article className="mx-auto max-w-3xl px-4 pt-5">
         <Link to={`${back}/blog`} className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand"><Icon name="back" size={18} />Blog de {d.baby.name}</Link>
-        {p.cover_id && <img src={photo(p.cover_id, true)} alt="" className="mb-6 max-h-[440px] w-full rounded-[28px] object-cover" />}
+        {p.cover_id && <FramedImg src={photo(p.cover_id, true)} frame={p.cover_frame} className="mb-6 aspect-[16/9] w-full rounded-[28px] bg-sand sm:aspect-[2/1]" />}
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted"><span>{fmtLong(p.post_date)}</span><Pill tone="peach">{ageLongAt(d.baby.birth_date, p.post_date)}</Pill></div>
         <h1 className="mt-2 font-display text-[34px] font-medium leading-tight md:text-5xl">{p.title}</h1>
         {p.tags.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{p.tags.map(t => <Pill key={t} tone="lilac">{t}</Pill>)}</div>}
@@ -51,12 +52,13 @@ export default function PublicBlog() {
   return (
     <div className="min-h-screen bg-cream font-sans text-ink"><div className="mx-auto max-w-4xl px-4 pt-5">
       <Link to={back} className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand"><Icon name="back" size={18} />La historia de {d.baby.name}</Link>
+      {d.cover && <FramedImg src={photo(d.cover.id, true)} frame={d.cover.frame} alt={`Portada del blog de ${d.baby.name}`} className="mb-5 aspect-[2/1] w-full rounded-[28px] bg-sand sm:aspect-[3/1]" />}
       <h1 className="font-display text-[34px] font-medium leading-tight md:text-5xl">Blog</h1>
       {d.items.length === 0 ? <p className="mt-6 text-muted">Todavía no hay entradas.</p> : (
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {d.items.map((p, i) => (
             <Link key={p.id} to={`${back}/blog/${p.id}`} className="flex flex-col overflow-hidden rounded-[22px] border border-line bg-white hover:shadow-md">
-              {p.cover_id ? <img src={photo(p.cover_id)} alt="" loading="lazy" className="h-44 w-full object-cover" /> : <div className={`flex h-44 w-full items-center justify-center bg-lilac/60 text-lilac-ink`}><Icon name="book" size={40} /></div>}
+              {p.cover_id ? <FramedImg src={photo(p.cover_id)} frame={p.cover_frame} loading="lazy" className="h-44 w-full" /> : <div className={`flex h-44 w-full items-center justify-center bg-lilac/60 text-lilac-ink`}><Icon name="book" size={40} /></div>}
               <div className="px-4 pb-4 pt-3.5"><div className="text-[13px] text-muted">{fmtDayYear(p.post_date)}</div><h2 className="mt-1 font-display text-xl font-medium leading-snug">{p.title}</h2>{p.excerpt && <p className="mt-1.5 line-clamp-3 text-[14px] leading-relaxed text-muted">{p.excerpt}</p>}</div>
             </Link>
           ))}

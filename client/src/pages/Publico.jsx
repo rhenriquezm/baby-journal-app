@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, photoSrc, relativePhotoSrc, uploadPhoto } from '../lib/api.js';
+import { api, photoSrc, relativePhotoSrc, saveFrame, uploadPhoto } from '../lib/api.js';
 import { useApp } from '../lib/store.jsx';
 import PublicPage from '../components/PublicPage.jsx';
+import { FrameEditor, FramedImg } from '../components/Framed.jsx';
 import { Card, ConfirmModal, ErrorText, H2, Icon, PageHeader, Pill, Switch, inputCls } from '../components/ui.jsx';
 
 export default function Publico() {
-  const { baby, milestones, loadData, photos, coverId, canEdit } = useApp();
+  const { baby, milestones, loadData, photos, coverId, coverFrame, canEdit } = useApp();
   const [pub, setPub] = useState(null);
   const [upCover, setUpCover] = useState(false);
   const [ask, setAsk] = useState(null);   // { kind: 'cover' | 'on' | 'off' }
   const [prev, setPrev] = useState(null);
   const [msg, setMsg] = useState(null);
+  const [framing, setFraming] = useState(false);
   const [consent, setConsent] = useState(false);
   const [err, setErr] = useState('');
   const [copied, setCopied] = useState(false);
@@ -20,7 +22,7 @@ export default function Publico() {
   useEffect(() => { if (baby) { setPub(null); setMsg(null); api(`/babies/${baby.id}/public`).then(p => { setPub(p); setMsg(p.sections.message || ''); }); } }, [baby?.id]);
   // La vista previa es el mismo contenido que verá el público (aunque la página esté pausada)
   const loadPreview = () => baby && api(`/babies/${baby.id}/public/preview`).then(setPrev).catch(() => {});
-  useEffect(() => { loadPreview(); }, [baby?.id, pub?.sections, milestones, coverId]);
+  useEffect(() => { loadPreview(); }, [baby?.id, pub?.sections, milestones, coverId, coverFrame?.x, coverFrame?.y, coverFrame?.z]);
   if (!baby || !pub) return null;
   const ownCover = coverId != null && !photos.some(p => p.id === coverId);
 
@@ -135,9 +137,12 @@ export default function Publico() {
             <div className="flex items-center justify-between gap-3"><H2>Foto de portada</H2>
               {coverId && canEdit && <button onClick={() => setAsk({ kind: 'cover' })} className="min-h-11 px-2 text-sm font-bold text-brand">Quitar portada</button>}</div>
             <p className="mb-3 mt-1 text-[13px] text-muted">{coverId ? 'Sube una foto propia o elige otra de tus hitos.' : 'Sin portada: se muestra un fondo de colores. Sube una foto propia o elige una de tus hitos.'}</p>
-            {ownCover && <div className="mb-3 flex items-center gap-3 rounded-2xl bg-field p-2.5">
-              <img src={photoSrc(baby.id, coverId)} alt="Portada actual" className="size-16 shrink-0 rounded-xl object-cover" />
-              <div className="min-w-0 text-[13px] text-muted"><b className="block text-sm text-ink">Portada propia</b>No aparece en ningún hito.</div>
+            {coverId && <div className="mb-3">
+              <FramedImg src={photoSrc(baby.id, coverId, 'file')} frame={coverFrame} alt="Portada actual" className="aspect-[2/1] w-full rounded-2xl bg-sand" />
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0 text-[13px] text-muted">{ownCover ? <><b className="text-ink">Portada propia.</b> No aparece en ningún hito.</> : 'Foto de un hito.'}</div>
+                {canEdit && <button type="button" onClick={() => setFraming(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-bold text-ink hover:bg-field"><Icon name="image" size={18} />Encuadrar</button>}
+              </div>
             </div>}
             {canEdit && <label className={`mb-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-bold text-ink hover:bg-field ${upCover ? 'pointer-events-none opacity-60' : ''}`}>
               <Icon name="image" size={18} />{upCover ? 'Subiendo…' : ownCover ? 'Cambiar portada propia' : 'Subir portada propia'}
@@ -164,6 +169,9 @@ export default function Publico() {
           </div>
         </div>
       </div>
+      {framing && coverId && <FrameEditor title="Encuadrar la portada" src={photoSrc(baby.id, coverId, 'file')} frame={coverFrame} aspect={3 / 2}
+        previews={[{ label: 'En el celular', aspect: 4 / 3 }, { label: 'En computador', aspect: 2 / 1 }]}
+        onSave={async (fr) => { await saveFrame(baby.id, coverId, fr); await loadData(); }} onClose={() => setFraming(false)} />}
       {ask?.kind === 'cover' && <ConfirmModal title="Quitar la portada" confirmLabel="Quitar portada" busyLabel="Quitando…" onConfirm={() => setCover(null)} onClose={() => setAsk(null)}>¿Quitar la portada de la página pública?{ownCover ? ' Tu foto de portada propia se eliminará.' : ''}</ConfirmModal>}
       {ask?.kind === 'on' && <ConfirmModal danger={false} title="Activar la página pública" confirmLabel="Activar" busyLabel="Activando…" onConfirm={() => save({ ...pub, active: true })} onClose={() => setAsk(null)}>Cualquier persona que tenga el enlace podrá ver lo que hayas elegido mostrar. Puedes pausarla cuando quieras.</ConfirmModal>}
       {ask?.kind === 'off' && <ConfirmModal danger={false} title="Pausar la página pública" confirmLabel="Pausar" busyLabel="Pausando…" onConfirm={() => save({ ...pub, active: false })} onClose={() => setAsk(null)}>Nadie podrá ver la página hasta que la actives de nuevo. El enlace se conserva.</ConfirmModal>}

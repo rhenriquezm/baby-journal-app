@@ -5,6 +5,7 @@ const { z } = require('zod');
 const db = require('../config/db');
 const storage = require('../services/storage');
 const { requireAuth, requireMembership } = require('../middleware/auth');
+const { frameSchema, loadFrames } = require('../services/frame');
 
 const EDIT = ['owner', 'editor'];
 const wrap = (fn) => (req, res, next) => fn(req, res).catch(next);
@@ -13,10 +14,13 @@ const uploadLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 120, standardHe
 
 router.use(requireAuth);
 
-// Una portada propia es una foto sin hito ni entrada: al cambiarla o quitarla se borra para no dejar archivos huérfanos
-const dropOwnCover = async (babyId, oldId, keepId) => {
-  if (!oldId || oldId === keepId) return;
-  const [[o]] = await db.query('SELECT id, file FROM photos WHERE id = ? AND baby_id = ? AND milestone_id IS NULL AND post_id IS NULL', [oldId, babyId]);
+// Una portada propia (de la página pública o del blog) es una foto sin hito, entrada, evento ni panza:
+// al cambiarla o quitarla se borra para no dejar archivos huérfanos, salvo que siga siendo portada de la otra sección.
+const dropOwnCover = async (babyId, oldId) => {
+  if (!oldId) return;
+  const [[b]] = await db.query('SELECT cover_photo_id, blog_cover_photo_id FROM babies WHERE id = ?', [babyId]);
+  if (b && (b.cover_photo_id === oldId || b.blog_cover_photo_id === oldId)) return;
+  const [[o]] = await db.query('SELECT id, file FROM photos WHERE id = ? AND baby_id = ? AND milestone_id IS NULL AND post_id IS NULL AND belly_date IS NULL AND event_id IS NULL', [oldId, babyId]);
   if (!o) return;
   await db.query('DELETE FROM photos WHERE id = ?', [o.id]);
   await storage.remove(o.file).catch(() => {});
@@ -25,7 +29,8 @@ const dropOwnCover = async (babyId, oldId, keepId) => {
 router.get('/', requireMembership(), wrap(async (req, res) => {
   const [rows] = await db.query('SELECT id, milestone_id, featured FROM photos WHERE baby_id = ? AND post_id IS NULL AND milestone_id IS NOT NULL ORDER BY featured DESC, id', [+req.params.babyId]);
   const [[b]] = await db.query('SELECT cover_photo_id FROM babies WHERE id = ?', [+req.params.babyId]);
-  res.json({ photos: rows, cover_photo_id: b?.cover_photo_id ?? null });
+  const fr = await loadFrames(db, [b?.cover_photo_id]);
+  res.json({ photos: rows, cover_photo_id: b?.cover_photo_id ?? null, cover_frame: fr[b?.cover_photo_id] || null });
 }));
 
 router.post('/', requireMembership(EDIT), uploadLimiter, upload.single('file'), wrap(async (req, res) => {
@@ -53,10 +58,12 @@ router.post('/', requireMembership(EDIT), uploadLimiter, upload.single('file'), 
   const [[has]] = mid ? await db.query('SELECT COUNT(*) AS n FROM photos WHERE milestone_id = ? AND featured = 1', [mid]) : [[{ n: 1 }]];
   const [r] = await db.query('INSERT INTO photos (baby_id, milestone_id, post_id, file, thumb, featured, belly_date, event_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [babyId, mid, pid, saved.file, saved.thumb, has.n ? 0 : 1, bellyDate, eid]);
   if (!mid && !pid && !belly && !eid) {
-    if (req.body.cover !== '1') { await db.query('DELETE FROM photos WHERE id = ?', [r.insertId]); await storage.remove(saved.file).catch(() => {}); return res.status(400).json({ error: 'Indica un hito, una entrada o que es la portada' }); }
-    const [[b]] = await db.query('SELECT cover_photo_id FROM babies WHERE id = ?', [babyId]);
-    await db.query('UPDATE babies SET cover_photo_id = ? WHERE id = ?', [r.insertId, babyId]);
-    await dropOwnCover(babyId, b?.cover_photo_id, r.insertId);
+    const blogCover = req.body.blog_cover === '1';
+    if (req.body.cover !== '1' && !blogCover) { await db.query('DELETE FROM photos WHERE id = ?', [r.insertId]); await storage.remove(saved.file).catch(() => {}); return res.status(400).json({ error: 'Indica un hito, una entrada o que es la portada' }); }
+    const col = blogCover ? 'blog_cover_photo_id' : 'cover_photo_id';
+    const [[b]] = await db.query(`SELECT ${col} AS old FROM babies WHERE id = ?`, [babyId]);
+    await db.query(`UPDATE babies SET ${col} = ? WHERE id = ?`, [r.insertId, babyId]);
+    await dropOwnCover(babyId, b?.old);
   }
   res.status(201).json({ id: r.insertId, milestone_id: mid, post_id: pid, featured: has.n ? 0 : 1 });
 }));
@@ -65,12 +72,12 @@ router.delete('/cover', requireMembership(EDIT), wrap(async (req, res) => {
   const babyId = +req.params.babyId;
   const [[b]] = await db.query('SELECT cover_photo_id FROM babies WHERE id = ?', [babyId]);
   await db.query('UPDATE babies SET cover_photo_id = NULL WHERE id = ?', [babyId]);
-  await dropOwnCover(babyId, b?.cover_photo_id, null);
+  await dropOwnCover(babyId, b?.cover_photo_id);
   res.json({ ok: true });
 }));
 
 router.patch('/:id', requireMembership(EDIT), wrap(async (req, res) => {
-  const p = z.object({ featured: z.literal(true).optional(), cover: z.boolean().optional() }).safeParse(req.body);
+  const p = z.object({ featured: z.literal(true).optional(), cover: z.boolean().optional(), frame: frameSchema.optional() }).safeParse(req.body);
   if (!p.success) return res.status(400).json({ error: 'Datos inválidos' });
   const babyId = +req.params.babyId, id = +req.params.id;
   const [[ph]] = await db.query('SELECT id, milestone_id FROM photos WHERE id = ? AND baby_id = ?', [id, babyId]);
@@ -81,8 +88,9 @@ router.patch('/:id', requireMembership(EDIT), wrap(async (req, res) => {
   if (p.data.cover !== undefined) {
     const [[b]] = await db.query('SELECT cover_photo_id FROM babies WHERE id = ?', [babyId]);
     await db.query('UPDATE babies SET cover_photo_id = ? WHERE id = ?', [p.data.cover ? id : null, babyId]);
-    await dropOwnCover(babyId, b?.cover_photo_id, p.data.cover ? id : null);
+    await dropOwnCover(babyId, b?.cover_photo_id);
   }
+  if (p.data.frame) await db.query('UPDATE photos SET focus_x = ?, focus_y = ?, zoom = ? WHERE id = ? AND baby_id = ?', [p.data.frame.x, p.data.frame.y, p.data.frame.z, id, babyId]);
   res.json({ ok: true });
 }));
 
@@ -91,6 +99,7 @@ router.delete('/:id', requireMembership(EDIT), wrap(async (req, res) => {
   const [[ph]] = await db.query('SELECT id, file, milestone_id, featured FROM photos WHERE id = ? AND baby_id = ?', [id, babyId]);
   if (!ph) return res.status(404).json({ error: 'No encontrado' });
   await db.query('UPDATE babies SET cover_photo_id = NULL WHERE id = ? AND cover_photo_id = ?', [babyId, id]);
+  await db.query('UPDATE babies SET blog_cover_photo_id = NULL WHERE id = ? AND blog_cover_photo_id = ?', [babyId, id]);
   await db.query('DELETE FROM photos WHERE id = ?', [id]);
   await storage.remove(ph.file);
   if (ph.featured && ph.milestone_id) await db.query('UPDATE photos SET featured = 1 WHERE milestone_id = ? ORDER BY id LIMIT 1', [ph.milestone_id]);

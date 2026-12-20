@@ -41,7 +41,7 @@ babies ──< pregnancy_visits | _measures | _entries | _kicks | _contractions 
 
 | Tabla | Campos principales |
 |---|---|
-| babies | id, name, birth_date, **born** (0 = aún no nace), sex, cover_photo_id, datos de nacimiento (lugar, hora, peso g, talla, cabeza, semanas, notas) |
+| babies | id, name, birth_date, **born** (0 = aún no nace), sex, cover_photo_id, blog_cover_photo_id, datos de nacimiento (lugar, hora, peso g, talla, cabeza, semanas, notas) |
 | milestones | id, baby_id, date, title, note, category, is_public |
 | checkups | id, baby_id, date, time, weight_kg, height_cm, head_cm, notes, next_checkup_date |
 | reminders | id, baby_id, checkup_id (opcional), title, due_date, due_time, notes, days_before ("7,1"), recipients, enabled, sent_at |

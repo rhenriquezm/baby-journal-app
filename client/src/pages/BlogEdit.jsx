@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, photoSrc, uploadPhoto } from '../lib/api.js';
+import { api, photoSrc, saveFrame, uploadPhoto } from '../lib/api.js';
 import { useApp } from '../lib/store.jsx';
 import { today } from '../lib/dates.js';
 import Markdown from '../components/Markdown.jsx';
+import { FrameEditor, FramedImg } from '../components/Framed.jsx';
 import { Button, ConfirmModal, ErrorText, Field, Icon, Switch, inputCls, Loading } from '../components/ui.jsx';
 
 const TOOLS = [
@@ -24,6 +25,8 @@ export default function BlogEdit() {
   const [loaded, setLoaded] = useState(!routeId);
   const [f, setF] = useState({ title: '', body: '', post_date: today(), status: 'draft', is_public: false, tags: [], cover: null });
   const [photos, setPhotos] = useState([]);
+  const [frames, setFrames] = useState({});
+  const [framing, setFraming] = useState(false);
   const [tagText, setTagText] = useState('');
   const [tab, setTab] = useState('write');
   const [err, setErr] = useState('');
@@ -38,7 +41,7 @@ export default function BlogEdit() {
     if (!routeId || !baby) return;
     api(`/babies/${baby.id}/blog/${routeId}`).then(p => {
       setF({ title: p.title, body: p.body, post_date: p.post_date, status: p.status, is_public: p.is_public, tags: p.tags, cover: p.cover_photo_id });
-      setPhotos(p.photos); setLoaded(true);
+      setPhotos(p.photos); setFrames(p.frames || {}); setLoaded(true);
     }).catch(() => nav('/blog', { replace: true }));
   }, [routeId, baby?.id]);
   if (!baby) return null;
@@ -157,6 +160,15 @@ export default function BlogEdit() {
             </label>
           </div>
           {up && <p role="status" className="mt-3 text-sm font-semibold text-brand">{up}</p>}
+          {f.cover && photos.includes(f.cover) && (
+            <div className="mt-4">
+              <FramedImg src={url(f.cover)} frame={frames[f.cover]} className="aspect-[2/1] w-full rounded-2xl bg-sand" />
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[13px] text-muted"><b className="text-ink">Portada de la entrada.</b> Así se ve en la lista.</span>
+                <button type="button" onClick={() => setFraming(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-field bg-white px-4 text-sm font-bold hover:bg-sand"><Icon name="image" size={18} />Encuadrar portada</button>
+              </div>
+            </div>
+          )}
           {photos.length > 0 && (
             <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(190px,1fr))]">
               {photos.map(pid => (
@@ -193,6 +205,9 @@ export default function BlogEdit() {
         </div>
       </div>
 
+      {framing && f.cover && <FrameEditor title="Encuadrar la portada" src={url(f.cover, true)} frame={frames[f.cover]} aspect={3 / 2}
+        previews={[{ label: 'En la lista', aspect: 2 / 1 }, { label: 'En la entrada (celular)', aspect: 16 / 9 }]}
+        onSave={async (fr) => { await saveFrame(baby.id, f.cover, fr); setFrames(m => ({ ...m, [f.cover]: fr })); }} onClose={() => setFraming(false)} />}
       {delPhoto && <ConfirmModal title="¿Eliminar esta foto?" onClose={() => setDelPhoto(null)} onConfirm={() => removePhoto(delPhoto)}>Se quitará la foto de la entrada y del texto si la usabas. Esta acción no se puede deshacer.</ConfirmModal>}
     </div>
   );

@@ -1,7 +1,8 @@
 const router = require('express').Router();
 const { rateLimit } = require('express-rate-limit');
 const db = require('../config/db');
-const { build, normSections, publicPosts } = require('../services/publicPayload');
+const { build, normSections, publicPosts, blogCover } = require('../services/publicPayload');
+const { loadFrames } = require('../services/frame');
 const storage = require('../services/storage');
 const { parseTags } = require('../services/blogText');
 
@@ -28,7 +29,7 @@ router.get('/:slug/photo/:id', async (req, res, next) => {
       LEFT JOIN blog_posts bp ON bp.id = p.post_id
       JOIN babies b ON b.id = p.baby_id
       WHERE p.id = ? AND p.baby_id = ? AND (b.cover_photo_id = p.id OR m.is_public = 1
-        OR (? AND bp.status = 'published' AND bp.is_public = 1))`, [+req.params.id, pg.baby_id, sec.blog ? 1 : 0]);
+        OR (? AND (b.blog_cover_photo_id = p.id OR (bp.status = 'published' AND bp.is_public = 1))))`, [+req.params.id, pg.baby_id, sec.blog ? 1 : 0]);
     if (!ph) return res.status(404).end();
     res.set({ 'Cache-Control': 'public, max-age=3600', 'X-Robots-Tag': 'noindex' });
     res.type('jpeg').sendFile(storage.filePath(req.query.full ? 'photo' : 'thumb', ph.file), (e) => { if (e && !res.headersSent) res.status(404).end(); });
@@ -55,7 +56,7 @@ router.get('/:slug/blog', async (req, res, next) => {
     const per = 12, page = Math.max(1, +req.query.page || 1);
     const [[{ total }]] = await db.query("SELECT COUNT(*) AS total FROM blog_posts WHERE baby_id = ? AND status = 'published' AND is_public = 1", [pg.baby_id]);
     const [[baby]] = await db.query('SELECT name, birth_date FROM babies WHERE id = ?', [pg.baby_id]);
-    res.json({ baby, items: await publicPosts(pg.baby_id, page, per), total, page, pages: Math.max(1, Math.ceil(total / per)) });
+    res.json({ baby, cover: await blogCover(pg.baby_id), items: await publicPosts(pg.baby_id, page, per), total, page, pages: Math.max(1, Math.ceil(total / per)) });
   } catch (e) { next(e); }
 });
 router.get('/:slug/blog/:id', async (req, res, next) => {
@@ -67,7 +68,9 @@ router.get('/:slug/blog/:id', async (req, res, next) => {
     if (!p) return res.status(404).json({ error: 'No encontrado' });
     const [photos] = await db.query('SELECT id FROM photos WHERE post_id = ? ORDER BY id', [p.id]);
     const [[baby]] = await db.query('SELECT name, birth_date FROM babies WHERE id = ?', [pg.baby_id]);
-    res.json({ baby, post: { id: p.id, title: p.title, body: p.body, post_date: String(p.post_date).slice(0, 10), tags: parseTags(p.tags), cover_id: photos.some(x => x.id === p.cover_photo_id) ? p.cover_photo_id : (photos[0]?.id || null), photos: photos.map(x => x.id) } });
+    const coverId = photos.some(x => x.id === p.cover_photo_id) ? p.cover_photo_id : (photos[0]?.id || null);
+    const frames = await loadFrames(db, [coverId]);
+    res.json({ baby, post: { id: p.id, title: p.title, body: p.body, post_date: String(p.post_date).slice(0, 10), tags: parseTags(p.tags), cover_id: coverId, cover_frame: frames[coverId] || null, photos: photos.map(x => x.id) } });
   } catch (e) { next(e); }
 });
 module.exports = router;

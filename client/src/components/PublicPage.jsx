@@ -5,6 +5,7 @@ import { Icon } from './ui.jsx';
 import { PersonAvatar } from './PersonAvatar.jsx';
 import FamilyTree from './FamilyTree.jsx';
 import { Doodles, LogoMark } from './Brand.jsx';
+import { FramedImg } from './Framed.jsx';
 
 const REL = { madre: 'Mamá', padre: 'Papá', abuela_materna: 'Abuela materna', abuelo_materno: 'Abuelo materno', abuela_paterna: 'Abuela paterna', abuelo_paterno: 'Abuelo paterno', padrino: 'Padrino', madrina: 'Madrina', otro: 'Familiar' };
 const ORDER = ['madre', 'padre', 'hermano', 'abuela_materna', 'abuelo_materno', 'abuela_paterna', 'abuelo_paterno', 'tio', 'padrino', 'madrina', 'otro'];
@@ -34,7 +35,7 @@ export default function PublicPage({ baby, milestones, growth, extras = {}, slug
     <div className="relative min-h-full overflow-x-clip bg-cream bg-[radial-gradient(520px_360px_at_0%_28%,#FFE6EF99_0%,transparent_70%),radial-gradient(480px_340px_at_100%_52%,#E1F0FF99_0%,transparent_70%),radial-gradient(520px_380px_at_0%_80%,#E5F7EC99_0%,transparent_70%),radial-gradient(520px_380px_at_100%_100%,#FFF1C999_0%,transparent_70%)] font-sans text-ink">
       <Doodles className={`absolute right-4 top-4 z-10 h-24 w-32 ${preview ? 'scale-75' : 'md:right-[max(1rem,calc(50%-23rem))] md:top-8'}`} />
       {cover
-        ? <img src={cover} alt={`Foto de ${baby.name}`} className={`w-full object-cover ${preview ? 'h-52' : 'h-[300px] md:h-[380px]'}`} />
+        ? <FramedImg src={cover} frame={baby.cover_frame} alt={`Foto de ${baby.name}`} className={`w-full ${preview ? 'h-52' : 'h-[300px] md:h-[380px]'}`} />
         : <div className={`relative w-full overflow-hidden bg-gradient-to-br from-pink via-lilac to-mist ${preview ? 'h-44' : 'h-[240px] md:h-[300px]'}`}></div>}
       <div className="relative mx-auto max-w-3xl px-4">
         <div className="relative -mt-9 rounded-[28px] border border-line bg-white px-[18px] pb-4 pt-[18px] text-center shadow-[0_12px_30px_-16px_rgba(110,90,190,0.45)]">
@@ -120,7 +121,7 @@ export default function PublicPage({ baby, milestones, growth, extras = {}, slug
             <div className="grid gap-3 sm:grid-cols-2">
               {blog.items.map((p, i) => {
                 const inner = <>
-                  {p.cover_id && photoUrl(p.cover_id) ? <img src={photoUrl(p.cover_id)} alt="" loading="lazy" className="h-36 w-full object-cover" /> : <div className={`flex h-36 w-full items-center justify-center bg-lilac/60 text-lilac-ink`}><Icon name="book" size={34} /></div>}
+                  {p.cover_id && photoUrl(p.cover_id) ? <FramedImg src={photoUrl(p.cover_id)} frame={p.cover_frame} loading="lazy" className="h-36 w-full" /> : <div className={`flex h-36 w-full items-center justify-center bg-lilac/60 text-lilac-ink`}><Icon name="book" size={34} /></div>}
                   <div className="px-3.5 pb-3.5 pt-3"><div className={`text-xs font-semibold ${tone(i + 5).ink}`}>{fmtDayYear(p.post_date)}</div><div className="mt-0.5 font-display text-lg font-medium leading-snug">{p.title}</div>{p.excerpt && <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted">{p.excerpt}</p>}</div>
                 </>;
                 const cls = 'block overflow-hidden rounded-2xl border border-line bg-white';

@@ -2,6 +2,7 @@
 const db = require('../config/db');
 
 const { excerpt, parseTags } = require('./blogText');
+const { loadFrames } = require('./frame');
 const FLAGS = ['growth', 'birth', 'family', 'sleep', 'gallery', 'blog'];
 function normSections(raw) {
   const s = typeof raw === 'string' ? JSON.parse(raw) : raw || {};
@@ -51,7 +52,16 @@ async function publicPosts(babyId, page, per) {
       (SELECT ph.id FROM photos ph WHERE ph.id = p.cover_photo_id AND ph.post_id = p.id) AS cover_ok,
       (SELECT ph.id FROM photos ph WHERE ph.post_id = p.id ORDER BY ph.id LIMIT 1) AS first_photo
     FROM blog_posts p WHERE p.baby_id = ? AND p.status = 'published' AND p.is_public = 1 ORDER BY p.post_date DESC, p.id DESC LIMIT ? OFFSET ?`, [babyId, per, (page - 1) * per]);
-  return rows.map(r => ({ id: r.id, title: r.title, post_date: String(r.post_date).slice(0, 10), tags: parseTags(r.tags), excerpt: excerpt(r.body), cover_id: r.cover_ok || r.first_photo || null }));
+  const frames = await loadFrames(db, rows.map(r => r.cover_ok || r.first_photo));
+  return rows.map(r => { const cid = r.cover_ok || r.first_photo || null; return { id: r.id, title: r.title, post_date: String(r.post_date).slice(0, 10), tags: parseTags(r.tags), excerpt: excerpt(r.body), cover_id: cid, cover_frame: frames[cid] || null }; });
+}
+
+// Portada propia del blog con su encuadre (null si no hay)
+async function blogCover(babyId) {
+  const [[b]] = await db.query('SELECT blog_cover_photo_id AS id FROM babies WHERE id = ?', [babyId]);
+  if (!b || !b.id) return null;
+  const fr = await loadFrames(db, [b.id]);
+  return fr[b.id] ? { id: b.id, frame: fr[b.id] } : null;
 }
 
 async function build(babyId, rawSections) {
@@ -90,10 +100,11 @@ async function build(babyId, rawSections) {
   if (sections.blog) {
     const [[{ total }]] = await db.query("SELECT COUNT(*) AS total FROM blog_posts WHERE baby_id = ? AND status = 'published' AND is_public = 1", [babyId]);
     const rows = await publicPosts(babyId, 1, 4);
-    extras.blog = { total, items: rows };
+    extras.blog = { total, items: rows, cover: await blogCover(babyId) };
   }
   if (sections.sleep) extras.sleep = await sleepSummary(babyId) || {};
   const { birth_time, birth_weight_g, birth_length_cm, birth_head_cm, birth_gestation_weeks, ...pub } = baby;
+  pub.cover_frame = pub.cover_photo_id ? (await loadFrames(db, [pub.cover_photo_id]))[pub.cover_photo_id] || null : null;
   return { baby: pub, milestones, growth, extras };
 }
 
@@ -118,4 +129,4 @@ async function availability(babyId) {
   };
 }
 
-module.exports = { build, normSections, publicPosts, availability };
+module.exports = { build, normSections, publicPosts, availability, blogCover };

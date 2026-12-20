@@ -5,6 +5,7 @@ import { useApp } from '../lib/store.jsx';
 import { ageLongAt, fmtLong } from '../lib/dates.js';
 import Markdown, { photoIdsIn } from '../components/Markdown.jsx';
 import { Button, ConfirmModal, Icon, Loading, Pill } from '../components/ui.jsx';
+import { FramedImg } from '../components/Framed.jsx';
 
 export default function BlogPost() {
   const { id } = useParams();
@@ -33,7 +34,7 @@ export default function BlogPost() {
           </div>
         )}
       </div>
-      {cover && <img src={url(cover, true)} alt="" className="mb-6 max-h-[440px] w-full rounded-[28px] object-cover" />}
+      {cover && <FramedImg src={url(cover, true)} frame={post.frames?.[cover]} className="mb-6 aspect-[16/9] w-full rounded-[28px] bg-sand sm:aspect-[2/1]" />}
       <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
         <span>{fmtLong(post.post_date)}</span><Pill tone="peach">{ageLongAt(baby.birth_date, post.post_date)}</Pill>
         {post.status === 'draft' && <Pill tone="butter">Borrador</Pill>}{post.is_public && <Pill tone="mint">Pública</Pill>}
