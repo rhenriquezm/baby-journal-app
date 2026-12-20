@@ -1,8 +1,8 @@
-# Diario de un bebé
+# Diario de mi bebé
 
 Registro de hitos, controles médicos y fotos de un bebé, con su historia (datos del nacimiento, familia y árbol genealógico), rutina de sueño en formato dashboard, blog con fotos y borradores, curvas de crecimiento (OMS), alertas por correo,
 PDF del historial y una página pública opcional (con secciones a elección: nacimiento, familia, álbum, sueño y mensaje). El plan completo está en
-[Plan diario de un bebé.md](<Plan diario de un bebé.md>).
+[Plan diario de mi bebé.md](<Plan diario de mi bebé.md>).
 
 ## Stack
 Node 24 + Express · MySQL/MariaDB · React + Vite + Tailwind · sharp (fotos) · nodemailer (correo).

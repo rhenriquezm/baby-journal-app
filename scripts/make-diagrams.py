@@ -32,7 +32,7 @@ def link(a,b,fa='b',fb='t'):
     return f'<path d="{d}" fill="none" stroke="#9A8FCB" stroke-width="2"/><circle cx="{x2}" cy="{y2}" r="4.5" fill="#9A8FCB"/>'
 parts=[]
 W=1800
-parts.append(f'<text x="40" y="52" font-size="28" font-weight="700" fill="#2E3445">Esquema de la base de datos</text><text x="40" y="78" font-size="14" fill="#5E6578">Diario de un bebé · MySQL 8 · todo cuelga de «babies» (al borrar un bebé se borra en cascada lo suyo)</text>')
+parts.append(f'<text x="40" y="52" font-size="28" font-weight="700" fill="#2E3445">Esquema de la base de datos</text><text x="40" y="78" font-size="14" fill="#5E6578">Diario de mi bebé · MySQL 8 · todo cuelga de «babies» (al borrar un bebé se borra en cascada lo suyo)</text>')
 y2=590
 lines=[('users','memberships','r','l'),('memberships','babies','r','l'),('users','sessions','b','t'),
  ('babies','public_pages','r','l'),('babies','unsubscribes','r','l'),('babies','relatives','r','l'),
@@ -90,7 +90,7 @@ def arrow(x1,y1,x2,y2,label='',dash=False,lx=None,ly=None):
     if label: s+=f'<text x="{lx if lx is not None else (x1+x2)/2+10}" y="{ly if ly is not None else (y1+y2)/2}" font-size="13" fill="#4A56BD" font-weight="600">{e(label)}</text>'
     return s
 a='<defs><marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#5A67D8"/></marker></defs>'
-a+='<text x="40" y="52" font-size="28" font-weight="700" fill="#2E3445">Arquitectura</text><text x="40" y="78" font-size="14" fill="#5E6578">Diario de un bebé · una sola app Node que sirve el cliente y la API, sobre un hosting cPanel</text>'
+a+='<text x="40" y="52" font-size="28" font-weight="700" fill="#2E3445">Arquitectura</text><text x="40" y="78" font-size="14" fill="#5E6578">Diario de mi bebé · una sola app Node que sirve el cliente y la API, sobre un hosting cPanel</text>'
 # navegador
 a+=box(560,110,520,96,'sand','Navegador (móvil o escritorio)',['React 19 · Vite · Tailwind 4 · react-router','Invitados y página pública: sin cuenta, solo con su enlace'])
 a+=arrow(820,206,820,262,'HTTPS · cookie de sesión «sid»',lx=840,ly=240)

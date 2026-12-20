@@ -180,7 +180,7 @@ export default function PublicPage({ baby, milestones, growth, extras = {}, slug
           </div>
         )}
 
-        <div className="flex flex-col items-center gap-2 pb-10 pt-8 text-center text-xs leading-normal text-muted"><LogoMark size={36} /><p>Solo se muestra lo que su familia eligió compartir.<br />Hecho con Diario de un bebé</p></div>
+        <div className="flex flex-col items-center gap-2 pb-10 pt-8 text-center text-xs leading-normal text-muted"><LogoMark size={36} /><p>Solo se muestra lo que su familia eligió compartir.<br />Hecho con Diario de mi bebé</p></div>
       </div>
     </div>
   );

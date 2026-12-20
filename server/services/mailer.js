@@ -33,7 +33,7 @@ function renderReminder({ babyName, title, dueDate, dueTime, notes, daysLeft, ba
 <div style="background:#FFFAF5;padding:28px 14px">
  <div style="max-width:480px;margin:0 auto">
   <div style="padding:0 6px 14px">
-   <span style="display:inline-block;background:#E9E1FB;color:#4B3F94;font-size:13px;font-weight:700;padding:7px 14px;border-radius:999px">Diario de un bebé</span>
+   <span style="display:inline-block;background:#E9E1FB;color:#4B3F94;font-size:13px;font-weight:700;padding:7px 14px;border-radius:999px">Diario de mi bebé</span>
    <span style="display:inline-block;vertical-align:middle;margin-left:10px;white-space:nowrap"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#F6B8CC"></span> <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#F5D77A"></span> <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#9FD9BD"></span></span>
   </div>
   <div style="background:#FFFFFF;border:1px solid #F0E4EC;border-radius:24px;padding:22px">
@@ -75,7 +75,7 @@ function renderInvitation({ babyName, event, guestName, token }) {
   const html = `<!doctype html><html lang="es"><body style="margin:0;background:#FFFAF5;font-family:${F};color:#2E3445">
 <div style="background:#FFFAF5;padding:28px 14px">
  <div style="max-width:480px;margin:0 auto">
-  <div style="padding:0 6px 14px"><span style="display:inline-block;background:#E9E1FB;color:#4B3F94;font-size:13px;font-weight:700;padding:7px 14px;border-radius:999px">Diario de un bebé</span></div>
+  <div style="padding:0 6px 14px"><span style="display:inline-block;background:#E9E1FB;color:#4B3F94;font-size:13px;font-weight:700;padding:7px 14px;border-radius:999px">Diario de mi bebé</span></div>
   <div style="background:#FFFFFF;border:1px solid #F0E4EC;border-radius:24px;padding:22px">
    <div style="background:${bg};border-radius:18px;padding:24px 20px;text-align:center">
     <div style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:${ink}">Estás invitado${guestName ? `, ${esc(guestName)}` : ''}</div>
@@ -111,7 +111,7 @@ function renderRsvpNotice({ babyName, event, eventId, guestName, status, partySi
   const html = `<!doctype html><html lang="es"><body style="margin:0;background:#FFFAF5;font-family:${F};color:#2E3445">
 <div style="background:#FFFAF5;padding:28px 14px">
  <div style="max-width:480px;margin:0 auto">
-  <div style="padding:0 6px 14px"><span style="display:inline-block;background:#E9E1FB;color:#4B3F94;font-size:13px;font-weight:700;padding:7px 14px;border-radius:999px">Diario de un bebé</span></div>
+  <div style="padding:0 6px 14px"><span style="display:inline-block;background:#E9E1FB;color:#4B3F94;font-size:13px;font-weight:700;padding:7px 14px;border-radius:999px">Diario de mi bebé</span></div>
   <div style="background:#FFFFFF;border:1px solid #F0E4EC;border-radius:24px;padding:22px">
    <div style="background:${bg};border-radius:18px;padding:22px 20px;text-align:center">
     <div style="font-size:22px;line-height:1.25;font-weight:700;color:${ink}">${esc(guestName)} ${verb}${esc(people)}</div>

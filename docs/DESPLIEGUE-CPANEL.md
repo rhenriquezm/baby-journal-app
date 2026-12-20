@@ -150,7 +150,7 @@ SMTP_HOST=
 SMTP_PORT=587
 SMTP_USER=
 SMTP_PASS=
-MAIL_FROM=Diario de un bebé <avisos@diario.tudominio.cl>
+MAIL_FROM=Diario de mi bebé <avisos@diario.tudominio.cl>
 ```
 
 - **No** pongas `DB_SSL`: MariaDB de cPanel no usa TLS local y la conexión fallaría.
@@ -264,7 +264,7 @@ Sin esto, los avisos no salen (los botones y el cron funcionan, pero falla el en
    SMTP_PORT=587
    SMTP_USER=<tu usuario SMTP>
    SMTP_PASS=<tu clave SMTP>
-   MAIL_FROM=Diario de un bebé <avisos@tudominio.cl>
+   MAIL_FROM=Diario de mi bebé <avisos@tudominio.cl>
    ```
    `MAIL_FROM` debe ser un remitente **verificado** en el proveedor.
 4. **Restart** de la app.

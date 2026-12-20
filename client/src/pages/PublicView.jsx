@@ -8,7 +8,7 @@ export default function PublicView() {
   const [d, setD] = useState(null);
   const [missing, setMissing] = useState(false);
   useEffect(() => {
-    document.title = 'Diario de un bebé';
+    document.title = 'Diario de mi bebé';
     const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex,nofollow'; document.head.appendChild(m);
     api('/public/' + encodeURIComponent(slug)).then(setD).catch(() => setMissing(true));
     return () => m.remove();

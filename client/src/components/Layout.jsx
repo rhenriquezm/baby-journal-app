@@ -90,7 +90,7 @@ export default function Layout() {
     || (pathname.startsWith('/blog') ? 'Blog' : pathname.startsWith('/cumpleanos') ? 'Cumpleaños' : '');
   // Al cambiar de página: arriba del todo y título del documento acorde
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
-  useEffect(() => { document.title = pageName ? `${pageName} · Diario de un bebé` : 'Diario de un bebé'; }, [pageName]);
+  useEffect(() => { document.title = pageName ? `${pageName} · Diario de mi bebé` : 'Diario de mi bebé'; }, [pageName]);
   const link = ({ isActive }) => `flex min-h-[52px] flex-col items-center justify-center gap-[3px] text-xs ${isActive ? 'font-bold text-brand' : 'font-semibold text-muted'}`;
   const side = ({ isActive }) => `flex min-h-11 items-center gap-3 rounded-2xl px-3.5 text-[15px] font-semibold transition-colors ${isActive ? 'bg-white text-brand shadow-[0_4px_12px_-6px_rgba(110,90,190,0.45)]' : 'text-muted hover:bg-white/60'}`;
 

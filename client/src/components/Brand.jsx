@@ -20,7 +20,7 @@ export function Logo({ size = 40, className = '', textClass = 'text-xl' }) {
   return (
     <div className={`flex items-center gap-2.5 ${className}`}>
       <LogoMark size={size} />
-      <span className={`font-display font-semibold leading-none text-ink ${textClass}`}>Diario de un bebé</span>
+      <span className={`font-display font-semibold leading-none text-ink ${textClass}`}>Diario de mi bebé</span>
     </div>
   );
 }

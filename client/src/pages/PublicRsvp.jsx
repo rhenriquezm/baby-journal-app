@@ -37,7 +37,7 @@ export default function PublicRsvp() {
   return (
     <div className="min-h-screen px-4 py-8 sm:py-12">
       <div className="mx-auto max-w-md">
-        <div className="mb-4 flex items-center justify-center gap-2 text-sm font-bold text-lilac-ink"><LogoMark size={28} />Diario de un bebé</div>
+        <div className="mb-4 flex items-center justify-center gap-2 text-sm font-bold text-lilac-ink"><LogoMark size={28} />Diario de mi bebé</div>
         <div className="relative overflow-hidden rounded-[28px] border border-white p-7 text-center shadow-[0_20px_44px_-24px_rgba(110,90,190,0.55)]" style={{ background: th.bg, color: th.ink }}>
           <Doodles className="absolute right-2 top-2 h-16 w-20 opacity-70" />
           <div className="text-xs font-bold uppercase tracking-[0.12em]">Estás invitado, {first}</div>

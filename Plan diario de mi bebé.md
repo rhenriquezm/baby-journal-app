@@ -1,4 +1,4 @@
-# Plan: diario de un bebé
+# Plan: diario de mi bebé
 
 > Plataforma web para registrar hitos, controles médicos y fotos destacadas de un bebé, ver su progreso en el tiempo, generar un PDF del historial, recibir alertas por correo y, si se desea, compartir una página pública.
 >

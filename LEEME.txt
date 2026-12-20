@@ -1,6 +1,6 @@
-Diario de un bebé
+Diario de mi bebé
 
-- Plan diario de un bebé.md: plan completo del proyecto (stack, datos, seguridad, fases).
+- Plan diario de mi bebé.md: plan completo del proyecto (stack, datos, seguridad, fases).
 - mockups/: pantallas de diseño en HTML (Main, Controles, Alerta, Publica, PDF) y canvas.json con su disposición.
   Los .html cargan ./support.js, que pertenece al editor de diseño y no está incluido;
   fuera de ese editor sirven como código fuente de referencia.

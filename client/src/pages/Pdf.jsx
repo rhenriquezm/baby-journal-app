@@ -82,7 +82,7 @@ export default function Pdf() {
             </div>
           )}
 
-          <div className="mt-auto flex justify-between border-t border-line pt-2.5 text-[11px] text-muted"><span>Diario de un bebé · Documento privado</span><span>{baby.name}</span></div>
+          <div className="mt-auto flex justify-between border-t border-line pt-2.5 text-[11px] text-muted"><span>Diario de mi bebé · Documento privado</span><span>{baby.name}</span></div>
         </div>
       </div>
     </div>
