@@ -94,10 +94,10 @@ export function FrameEditor({ src, frame, aspect = 3 / 2, previews = [], title =
       )}
 
       <div className="mt-4"><ErrorText>{err}</ErrorText></div>
-      <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button variant="ghost" onClick={() => setF({ ...DEFAULT_FRAME })} disabled={busy}>Restablecer</Button>
-        <Button variant="ghost" onClick={onClose} disabled={busy}>Cancelar</Button>
-        <Button onClick={save} disabled={busy || same}>{busy ? 'Guardando…' : 'Guardar encuadre'}</Button>
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:flex sm:justify-end">
+        <Button variant="ghost" className="whitespace-nowrap px-4" onClick={() => setF({ ...DEFAULT_FRAME })} disabled={busy}>Restablecer</Button>
+        <Button variant="ghost" className="whitespace-nowrap px-4" onClick={onClose} disabled={busy}>Cancelar</Button>
+        <Button className="order-first col-span-2 whitespace-nowrap sm:order-none sm:col-span-1" onClick={save} disabled={busy || same}>{busy ? 'Guardando…' : 'Guardar encuadre'}</Button>
       </div>
     </Modal>
   );
