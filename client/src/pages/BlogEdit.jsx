@@ -4,7 +4,7 @@ import { api, photoSrc, uploadPhoto } from '../lib/api.js';
 import { useApp } from '../lib/store.jsx';
 import { today } from '../lib/dates.js';
 import Markdown from '../components/Markdown.jsx';
-import { Button, ConfirmModal, ErrorText, Field, Icon, Switch, inputCls } from '../components/ui.jsx';
+import { Button, ConfirmModal, ErrorText, Field, Icon, Switch, inputCls, Loading } from '../components/ui.jsx';
 
 const TOOLS = [
   ['B', 'Negrita', (t) => t.wrap('**', '**', 'texto')],
@@ -43,7 +43,7 @@ export default function BlogEdit() {
   }, [routeId, baby?.id]);
   if (!baby) return null;
   if (!canEdit) return <div className="py-16 text-center text-muted">No tienes permiso para escribir en el blog.</div>;
-  if (!loaded) return <div className="py-16 text-center text-muted">Cargando…</div>;
+  if (!loaded) return <Loading />;
 
   const payload = (over = {}) => { const v = { ...f, ...over }; return { title: v.title.trim() || 'Sin título', body: v.body, post_date: v.post_date, status: v.status, is_public: owner && v.status === 'published' && v.is_public, tags: v.tags, cover_photo_id: v.cover }; };
   // Para adjuntar fotos a una entrada nueva, primero se guarda como borrador
@@ -125,14 +125,14 @@ export default function BlogEdit() {
             <input className={inputCls} value={tagText} onChange={e => { const v = e.target.value; if (v.endsWith(',')) addTag(v.slice(0, -1)); else setTagText(v); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addTag(tagText); } }} onBlur={() => addTag(tagText)} maxLength={30} placeholder="Escribe y pulsa Enter" />
           </Field>
         </div>
-        {f.tags.length > 0 && <div className="-mt-2 flex flex-wrap gap-2">{f.tags.map(t => <button key={t} type="button" onClick={() => setF(p => ({ ...p, tags: p.tags.filter(x => x !== t) }))} aria-label={`Quitar etiqueta ${t}`} className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-lilac px-3 text-[13px] font-bold text-lilac-ink">{t}<Icon name="close" size={14} /></button>)}</div>}
+        {f.tags.length > 0 && <div className="-mt-2 flex flex-wrap gap-2">{f.tags.map(t => <button key={t} type="button" onClick={() => setF(p => ({ ...p, tags: p.tags.filter(x => x !== t) }))} aria-label={`Quitar etiqueta ${t}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-lilac px-3 text-[13px] font-bold text-lilac-ink">{t}<Icon name="close" size={14} /></button>)}</div>}
 
         <div>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div role="tablist" aria-label="Modo" className="inline-flex gap-1 rounded-full bg-sand p-1">
-              {[['write', 'Escribir'], ['preview', 'Vista previa']].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-10 rounded-full px-4 text-sm font-bold ${tab === k ? 'bg-white text-brand shadow-sm' : 'text-muted'}`}>{l}</button>)}
+              {[['write', 'Escribir'], ['preview', 'Vista previa']].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-11 rounded-full px-4 text-sm font-bold ${tab === k ? 'bg-white text-brand shadow-sm' : 'text-muted'}`}>{l}</button>)}
             </div>
-            <button type="button" onClick={() => setHelp(!help)} aria-expanded={help} className="min-h-10 px-2 text-sm font-semibold text-brand">Ayuda de formato</button>
+            <button type="button" onClick={() => setHelp(!help)} aria-expanded={help} className="min-h-11 px-2 text-sm font-semibold text-brand">Ayuda de formato</button>
           </div>
           {help && <div className="mb-3 rounded-2xl bg-sand p-4 text-[13px] leading-relaxed text-ink/80">
             <code>**negrita**</code> · <code>*cursiva*</code> · <code>## Título</code> · <code>- lista</code> · <code>&gt; cita</code> · <code>[texto](https://enlace)</code> · <code>---</code> línea. Las fotos se insertan con el botón «Insertar» de cada foto; varias seguidas forman una galería.
@@ -163,10 +163,10 @@ export default function BlogEdit() {
                 <li key={pid} className="overflow-hidden rounded-2xl border border-line">
                   <div className="relative"><img src={url(pid)} alt="" loading="lazy" className="aspect-square w-full object-cover" />
                     
-                    <button type="button" aria-label="Eliminar foto" onClick={() => setDelPhoto(pid)} className="absolute right-1.5 top-1.5 flex size-9 items-center justify-center rounded-full bg-white/90 text-muted shadow-sm hover:text-red-700"><Icon name="trash" size={17} /></button></div>
+                    <button type="button" aria-label="Eliminar foto" onClick={() => setDelPhoto(pid)} className="absolute right-1.5 top-1.5 flex size-11 items-center justify-center rounded-full bg-white/90 text-muted shadow-sm hover:text-red-700"><Icon name="trash" size={17} /></button></div>
                   <div className="grid gap-1.5 p-1.5">
-                    <button type="button" onClick={() => insertPhoto(pid)} className="min-h-10 whitespace-nowrap rounded-xl bg-sand px-2 text-[13px] font-bold text-ink hover:bg-lilac">Insertar</button>
-                    <button type="button" aria-pressed={f.cover === pid} onClick={() => setF(p => ({ ...p, cover: p.cover === pid ? null : pid }))} className={`min-h-10 whitespace-nowrap rounded-xl px-2 text-[13px] font-bold ${f.cover === pid ? 'bg-brand text-white hover:bg-brand-dark' : 'bg-sand text-ink hover:bg-lilac'}`}>{f.cover === pid ? '✓ Portada' : 'Portada'}</button>
+                    <button type="button" onClick={() => insertPhoto(pid)} className="min-h-11 whitespace-nowrap rounded-xl bg-sand px-2 text-[13px] font-bold text-ink hover:bg-lilac">Insertar</button>
+                    <button type="button" aria-pressed={f.cover === pid} onClick={() => setF(p => ({ ...p, cover: p.cover === pid ? null : pid }))} className={`min-h-11 whitespace-nowrap rounded-xl px-2 text-[13px] font-bold ${f.cover === pid ? 'bg-brand text-white hover:bg-brand-dark' : 'bg-sand text-ink hover:bg-lilac'}`}>{f.cover === pid ? '✓ Portada' : 'Portada'}</button>
                   </div>
                 </li>
               ))}

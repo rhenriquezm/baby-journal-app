@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { api } from './lib/api.js';
 import { AppProvider, useApp } from './lib/store.jsx';
+import { Loading } from './components/ui.jsx';
 import Layout from './components/Layout.jsx';
 import Auth from './pages/Auth.jsx';
 import Home from './pages/Home.jsx';
@@ -25,7 +26,7 @@ import PublicView from './pages/PublicView.jsx';
 
 function Shell() {
   const { babies, baby } = useApp();
-  if (babies === null) return null;
+  if (babies === null) return <Loading className="min-h-screen" />;
   if (babies.length === 0) return <Routes><Route element={<Layout />}><Route path="*" element={<NewBaby />} /></Route></Routes>;
   return (
     <Routes>
@@ -56,7 +57,7 @@ function Shell() {
 function Private() {
   const [user, setUser] = useState(undefined);
   useEffect(() => { api('/auth/me').then(setUser).catch(() => setUser(null)); }, []);
-  if (user === undefined) return null;
+  if (user === undefined) return <Loading className="min-h-screen" />;
   if (!user) return <Auth onDone={setUser} />;
   const logout = async () => { await api('/auth/logout', 'POST', {}); localStorage.removeItem('babyId'); setUser(null); };
   return <AppProvider user={user} onLogout={logout}><Shell /></AppProvider>;

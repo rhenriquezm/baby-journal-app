@@ -4,7 +4,7 @@ import { api } from '../lib/api.js';
 import { fmtDay, today } from '../lib/dates.js';
 import { useApp } from '../lib/store.jsx';
 import { KIND } from '../components/Notifications.jsx';
-import { Card, H2, Icon, PageHeader } from '../components/ui.jsx';
+import { Card, H2, Icon, PageHeader, Loading } from '../components/ui.jsx';
 
 const dayLabel = (d) => {
   const t = today(), y = new Date(Date.now() - 864e5), ys = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
@@ -39,7 +39,7 @@ export default function Notificaciones() {
   return (
     <div>
       <PageHeader title="Notificaciones" subtitle={`Lo que ha pasado en el diario de ${baby.name}`} />
-      {items === null ? <div className="py-16 text-center text-muted">Cargando…</div> : items.length === 0 ? (
+      {items === null ? <Loading /> : items.length === 0 ? (
         <Card className="p-8 text-center">
           <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-2xl bg-sand text-brand"><Icon name="bell" size={28} /></div>
           <H2>Aún no hay notificaciones</H2>

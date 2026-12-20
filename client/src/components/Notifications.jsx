@@ -45,7 +45,6 @@ export function useNotificationFeed(baby) {
 
 export function Toasts({ feed }) {
   const nav = useNavigate();
-  if (!feed.toasts.length) return null;
   return (
     <div className="pointer-events-none fixed inset-x-0 top-3 z-[60] flex flex-col items-center gap-2.5 px-4 sm:inset-x-auto sm:right-5 sm:top-5 sm:items-end" role="status" aria-live="polite">
       {feed.toasts.map(t => {
@@ -59,7 +58,7 @@ export function Toasts({ feed }) {
                 {t.body && <span className="block line-clamp-2 text-[13px] text-muted">{t.body}</span>}
               </span>
             </button>
-            <button onClick={() => feed.dismiss(t.id)} aria-label="Cerrar aviso" className="-mr-1 -mt-1 flex size-9 flex-none items-center justify-center rounded-full text-muted hover:bg-sand"><span aria-hidden="true" className="text-lg leading-none">×</span></button>
+            <button onClick={() => feed.dismiss(t.id)} aria-label="Cerrar aviso" className="-mr-1 -mt-1 flex size-11 flex-none items-center justify-center rounded-full text-muted hover:bg-sand"><span aria-hidden="true" className="text-lg leading-none">×</span></button>
           </div>
         );
       })}
@@ -67,4 +66,4 @@ export function Toasts({ feed }) {
   );
 }
 
-export const Badge = ({ n, className = '' }) => n > 0 ? <span aria-label={`${n} sin leer`} className={`inline-flex min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-bold leading-5 text-white ${className}`}>{n > 9 ? '9+' : n}</span> : null;
+export const Badge = ({ n, className = '' }) => n > 0 ? <span aria-label={`${n} sin leer`} className={`inline-flex min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-xs font-bold leading-5 text-white ${className}`}>{n > 9 ? '9+' : n}</span> : null;

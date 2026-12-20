@@ -98,8 +98,8 @@ export default function Home() {
         <div className="flex items-start justify-between gap-3">
           <div className="text-base font-bold leading-snug">{i.m.title}</div>
           {canEdit && <div className="-mr-2 -mt-1 flex flex-none">
-            <button aria-label={`Editar hito ${i.m.title}`} onClick={() => setEditing(i.m)} className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-sand hover:text-brand"><Icon name="edit" size={18} /></button>
-            <button aria-label={`Eliminar hito ${i.m.title}`} onClick={() => setDeleting(i.m)} className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-sand hover:text-red-700"><Icon name="trash" size={18} /></button>
+            <button aria-label={`Editar hito ${i.m.title}`} onClick={() => setEditing(i.m)} className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sand hover:text-brand"><Icon name="edit" size={18} /></button>
+            <button aria-label={`Eliminar hito ${i.m.title}`} onClick={() => setDeleting(i.m)} className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sand hover:text-red-700"><Icon name="trash" size={18} /></button>
           </div>}
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2"><Pill>{ageShort(baby.birth_date, i.date)}</Pill>{i.m.category && <Pill tone={toneFor(i.m.category)}>{i.m.category}</Pill>}</div>
@@ -108,7 +108,7 @@ export default function Home() {
     </Card>
   );
   const checkupCard = (i) => (
-    <Card onClick={() => nav('/controles')} className="flex cursor-pointer items-center gap-3.5 px-4 py-3.5 text-left hover:bg-sand/60">
+    <Card role="link" tabIndex={0} onClick={() => nav('/controles')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nav('/controles'); } }} className="flex cursor-pointer items-center gap-3.5 px-4 py-3.5 text-left hover:bg-sand/60">
       <IconBox name="chart" />
       <div className="min-w-0 flex-1">
         <div className="text-[15px] font-bold">Control · {ageShort(baby.birth_date, i.date)}</div>
@@ -167,11 +167,11 @@ export default function Home() {
             <div className="sticky top-0 z-10 h-0">
               <nav aria-label="Ubicación en la línea de tiempo" className={`absolute inset-x-0 top-0 -mx-5 flex items-center gap-0.5 bg-cream/90 px-5 py-1 text-[13px] backdrop-blur transition-opacity lg:-mx-2 lg:px-2 ${here ? 'opacity-100' : 'invisible opacity-0'}`}>
                 {(() => { const k = here || groups[0].key; return <>
-                  <button onClick={clear} className="min-h-8 rounded-full px-2 font-semibold text-muted hover:bg-sand">Todo</button>
+                  <button onClick={clear} className="min-h-11 rounded-full px-2 font-semibold text-muted hover:bg-sand">Todo</button>
                   <span aria-hidden="true" className="text-field">›</span>
-                  <button onClick={() => goTo(k.slice(0, 4), '')} className="min-h-8 rounded-full px-2 font-semibold text-muted hover:bg-sand">{k.slice(0, 4)}</button>
+                  <button onClick={() => goTo(k.slice(0, 4), '')} className="min-h-11 rounded-full px-2 font-semibold text-muted hover:bg-sand">{k.slice(0, 4)}</button>
                   <span aria-hidden="true" className="text-field">›</span>
-                  <button onClick={() => goTo(k.slice(0, 4), k.slice(5, 7))} aria-current="location" className="min-h-8 rounded-full px-2 font-bold text-brand hover:bg-sand">{cap(mes(k + '-01'))}</button>
+                  <button onClick={() => goTo(k.slice(0, 4), k.slice(5, 7))} aria-current="location" className="min-h-11 rounded-full px-2 font-bold text-brand hover:bg-sand">{cap(mes(k + '-01'))}</button>
                 </>; })()}
               </nav>
             </div>

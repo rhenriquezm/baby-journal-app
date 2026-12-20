@@ -56,7 +56,7 @@ export default function PublicPage({ baby, milestones, growth, extras = {}, slug
                     {m.photo_id && photoUrl(m.photo_id)
                       ? <img src={photoUrl(m.photo_id)} alt="" loading="lazy" className="h-[110px] w-full object-cover md:h-40" />
                       : <span className={`flex h-[110px] w-full items-center justify-center bg-white/60 md:h-40 ${T.ink}`}><Icon name="star" size={26} /></span>}
-                    {n > 1 && <span className="absolute bottom-1.5 right-1.5 rounded-full bg-ink/70 px-2 py-0.5 text-[11px] font-bold text-white">{n} fotos</span>}
+                    {n > 1 && <span className="absolute bottom-1.5 right-1.5 rounded-full bg-ink/70 px-2 py-0.5 text-xs font-bold text-white">{n} fotos</span>}
                   </span>
                   <span className="block px-3 pb-3 pt-2.5">
                     <span className="block text-sm font-bold leading-snug">{m.title}</span>
@@ -87,7 +87,7 @@ export default function PublicPage({ baby, milestones, growth, extras = {}, slug
             <div className="rounded-[22px] border border-line bg-white/70 p-3 sm:p-5">
               <FamilyTree relatives={family} babyName={baby.name} readOnly photoUrl={relativePhotoUrl} />
             </div>
-            {family.filter(p => TREE.includes(p.relation)).length > 3 && <p className="mt-1.5 text-center text-[11px] text-muted sm:hidden">Desliza el árbol para verlo completo</p>}
+            {family.filter(p => TREE.includes(p.relation)).length > 3 && <p className="mt-1.5 text-center text-xs text-muted sm:hidden">Desliza el árbol para verlo completo</p>}
             {others.length > 0 && <>
               <div className="mb-2 mt-5 text-xs font-bold uppercase tracking-wide text-muted">También en la familia</div>
               <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">

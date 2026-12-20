@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 const P = {
   home: <path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
@@ -84,25 +84,51 @@ export function Switch({ checked, onChange, label }) {
   );
 }
 
+const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 export function Modal({ title, onClose, children }) {
+  const box = useRef(null);
+  const titleId = useId();
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
-    const k = (e) => e.key === 'Escape' && onClose();
+    const prev = document.activeElement;
+    const el = box.current;
+    // En pantallas táctiles no se enfoca ningún campo (abriría el teclado y taparía el formulario)
+    const coarse = window.matchMedia?.('(pointer: coarse)').matches;
+    (coarse ? el : el.querySelector('input:not([type=hidden]),select,textarea') || el).focus({ preventScroll: true });
+    const k = (e) => {
+      if (e.key === 'Escape') { close.current(); return; }
+      if (e.key !== 'Tab') return;
+      const f = [...el.querySelectorAll(FOCUSABLE)].filter(n => n.offsetParent !== null);
+      if (!f.length) { e.preventDefault(); return; }
+      const first = f[0], last = f[f.length - 1];
+      if (!el.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
     window.addEventListener('keydown', k);
     document.body.style.overflow = 'hidden';
-    return () => { window.removeEventListener('keydown', k); document.body.style.overflow = ''; };
-  }, [onClose]);
+  return () => { window.removeEventListener('keydown', k); document.body.style.overflow = ''; if (prev && prev.isConnected) prev.focus({ preventScroll: true }); };
+  }, []);
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="max-h-[92vh] w-full overflow-y-auto rounded-t-[32px] bg-cream p-5 sm:max-w-lg sm:rounded-[32px] sm:p-7">
+      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className="max-h-[92vh] max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-[32px] bg-cream p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] outline-none sm:max-w-lg sm:rounded-[32px] sm:p-7">
         <div className="mb-6 flex items-center justify-between gap-3">
-          <H2 className="!text-2xl">{title}</H2>
-          <button aria-label="Cerrar" onClick={onClose} className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sand"><Icon name="close" /></button>
+          <H2 className="!text-2xl"><span id={titleId}>{title}</span></H2>
+          <button type="button" aria-label="Cerrar" onClick={onClose} className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sand"><Icon name="close" /></button>
         </div>
         {children}
       </div>
     </div>
   );
 }
+
+// Indicador de carga accesible
+export const Loading = ({ label = 'Cargando…', className = 'py-16' }) => (
+  <div role="status" className={`flex items-center justify-center gap-3 text-muted ${className}`}>
+    <span aria-hidden="true" className="dh-spin size-5 rounded-full border-[3px] border-field border-t-brand" />{label}
+  </div>
+);
 
 export function ConfirmModal({ title, children, confirmLabel = 'Eliminar', busyLabel = 'Eliminando…', danger = true, onConfirm, onClose }) {
   const [busy, setBusy] = useState(false);

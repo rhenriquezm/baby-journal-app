@@ -4,7 +4,7 @@ import { api, photoSrc } from '../lib/api.js';
 import { useApp } from '../lib/store.jsx';
 import { ageLongAt, fmtLong } from '../lib/dates.js';
 import Markdown, { photoIdsIn } from '../components/Markdown.jsx';
-import { Button, ConfirmModal, Icon, Pill } from '../components/ui.jsx';
+import { Button, ConfirmModal, Icon, Loading, Pill } from '../components/ui.jsx';
 
 export default function BlogPost() {
   const { id } = useParams();
@@ -17,7 +17,7 @@ export default function BlogPost() {
   if (!baby) return null;
   const url = (pid, full) => photoSrc(baby.id, pid, full ? 'file' : 'thumb');
   if (missing) return <div className="py-16 text-center"><h1 className="font-display text-2xl font-semibold">Esta entrada no existe</h1><Link to="/blog" className="mt-3 inline-block font-bold text-brand">Volver al blog</Link></div>;
-  if (!post) return <div className="py-16 text-center text-muted">Cargando…</div>;
+  if (!post) return <Loading />;
   const inText = new Set(photoIdsIn(post.body));
   const rest = post.photos.filter(p => !inText.has(p) && p !== post.cover_photo_id);
   const cover = post.cover_photo_id;
@@ -28,7 +28,7 @@ export default function BlogPost() {
         <Link to="/blog" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand"><Icon name="back" size={18} />Blog</Link>
         {canEdit && (
           <div className="flex gap-2">
-            <Button variant="ghost" className="!min-h-10 !px-4 !text-sm" onClick={() => nav(`/blog/${post.id}/editar`)}>Editar</Button>
+            <Button variant="ghost" className="!min-h-11 !px-4 !text-sm" onClick={() => nav(`/blog/${post.id}/editar`)}>Editar</Button>
             <button onClick={() => setDeleting(true)} aria-label="Eliminar entrada" className="flex size-10 items-center justify-center rounded-full border border-field bg-white text-muted hover:text-red-700"><Icon name="trash" size={19} /></button>
           </div>
         )}

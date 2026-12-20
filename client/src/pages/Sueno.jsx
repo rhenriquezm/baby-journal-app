@@ -6,7 +6,7 @@ import { KIND, addDays, clock, dayOf, durMin, fmtDur, fmtHours, hhmm, minOfDay, 
 import SleepModal from '../components/SleepModal.jsx';
 import SleepMonth from '../components/SleepMonth.jsx';
 import { BlockInfo, DayDetail, Legend, Timeline, TrendLegend, WeekClocks, dnum, monthShort, segKey, wd } from '../components/SleepCharts.jsx';
-import { Button, Card, ConfirmModal, ErrorText, H2, Icon, PageHeader, Pill } from '../components/ui.jsx';
+import { Button, Card, ConfirmModal, ErrorText, H2, Icon, PageHeader, Pill, Loading } from '../components/ui.jsx';
 
 const RANGES = [7, 14, 30];
 
@@ -135,7 +135,7 @@ export default function Sueno() {
         {canEdit && <Button className="hidden sm:block" onClick={() => setModal('new')}>Registrar sueño</Button>}
       </PageHeader>
       <ErrorText>{err}</ErrorText>
-      {raw === null ? <div className="py-16 text-center text-muted">Cargando…</div> : <>
+      {raw === null ? <Loading /> : <>
         <Hero list={list} now={now} canEdit={canEdit} onStart={start} onWake={wake} busy={busy} />
         {canEdit && <Button variant="ghost" className="mb-5 w-full sm:hidden" onClick={() => setModal('new')}>Registrar un sueño pasado</Button>}
 
@@ -145,15 +145,15 @@ export default function Sueno() {
         ) : <>
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div role="group" aria-label="Periodo" className="inline-flex gap-1 rounded-full bg-white p-1 shadow-[0_0_0_1px_var(--color-line)]">
-              {RANGES.map(n => <button key={n} aria-pressed={range === n} onClick={() => { setRange(n); setShowAll(false); }} className={`min-h-10 rounded-full px-4 text-sm font-bold ${range === n ? 'bg-brand text-white' : 'text-muted hover:bg-sand'}`}>{n} días</button>)}
+              {RANGES.map(n => <button key={n} aria-pressed={range === n} onClick={() => { setRange(n); setShowAll(false); }} className={`min-h-11 rounded-full px-4 text-sm font-bold ${range === n ? 'bg-brand text-white' : 'text-muted hover:bg-sand'}`}>{n} días</button>)}
             </div>
             <div className="flex items-center gap-1" role="group" aria-label="Cambiar de periodo">
               <button aria-label="Periodo anterior" disabled={addDays(endDay, -range) < bornDay} onClick={() => { setOffset(offset + range); setShowAll(false); }} className="flex size-10 items-center justify-center rounded-full border border-field bg-white text-ink hover:bg-sand disabled:opacity-40"><Icon name="back" size={20} /></button>
               <span className="min-w-[132px] text-center text-sm font-semibold" aria-live="polite">{offset === 0 ? 'Hasta hoy' : label}</span>
               <button aria-label="Periodo siguiente" disabled={offset === 0} onClick={() => { setOffset(Math.max(0, offset - range)); setShowAll(false); }} className="flex size-10 items-center justify-center rounded-full border border-field bg-white text-ink hover:bg-sand disabled:opacity-40"><Icon name="back" size={20} className="rotate-180" /></button>
-              {offset > 0 && <button onClick={() => setOffset(0)} className="min-h-10 rounded-full px-3 text-sm font-bold text-brand">Hoy</button>}
+              {offset > 0 && <button onClick={() => setOffset(0)} className="min-h-11 rounded-full px-3 text-sm font-bold text-brand">Hoy</button>}
             </div>
-            <button aria-pressed={table} onClick={() => setTable(!table)} className="min-h-10 rounded-full border border-field bg-white px-4 text-sm font-bold text-ink hover:bg-sand">{table ? 'Ver gráficos' : 'Ver como tabla'}</button>
+            <button aria-pressed={table} onClick={() => setTable(!table)} className="min-h-11 rounded-full border border-field bg-white px-4 text-sm font-bold text-ink hover:bg-sand">{table ? 'Ver gráficos' : 'Ver como tabla'}</button>
           </div>
 
           <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">

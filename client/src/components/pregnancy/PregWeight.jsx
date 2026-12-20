@@ -93,7 +93,7 @@ export default function PregWeight({ baby, d, canEdit, reload, onSetup }) {
       <Card className="px-3 pb-4 pt-4 sm:px-5">
         <div className="mb-3 flex items-center justify-between gap-2 px-1">
           <div role="group" aria-label="Medida" className="inline-flex gap-1 rounded-full bg-sand/70 p-1">
-            {[['weight', 'Peso'], ['belly', 'Vientre']].map(([k, l]) => <button key={k} aria-pressed={metric === k} onClick={() => setMetric(k)} className={`min-h-9 rounded-full px-4 text-sm font-bold ${metric === k ? 'bg-brand text-white' : 'text-muted'}`}>{l}</button>)}
+            {[['weight', 'Peso'], ['belly', 'Vientre']].map(([k, l]) => <button key={k} aria-pressed={metric === k} onClick={() => setMetric(k)} className={`min-h-11 rounded-full px-4 text-sm font-bold ${metric === k ? 'bg-brand text-white' : 'text-muted'}`}>{l}</button>)}
           </div>
           {metric === 'weight' && base == null && canEdit && <button onClick={onSetup} className="text-[13px] font-bold text-brand">Indicar peso inicial</button>}
         </div>

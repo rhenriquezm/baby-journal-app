@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '../lib/api.js';
 import { ageMonthsFloat } from '../lib/dates.js';
 import { addDays, dayOf, fmtDur, fmtHours, perDay, reference, stats, withEnd } from '../lib/sleep.js';
-import { Card, Icon } from './ui.jsx';
+import { Card, Icon, Loading } from './ui.jsx';
 import { TrendChart, TrendLegend } from './SleepCharts.jsx';
 
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -59,7 +59,7 @@ export default function SleepMonth({ baby, now, version }) {
         </div>
       </div>
 
-      {raw === null ? <div className="py-10 text-center text-sm text-muted">Cargando…</div> : st.days === 0 ? (
+      {raw === null ? <Loading className="py-10" /> : st.days === 0 ? (
         <p className="py-8 text-center text-sm text-muted">No hay registros de sueño en este mes.</p>
       ) : <>
         <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">

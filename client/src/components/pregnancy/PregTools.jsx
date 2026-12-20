@@ -42,7 +42,7 @@ export function KickCounter({ baby, d, canEdit, reload }) {
             <Button variant="ghost" className="min-h-11 px-5 text-sm" onClick={() => save({ ...run, count: Math.max(0, run.count - 1) })}>Quitar una</Button>
             <Button className="min-h-11 px-5 text-sm" onClick={finish}>Terminar y guardar</Button>
           </div>
-          <button onClick={() => setDiscard(true)} className="mt-3 min-h-10 text-sm font-semibold text-muted">Descartar</button>
+          <button onClick={() => setDiscard(true)} className="mt-3 min-h-11 text-sm font-semibold text-muted">Descartar</button>
         </>}
         <ErrorText>{err}</ErrorText>
       </Card>
@@ -109,7 +109,7 @@ export function ContractionTimer({ baby, d, canEdit, reload }) {
         </Card>
       )}
       <Card className="p-5">
-        <div className="flex items-center justify-between gap-3"><H2>Registro</H2>{canEdit && rows.length > 0 && <button onClick={() => setClear(true)} className="min-h-10 text-sm font-bold text-brand">Borrar todo</button>}</div>
+        <div className="flex items-center justify-between gap-3"><H2>Registro</H2>{canEdit && rows.length > 0 && <button onClick={() => setClear(true)} className="min-h-11 text-sm font-bold text-brand">Borrar todo</button>}</div>
         {rows.length === 0 ? <p className="py-3 text-sm text-muted">Aún no hay contracciones registradas.</p> : (
           <div className="mt-2 overflow-x-auto"><table className="w-full min-w-[300px] text-left text-sm">
             <thead><tr className="border-b border-line text-[13px] text-muted"><th className="py-2 pr-3 font-semibold">Inicio</th><th className="py-2 pr-3 font-semibold">Duración</th><th className="py-2 font-semibold">Desde la anterior</th></tr></thead>

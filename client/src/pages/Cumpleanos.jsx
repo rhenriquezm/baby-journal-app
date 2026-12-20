@@ -4,7 +4,7 @@ import { api, photoSrc, uploadEventPhoto } from '../lib/api.js';
 import { fmtDayYear, fmtLong, fmtWeekday, today } from '../lib/dates.js';
 import { STATUS, STATUS_TONE, THEMES, parseGuests } from '../lib/events.js';
 import { useApp } from '../lib/store.jsx';
-import { Button, Card, ConfirmModal, ErrorText, Field, H2, Icon, Modal, PageHeader, Pill, inputCls } from '../components/ui.jsx';
+import { Button, Card, ConfirmModal, ErrorText, Field, H2, Icon, Modal, PageHeader, Pill, inputCls, Loading } from '../components/ui.jsx';
 
 /* ───────────── Formulario de la invitación ───────────── */
 function EventModal({ baby, ev, onClose, onSaved }) {
@@ -26,7 +26,7 @@ function EventModal({ baby, ev, onClose, onSaved }) {
     <Modal title={ev ? 'Editar invitación' : 'Nueva invitación'} onClose={onClose}>
       <form onSubmit={submit} className="space-y-5">
         <div className="rounded-[20px] p-4 text-center" style={{ background: th.bg, color: th.ink }}>
-          <div className="text-[11px] font-bold uppercase tracking-[0.1em]">Así se ve el encabezado</div>
+          <div className="text-xs font-bold uppercase tracking-[0.1em]">Así se ve el encabezado</div>
           <div className="mt-1 font-display text-2xl font-semibold leading-tight">{f.title || 'Título'}</div>
         </div>
         <div>
@@ -63,7 +63,7 @@ function List({ baby, canEdit }) {
         {canEdit && <Button className="hidden sm:block" onClick={() => setModal(true)}>Nueva invitación</Button>}
       </PageHeader>
       {canEdit && <Button className="mb-5 w-full sm:hidden" onClick={() => setModal(true)}>Nueva invitación</Button>}
-      {list === null ? <div className="py-16 text-center text-muted">Cargando…</div> : list.length === 0 ? (
+      {list === null ? <Loading /> : list.length === 0 ? (
         <Card className="p-8 text-center">
           <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-2xl bg-pink text-pink-ink"><Icon name="gift" size={28} /></div>
           <H2>Aún no hay fiestas</H2>
@@ -76,7 +76,7 @@ function List({ baby, canEdit }) {
             return (
               <button key={e.id} onClick={() => nav(`/cumpleanos/${e.id}`)} className="overflow-hidden rounded-[22px] border border-line bg-white text-left shadow-[0_10px_28px_-16px_rgba(110,90,190,0.4)] transition-transform hover:-translate-y-0.5">
                 <div className="px-5 py-5" style={{ background: th.bg, color: th.ink }}>
-                  <div className="text-[11px] font-bold uppercase tracking-[0.1em]">{past ? 'Ya pasó' : 'Próximamente'}</div>
+                  <div className="text-xs font-bold uppercase tracking-[0.1em]">{past ? 'Ya pasó' : 'Próximamente'}</div>
                   <div className="mt-1 font-display text-2xl font-semibold leading-tight">{e.title}</div>
                   <div className="mt-2 text-sm font-semibold">{fmtDayYear(e.date)}{e.time ? ` · ${e.time} h` : ''}</div>
                 </div>
@@ -231,7 +231,7 @@ function Detail({ baby, canEdit }) {
   const load = useCallback(() => api(`/babies/${baby.id}/events/${id}`).then(setD).catch(() => setD(null)), [baby.id, id]);
   useEffect(() => { setD(undefined); load(); }, [load]);
   useEffect(() => { window.addEventListener('rsvp-update', load); return () => window.removeEventListener('rsvp-update', load); }, [load]);
-  if (d === undefined) return <div className="py-16 text-center text-muted">Cargando…</div>;
+  if (d === undefined) return <Loading />;
   if (d === null) return <Card className="mx-auto max-w-md p-7 text-center"><H2>No encontramos esta fiesta</H2><Link to="/cumpleanos" className="mt-4 inline-block min-h-11 font-bold text-brand">Volver a Cumpleaños</Link></Card>;
   const e = d.event, th = THEMES[e.theme] || THEMES.pink;
   const TABS = [['invitacion', 'Invitación'], ['invitados', `Invitados · ${d.guests.length}`], ['fotos', `Fotos · ${d.photos.length}`]];
@@ -239,7 +239,7 @@ function Detail({ baby, canEdit }) {
     <div>
       <Link to="/cumpleanos" className="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-bold text-brand"><Icon name="back" size={18} />Cumpleaños</Link>
       <div role="tablist" aria-label="Secciones" className="mb-5 flex gap-2 overflow-x-auto py-1.5 [scrollbar-width:none]">
-        {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-10 flex-none rounded-full border px-4 text-sm font-bold ${tab === k ? 'border-brand bg-brand text-white' : 'border-line bg-white text-muted hover:bg-sand'}`}>{l}</button>)}
+        {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-11 flex-none rounded-full border px-4 text-sm font-bold ${tab === k ? 'border-brand bg-brand text-white' : 'border-line bg-white text-muted hover:bg-sand'}`}>{l}</button>)}
       </div>
 
       {tab === 'invitacion' && (

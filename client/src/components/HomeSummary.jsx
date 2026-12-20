@@ -4,7 +4,7 @@ import { api, photoSrc } from '../lib/api.js';
 import { ageShort, cm, daysBetween, fmtDay, fmtWeekday, kg, today } from '../lib/dates.js';
 import { addDays, dayOf, fmtDur, fmtHours, nowStamp, perDay, stats, withEnd } from '../lib/sleep.js';
 import { useApp } from '../lib/store.jsx';
-import { Card, H2, Icon } from './ui.jsx';
+import { Card, H2, Icon, Loading } from './ui.jsx';
 
 const dec = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
 
@@ -60,7 +60,7 @@ export default function HomeSummary() {
       <H2 className="hidden lg:block">Resumen</H2>
 
       <Block to="/sueno" title="Sueño · 7 días" icon="moon">
-        {st === null || sleep === undefined ? <div className="text-sm text-muted">Cargando…</div> : st.total == null ? (
+        {st === null || sleep === undefined ? <Loading className="py-4 text-sm" /> : st.total == null ? (
           <div className="text-sm text-muted">Aún no hay registros de sueño.</div>
         ) : (
           <div className="flex flex-wrap items-end gap-x-5 gap-y-1">

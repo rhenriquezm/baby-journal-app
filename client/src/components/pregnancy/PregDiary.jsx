@@ -25,11 +25,11 @@ function EntryModal({ baby, e, onClose, onSaved }) {
         <Field label="Fecha"><input className={inputCls} type="date" max={today()} value={f.date} onChange={x => setF({ ...f, date: x.target.value })} required /></Field>
         <div>
           <div className="mb-2 text-[13px] font-semibold text-muted">¿Cómo te sientes?</div>
-          <div className="flex flex-wrap gap-2">{Object.entries(MOODS).map(([k, v]) => <button type="button" key={k} aria-pressed={f.mood === k} onClick={() => setF({ ...f, mood: f.mood === k ? '' : k })} className={`min-h-10 rounded-full border px-4 text-sm ${f.mood === k ? 'border-brand bg-brand font-bold text-white' : 'border-field bg-white font-semibold'}`}>{v}</button>)}</div>
+          <div className="flex flex-wrap gap-2">{Object.entries(MOODS).map(([k, v]) => <button type="button" key={k} aria-pressed={f.mood === k} onClick={() => setF({ ...f, mood: f.mood === k ? '' : k })} className={`min-h-11 rounded-full border px-4 text-sm ${f.mood === k ? 'border-brand bg-brand font-bold text-white' : 'border-field bg-white font-semibold'}`}>{v}</button>)}</div>
         </div>
         <div>
           <div className="mb-2 text-[13px] font-semibold text-muted">Síntomas</div>
-          <div className="flex flex-wrap gap-2">{SYMPTOMS.map(s => <button type="button" key={s} aria-pressed={f.sy.includes(s)} onClick={() => tog(s)} className={`min-h-10 rounded-full border px-3.5 text-sm ${f.sy.includes(s) ? 'border-brand bg-brand font-bold text-white' : 'border-field bg-white font-semibold'}`}>{s}</button>)}</div>
+          <div className="flex flex-wrap gap-2">{SYMPTOMS.map(s => <button type="button" key={s} aria-pressed={f.sy.includes(s)} onClick={() => tog(s)} className={`min-h-11 rounded-full border px-3.5 text-sm ${f.sy.includes(s) ? 'border-brand bg-brand font-bold text-white' : 'border-field bg-white font-semibold'}`}>{s}</button>)}</div>
           <input className={`${inputCls} mt-3`} placeholder="Otros (separados por coma)" value={f.extra} maxLength={120} onChange={x => setF({ ...f, extra: x.target.value })} />
         </div>
         <Field label="Nota (opcional)"><textarea className={`${inputCls} min-h-32 py-3`} value={f.note} maxLength={5000} placeholder="Lo que quieras recordar de hoy…" onChange={x => setF({ ...f, note: x.target.value })} /></Field>

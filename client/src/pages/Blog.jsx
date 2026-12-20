@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, photoSrc } from '../lib/api.js';
 import { useApp } from '../lib/store.jsx';
 import { ageShort, fmtDayYear } from '../lib/dates.js';
-import { Button, Card, Icon, PageHeader, Pill, inputCls } from '../components/ui.jsx';
+import { Button, Card, Icon, PageHeader, Pill, inputCls, Loading } from '../components/ui.jsx';
 
 const STATUS = [['', 'Todas'], ['published', 'Publicadas'], ['draft', 'Borradores']];
 
@@ -44,19 +44,19 @@ export default function Blog() {
         <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar en el blog" aria-label="Buscar en el blog" className={`${inputCls} sm:max-w-sm`} />
         {canEdit && (
           <div role="group" aria-label="Estado" className="inline-flex gap-1 self-start rounded-full bg-white p-1 shadow-[0_0_0_1px_var(--color-line)]">
-            {STATUS.map(([k, l]) => <button key={k} aria-pressed={status === k} onClick={() => setStatus(k)} className={`min-h-10 rounded-full px-3.5 text-sm font-bold ${status === k ? 'bg-brand text-white' : 'text-muted hover:bg-sand'}`}>{l}</button>)}
+            {STATUS.map(([k, l]) => <button key={k} aria-pressed={status === k} onClick={() => setStatus(k)} className={`min-h-11 rounded-full px-3.5 text-sm font-bold ${status === k ? 'bg-brand text-white' : 'text-muted hover:bg-sand'}`}>{l}</button>)}
           </div>
         )}
       </div>
       {data?.tags.length > 0 && (
         <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="Etiquetas">
           {data.tags.map(t => <button key={t.name} aria-pressed={tag === t.name} onClick={() => setTag(tag === t.name ? '' : t.name)}
-            className={`min-h-9 rounded-full border px-3.5 text-[13px] ${tag === t.name ? 'border-brand bg-brand font-bold text-white' : 'border-field bg-white font-semibold text-ink hover:bg-sand'}`}>{t.name} <span className="opacity-70">{t.n}</span></button>)}
+            className={`min-h-11 rounded-full border px-3.5 text-[13px] ${tag === t.name ? 'border-brand bg-brand font-bold text-white' : 'border-field bg-white font-semibold text-ink hover:bg-sand'}`}>{t.name} <span className="opacity-70">{t.n}</span></button>)}
         </div>
       )}
       {err && <p role="alert" className="mb-4 text-sm font-medium text-red-700">{err}</p>}
 
-      {data === null ? <div className="py-16 text-center text-muted">Cargando…</div>
+      {data === null ? <Loading />
         : data.items.length === 0 ? (
           <Card className="p-8 text-center">
             <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-2xl bg-lilac text-lilac-ink"><Icon name="book" size={30} /></div>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, photoSrc, uploadEventPhoto } from '../../lib/api.js';
 import { fmtDayYear } from '../../lib/dates.js';
-import { Button, Card, ConfirmModal, ErrorText, Field, H2, Icon, Modal, inputCls } from '../ui.jsx';
+import { Button, Card, ConfirmModal, ErrorText, Field, H2, Icon, Loading, Modal, inputCls } from '../ui.jsx';
 
 function ShowerModal({ baby, ev, onClose, onSaved }) {
   const [f, setF] = useState(ev ? { title: ev.title, date: ev.date, place: ev.place || '', message: ev.message || '' } : { title: 'Baby shower', date: '', place: '', message: '' });
@@ -70,7 +70,7 @@ function Shower({ baby, ev, canEdit, reload }) {
             <button onClick={() => setDel(true)} className="min-h-11 text-sm font-semibold text-red-700">Eliminar</button>
           </div>}
           <ErrorText>{err}</ErrorText>
-          {photos === null ? <div className="py-3 text-sm text-muted">Cargando…</div> : photos.length === 0 ? <p className="py-2 text-sm text-muted">Aún no hay fotos.</p> : (
+          {photos === null ? <Loading className="py-3 text-sm" /> : photos.length === 0 ? <p className="py-2 text-sm text-muted">Aún no hay fotos.</p> : (
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
               {photos.map((pid, i) => <button key={pid} onClick={() => setView(i)} aria-label={`Ver foto ${i + 1}`} className="aspect-square overflow-hidden rounded-2xl bg-sand"><img src={photoSrc(baby.id, pid, 'thumb')} alt="" loading="lazy" className="size-full object-cover" /></button>)}
             </div>
@@ -107,7 +107,7 @@ export default function PregShowers({ baby, canEdit }) {
         <div><H2>Baby shower</H2><div className="text-[13px] text-muted">Los que se han hecho, con sus fotos</div></div>
         {canEdit && <Button className="min-h-11 px-5 text-sm" onClick={() => setModal(true)}>Agregar baby shower</Button>}
       </div>
-      {list === null ? <div className="py-10 text-center text-muted">Cargando…</div> : list.length === 0 ? (
+      {list === null ? <Loading className="py-10" /> : list.length === 0 ? (
         <Card className="p-7 text-center">
           <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-2xl bg-butter text-butter-ink"><Icon name="gift" size={28} /></div>
           <p className="mx-auto max-w-sm text-muted">Registra cada baby shower que se haga (puede haber varios: de la familia, del trabajo, de amigas) y guarda aquí sus fotos.</p>

@@ -19,11 +19,11 @@ function Person({ item, side, babyId, canEdit, onOpen, onAdd, readOnly, photoUrl
       <button onClick={() => onAdd(relation)} aria-label={`Agregar ${label.toLowerCase()}`}
         className="flex h-full min-h-[96px] w-full min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-field bg-white/50 px-1 py-2 text-center text-muted transition-colors hover:border-brand hover:text-brand">
         <Icon name="plus" size={18} stroke={2.2} />
-        <span className="text-[11px] font-bold leading-tight sm:text-xs">{label}</span>
+        <span className="text-xs font-bold leading-tight sm:text-xs">{label}</span>
       </button>
     ) : (
       <div className="flex h-full min-h-[96px] w-full min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-line px-1 py-2 text-center text-muted/70">
-        <span className="text-[11px] font-semibold leading-tight sm:text-xs">{label}</span><span className="text-xs">—</span>
+        <span className="text-xs font-semibold leading-tight sm:text-xs">{label}</span><span className="text-xs">—</span>
       </div>
     );
   }
@@ -31,7 +31,7 @@ function Person({ item, side, babyId, canEdit, onOpen, onAdd, readOnly, photoUrl
   const inner = <>
     <PersonAvatar person={person} babyId={babyId} size={44} className="max-sm:!size-9" src={photoUrl ? (person.has_photo ? photoUrl(person) : null) : undefined} />
     <span className="line-clamp-2 w-full break-words text-[12px] font-bold leading-tight sm:text-sm">{person.name}</span>
-    <span className="text-[10px] font-semibold leading-tight text-muted sm:text-xs">{REL_LABEL[relation]}</span>
+    <span className="text-xs font-semibold leading-tight text-muted sm:text-xs">{REL_LABEL[relation]}</span>
   </>;
   return readOnly
     ? <div className={cls}>{inner}</div>
@@ -71,7 +71,7 @@ export default function FamilyTree({ relatives, babyName, babyId, canEdit, onOpe
       <div style={{ minWidth: T * (readOnly ? 76 : 58) }}>
         {/* Lados */}
         <div style={grid} className="mb-3">
-          {placed.map(s => <div key={s.key} style={place(s.colStart, 2 * s.W)} className="flex justify-center"><span className={`rounded-full px-2.5 py-[3px] text-[11px] font-bold sm:text-xs ${s.pill}`}>{s.title}</span></div>)}
+          {placed.map(s => <div key={s.key} style={place(s.colStart, 2 * s.W)} className="flex justify-center"><span className={`rounded-full px-2.5 py-[3px] text-xs font-bold sm:text-xs ${s.pill}`}>{s.title}</span></div>)}
         </div>
         {/* Abuelos */}
         <div style={grid} className="gap-y-0">

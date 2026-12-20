@@ -4,7 +4,7 @@ import { api } from '../lib/api.js';
 import { daysBetween, fmtDay, fmtLong, fmtShort, today } from '../lib/dates.js';
 import { FULL, TRIMESTER, fmtCm, fmtG, gestation, sizeOf } from '../lib/pregnancy.js';
 import { useApp } from '../lib/store.jsx';
-import { Button, Card, ErrorText, Field, H2, Icon, Modal, PageHeader, Pill, inputCls } from '../components/ui.jsx';
+import { Button, Card, ErrorText, Field, H2, Icon, Modal, PageHeader, Pill, inputCls, Loading } from '../components/ui.jsx';
 import { NextCheckup } from './Home.jsx';
 import PregVisits from '../components/pregnancy/PregVisits.jsx';
 import PregWeight from '../components/pregnancy/PregWeight.jsx';
@@ -97,8 +97,8 @@ function Resumen({ baby, d, canEdit, onEdit, onBorn, go }) {
         <div className="mt-2 text-[15px] text-ink/80">{over ? `Ya pasó la fecha probable (${fmtDay(due)}). Tu equipo médico te irá guiando.` : g.left === 0 ? '¡Hoy es la fecha probable de parto!' : `Faltan ${g.left} ${g.left === 1 ? 'día' : 'días'} para la fecha probable: ${fmtLong(due)}.`}</div>
         <Progress g={g} />
         <div className="mt-4 flex flex-wrap gap-2">
-          {canEdit && <button onClick={onEdit} className="min-h-10 rounded-full bg-white/80 px-4 text-sm font-bold text-ink hover:bg-white">Cambiar fecha</button>}
-          {canEdit && <button onClick={onBorn} className="min-h-10 rounded-full bg-brand px-4 text-sm font-bold text-white hover:bg-brand-dark">¡Ya nació!</button>}
+          {canEdit && <button onClick={onEdit} className="min-h-11 rounded-full bg-white/80 px-4 text-sm font-bold text-ink hover:bg-white">Cambiar fecha</button>}
+          {canEdit && <button onClick={onBorn} className="min-h-11 rounded-full bg-brand px-4 text-sm font-bold text-white hover:bg-brand-dark">¡Ya nació!</button>}
         </div>
       </Card>
 
@@ -156,7 +156,7 @@ export default function Embarazo() {
     <div>
       <PageHeader title="Embarazo" subtitle={baby.born ? `El embarazo de ${baby.name}` : `Esperando a ${baby.name}`} />
       <ErrorText>{err}</ErrorText>
-      {d === null ? <div className="py-16 text-center text-muted">Cargando…</div> : !d.pregnancy ? (
+      {d === null ? <Loading /> : !d.pregnancy ? (
         <Card className="mx-auto max-w-md p-7 text-center">
           <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-2xl bg-pink text-pink-ink"><Icon name="heart" size={28} /></div>
           <H2>Sin embarazo registrado</H2>
@@ -165,7 +165,7 @@ export default function Embarazo() {
         </Card>
       ) : <>
         <div role="tablist" aria-label="Secciones del embarazo" className="-mx-5 mb-5 flex gap-2 overflow-x-auto px-5 py-1.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-          {TABS.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-10 flex-none rounded-full px-4 text-sm font-bold ${tab === k ? 'border border-brand bg-brand text-white' : 'border border-line bg-white text-muted hover:bg-sand'}`}>{label}</button>)}
+          {TABS.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-11 flex-none rounded-full px-4 text-sm font-bold ${tab === k ? 'border border-brand bg-brand text-white' : 'border border-line bg-white text-muted hover:bg-sand'}`}>{label}</button>)}
         </div>
         {tab === 'resumen' && <Resumen baby={baby} d={d} canEdit={canEdit && !baby.born} onEdit={() => setSetup(true)} onBorn={() => setBorn(true)} go={setTab} />}
         {tab === 'controles' && <PregVisits baby={baby} d={d} canEdit={canEdit} reload={load} />}

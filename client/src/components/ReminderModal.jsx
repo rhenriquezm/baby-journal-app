@@ -82,7 +82,7 @@ export default function ReminderModal({ reminder, preset, onClose }) {
               <div key={m} className="flex min-h-11 items-center justify-between gap-2 rounded-2xl bg-mist px-3.5 text-sm font-semibold text-mist-ink">
                 <span className="truncate">{m}</span>
                 <span className="flex flex-none items-center gap-2 text-xs">{label(m)}
-                  {f.recipients.length > 1 && <button type="button" aria-label={`Quitar ${m}`} onClick={() => setF({ ...f, recipients: f.recipients.filter(x => x !== m) })} className="flex size-8 items-center justify-center rounded-full hover:bg-white/60"><Icon name="close" size={16} /></button>}
+                  {f.recipients.length > 1 && <button type="button" aria-label={`Quitar ${m}`} onClick={() => setF({ ...f, recipients: f.recipients.filter(x => x !== m) })} className="-my-1 -mr-2 flex size-11 items-center justify-center rounded-full hover:bg-white/60"><Icon name="close" size={16} /></button>}
                 </span>
               </div>
             ))}
