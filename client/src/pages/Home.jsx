@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { useApp } from '../lib/store.jsx';
-import { ageLong, ageShort, cm, cap, daysBetween, fmtDay, fmtWeekday, kg, mes, today } from '../lib/dates.js';
+import { ageLong, ageShort, cap, daysBetween, fmtDay, fmtWeekday, mes, today } from '../lib/dates.js';
 import { BabySwitcher } from '../components/Layout.jsx';
-import { Card, ConfirmModal, H1, H2, IconBox, Icon, PhotoSlot, Pill, inputCls, toneFor } from '../components/ui.jsx';
+import { Card, ConfirmModal, H1, H2, Icon, PhotoSlot, Pill, inputCls, toneFor } from '../components/ui.jsx';
 import PhotoViewer from '../components/PhotoViewer.jsx';
 import HomeSummary from '../components/HomeSummary.jsx';
 import AddMilestone from '../components/AddMilestone.jsx';
@@ -32,33 +32,27 @@ export function NextCheckup({ className = '' }) {
 const PAGE = 20;
 
 export default function Home() {
-  const { baby, milestones, checkups, canEdit, photos, photosOf, featuredOf, loadData } = useApp();
+  const { baby, milestones, canEdit, photos, photosOf, featuredOf, loadData } = useApp();
   const [deleting, setDeleting] = useState(null);
   const [editing, setEditing] = useState(null);
   const [viewing, setViewing] = useState(null);
   const { openAdd } = useOutletContext();
-  const nav = useNavigate();
-  const [filter, setFilter] = useState('all');
-  const [showFilter, setShowFilter] = useState(false);
   const [q, setQ] = useState('');
   const [year, setYear] = useState('');
   const [month, setMonth] = useState('');
   const [limit, setLimit] = useState(PAGE);
 
-  const all = useMemo(() => [
-    ...milestones.map(m => ({ type: 'm', id: 'm' + m.id, date: m.date, m, text: [m.title, m.note, m.category].join(' ') })),
-    ...checkups.map(c => ({ type: 'c', id: 'c' + c.id, date: c.date, time: c.time || '', c, text: ['control', c.notes].join(' ') })),
-  ].sort((a, b) => b.date.localeCompare(a.date) || (b.time || '').localeCompare(a.time || '')), [milestones, checkups]);
+  // La línea de tiempo muestra solo hitos
+  const all = useMemo(() => milestones.map(m => ({ id: 'm' + m.id, date: m.date, m, text: [m.title, m.note, m.category].join(' ') }))
+    .sort((a, b) => b.date.localeCompare(a.date)), [milestones]);
   const years = useMemo(() => [...new Set(all.map(i => i.date.slice(0, 4)))], [all]);
   const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const items = useMemo(() => {
     const nq = norm(q.trim());
-    return all.filter(i => (filter === 'all' || (filter === 'm') === (i.type === 'm'))
-      && (!year || i.date.startsWith(year)) && (!month || i.date.slice(5, 7) === month) && (!nq || norm(i.text).includes(nq)));
-  }, [all, filter, q, year, month]);
-  const filtering = filter !== 'all' || q.trim() || year || month;
-  const activeCount = (filter !== 'all') + !!q.trim() + !!year + !!month;
-  const clear = () => { setFilter('all'); setQ(''); setYear(''); setMonth(''); setLimit(PAGE); };
+    return all.filter(i => (!year || i.date.startsWith(year)) && (!month || i.date.slice(5, 7) === month) && (!nq || norm(i.text).includes(nq)));
+  }, [all, q, year, month]);
+  const filtering = q.trim() || year || month;
+  const clear = () => { setQ(''); setYear(''); setMonth(''); setLimit(PAGE); };
   const change = (fn) => (v) => { fn(v); setLimit(PAGE); };
   // Miga de pan: el mes que está a la vista al hacer scroll
   const [here, setHere] = useState('');
@@ -74,7 +68,7 @@ export default function Home() {
     calc(); window.addEventListener('scroll', on, { passive: true }); window.addEventListener('resize', on);
     return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); if (raf) cancelAnimationFrame(raf); };
   }, [items, limit]);
-  const goTo = (y, m) => { setYear(y); setMonth(m); setLimit(PAGE); setShowFilter(true); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const goTo = (y, m) => { setYear(y); setMonth(m); setLimit(PAGE); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   // Agrupa por mes lo que se está mostrando
   const groups = useMemo(() => {
     const out = [];
@@ -107,16 +101,6 @@ export default function Home() {
       </div>
     </Card>
   );
-  const checkupCard = (i) => (
-    <Card role="link" tabIndex={0} onClick={() => nav('/controles')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nav('/controles'); } }} className="flex cursor-pointer items-center gap-3.5 px-4 py-3.5 text-left hover:bg-sand/60">
-      <IconBox name="chart" />
-      <div className="min-w-0 flex-1">
-        <div className="text-[15px] font-bold">Control · {ageShort(baby.birth_date, i.date)}</div>
-        <div className="text-[13px] text-muted">{[i.c.weight_kg != null && `Peso ${kg(i.c.weight_kg)}`, i.c.height_cm != null && `Talla ${cm(i.c.height_cm)}`].filter(Boolean).join(' · ') || 'Control de crecimiento'}</div>
-      </div>
-    </Card>
-  );
-
   if (!baby) return null;
   return (
     <div>
@@ -142,24 +126,15 @@ export default function Home() {
         <div className="lg:sticky lg:top-6 lg:order-last lg:col-start-2 lg:row-span-2 lg:row-start-1"><HomeSummary /></div>
 
         <section className="mx-auto w-full min-w-0 max-w-[900px] lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:mx-0">
-          <div className="mb-4 flex items-center justify-between">
-            <H2>Línea de tiempo</H2>
-            <button onClick={() => setShowFilter(!showFilter)} aria-expanded={showFilter} className="min-h-11 px-1 text-sm font-semibold text-brand">Filtrar{activeCount > 0 && <span className="ml-1.5 rounded-full bg-brand px-2 py-0.5 text-xs text-white">{activeCount}</span>}</button>
-          </div>
-          {showFilter && (
-            <div className="mb-4 flex flex-col gap-3 rounded-[22px] border border-line bg-white p-4" role="group" aria-label="Filtrar línea de tiempo">
-              <input type="search" value={q} onChange={e => change(setQ)(e.target.value)} placeholder="Buscar por título, nota o categoría" aria-label="Buscar en la línea de tiempo" className={inputCls} />
-              <div className="flex flex-wrap gap-2.5">
-                {[['all', 'Todo'], ['m', 'Hitos'], ['c', 'Controles']].map(([k, l]) => (
-                  <button key={k} aria-pressed={filter === k} onClick={() => change(setFilter)(k)}
-                    className={`min-h-11 rounded-full border px-4 text-sm ${filter === k ? 'border-brand bg-brand font-bold text-white' : 'border-field bg-white font-semibold'}`}>{l}</button>
-                ))}
+          <H2 className="mb-3">Línea de tiempo</H2>
+          {all.length > 0 && (
+            <div className="mb-4 flex flex-col gap-2.5 rounded-[22px] border border-line bg-white p-3.5 sm:flex-row sm:items-center" role="group" aria-label="Filtrar línea de tiempo">
+              <input type="search" value={q} onChange={e => change(setQ)(e.target.value)} placeholder="Buscar hitos" aria-label="Buscar en la línea de tiempo" className={`${inputCls} sm:flex-1`} />
+              <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-none">
+                <select aria-label="Año" value={year} onChange={e => change(setYear)(e.target.value)} className={`${inputCls} sm:w-auto`}><option value="">Todos los años</option>{years.map(y => <option key={y} value={y}>{y}</option>)}</select>
+                <select aria-label="Mes" value={month} onChange={e => change(setMonth)(e.target.value)} className={`${inputCls} sm:w-auto`}><option value="">Todos los meses</option>{Array.from({ length: 12 }, (_, k) => <option key={k} value={String(k + 1).padStart(2, '0')}>{cap(mes(`2000-${String(k + 1).padStart(2, '0')}-01`))}</option>)}</select>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <select aria-label="Año" value={year} onChange={e => change(setYear)(e.target.value)} className={inputCls}><option value="">Todos los años</option>{years.map(y => <option key={y} value={y}>{y}</option>)}</select>
-                <select aria-label="Mes" value={month} onChange={e => change(setMonth)(e.target.value)} className={inputCls}><option value="">Todos los meses</option>{Array.from({ length: 12 }, (_, k) => <option key={k} value={String(k + 1).padStart(2, '0')}>{cap(mes(`2000-${String(k + 1).padStart(2, '0')}-01`))}</option>)}</select>
-              </div>
-              {filtering && <div className="flex items-center justify-between text-sm"><span className="text-muted" role="status">{items.length} {items.length === 1 ? 'resultado' : 'resultados'}</span><button onClick={clear} className="min-h-11 font-bold text-brand">Limpiar filtros</button></div>}
+              {filtering && <div className="flex items-center justify-between gap-3 text-sm sm:flex-none"><span className="text-muted" role="status">{items.length} {items.length === 1 ? 'resultado' : 'resultados'}</span><button onClick={clear} className="min-h-11 font-bold text-brand">Limpiar</button></div>}
             </div>
           )}
 
@@ -197,8 +172,8 @@ export default function Home() {
                       <div key={i.id} className="relative pb-7 pl-10 md:grid md:grid-cols-2 md:gap-x-12 md:pl-0 lg:block lg:pl-10">
                         <span aria-hidden="true" className={`absolute left-0 top-1 z-10 size-6 rounded-full border-4 border-cream shadow-sm md:left-1/2 md:-translate-x-1/2 lg:left-0 lg:translate-x-0 ${right ? 'bg-brand' : 'bg-[#E58AA3]'}`} />
                         <div className={`min-w-0 ${right ? 'md:col-start-2' : 'md:col-start-1'} lg:col-start-auto`}>
-                          <div className={`mb-2 font-display text-lg font-semibold ${right ? 'text-brand' : 'text-pink-ink'} ${right ? '' : 'md:text-right lg:text-left'}`}>{fmtDay(i.date)}{i.time && <span className="font-sans text-sm font-semibold opacity-80"> · {i.time}</span>}</div>
-                          {i.type === 'm' ? milestoneCard(i) : checkupCard(i)}
+                          <div className={`mb-2 font-display text-lg font-semibold ${right ? 'text-brand' : 'text-pink-ink'} ${right ? '' : 'md:text-right lg:text-left'}`}>{fmtDay(i.date)}</div>
+                          {milestoneCard(i)}
                         </div>
                       </div>
                     );
