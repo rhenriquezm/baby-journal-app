@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ageLong, ageLongAt, cm, fmtDay, fmtDayYear, kg } from '../lib/dates.js';
 import { fmtHours } from '../lib/sleep.js';
-import { Icon } from './ui.jsx';
+import { Icon, Modal } from './ui.jsx';
 import { PersonAvatar } from './PersonAvatar.jsx';
 import FamilyTree from './FamilyTree.jsx';
 import { Doodles, LogoMark } from './Brand.jsx';
@@ -27,6 +27,12 @@ const Stat = ({ label, value, wide, t = 0 }) => <div className={`rounded-2xl px-
 export default function PublicPage({ baby, milestones, growth, extras = {}, slug, preview = false, photoUrl = () => null, relativePhotoUrl = () => null }) {
   const [big, setBig] = useState(null);
   const [ms, setMs] = useState(null); // hito abierto
+  useEffect(() => { // Escape cierra primero la foto ampliada
+    if (!big) return;
+    const k = (e) => { if (e.key === 'Escape') { e.stopPropagation(); setBig(null); } };
+    window.addEventListener('keydown', k, true);
+    return () => window.removeEventListener('keydown', k, true);
+  }, [big]);
   const { message, birth, family, gallery, sleep, blog } = extras;
   const TREE = ['madre', 'padre', 'abuela_materna', 'abuelo_materno', 'abuela_paterna', 'abuelo_paterno'];
   const others = (family || []).filter(p => !TREE.includes(p.relation)).sort((a, b) => ORDER.indexOf(a.relation) - ORDER.indexOf(b.relation) || a.id - b.id);
@@ -51,21 +57,26 @@ export default function PublicPage({ baby, milestones, growth, extras = {}, slug
           <div className={`grid grid-cols-2 gap-3 ${preview ? '' : 'md:grid-cols-3'}`}>
             {milestones.map((m, i) => {
               const T = tone(i + 3), n = m.photos?.length || (m.photo_id ? 1 : 0);
-              return (
-                <button key={m.id} type="button" onClick={() => setMs(m)} aria-label={`Ver ${m.title}`} className={`flex flex-col overflow-hidden rounded-2xl ${T.bg} text-left transition-shadow hover:shadow-md`}>
-                  <span className="relative block w-full">
-                    {m.photo_id && photoUrl(m.photo_id)
-                      ? <img src={photoUrl(m.photo_id)} alt="" loading="lazy" className="h-[110px] w-full object-cover md:h-40" />
-                      : <span className={`flex h-[110px] w-full items-center justify-center bg-white/60 md:h-40 ${T.ink}`}><Icon name="star" size={26} /></span>}
-                    {n > 1 && <span className="absolute bottom-1.5 right-1.5 rounded-full bg-ink/70 px-2 py-0.5 text-xs font-bold text-white">{n} fotos</span>}
-                  </span>
-                  <span className="block px-3 pb-3 pt-2.5">
-                    <span className="block text-sm font-bold leading-snug">{m.title}</span>
-                    <span className={`mt-0.5 block text-xs font-semibold ${T.ink}`}>{fmtDay(m.date)} · {ageLongAt(baby.birth_date, m.date)}</span>
-                    {m.note && <span className="mt-1.5 line-clamp-2 block text-[13px] leading-snug text-ink/80">{m.note}</span>}
-                  </span>
-                </button>
-              );
+              const hasPhoto = !!(m.photo_id && photoUrl(m.photo_id));
+              const more = hasPhoto || n > 0 || (m.note || '').length > 90 || (m.note || '').includes('\n');
+              const body = <>
+                <span className="relative block w-full">
+                  {hasPhoto
+                    ? <img src={photoUrl(m.photo_id)} alt="" loading="lazy" className="h-[110px] w-full object-cover md:h-40" />
+                    : <span className={`flex h-[110px] w-full items-center justify-center bg-white/60 md:h-40 ${T.ink}`}><Icon name="star" size={26} /></span>}
+                  {n > 1 && <span className="absolute bottom-1.5 right-1.5 rounded-full bg-ink/70 px-2 py-0.5 text-xs font-bold text-white">{n} fotos</span>}
+                </span>
+                <span className="block px-3 pb-3 pt-2.5">
+                  <span className="block text-sm font-bold leading-snug">{m.title}</span>
+                  <span className={`mt-0.5 block text-xs font-semibold ${T.ink}`}>{fmtDay(m.date)} · {ageLongAt(baby.birth_date, m.date)}</span>
+                  {m.note && <span className="mt-1.5 line-clamp-3 text-[13px] leading-snug text-ink/80">{m.note}</span>}
+                  {more && <span className={`mt-1.5 block text-xs font-bold ${T.ink}`}>Ver detalle</span>}
+                </span>
+              </>;
+              const cls = `flex h-full flex-col overflow-hidden rounded-2xl ${T.bg} text-left`;
+              return more
+                ? <button key={m.id} type="button" onClick={() => setMs(m)} aria-label={`Ver detalle de ${m.title}`} className={`${cls} transition-shadow hover:shadow-md`}>{body}</button>
+                : <div key={m.id} className={cls}>{body}</div>;
             })}
           </div>
         </>}
@@ -157,20 +168,15 @@ export default function PublicPage({ baby, milestones, growth, extras = {}, slug
         )}
 
         {ms && (
-          <div role="dialog" aria-modal="true" aria-label={ms.title} onClick={(e) => e.target === e.currentTarget && setMs(null)} className="fixed inset-0 z-40 flex items-end justify-center bg-ink/50 sm:items-center sm:p-6">
-            <div className="max-h-[92vh] w-full overflow-y-auto rounded-t-[28px] bg-cream p-5 sm:max-w-lg sm:rounded-[28px]">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0"><div className="text-xs font-semibold text-muted">{fmtDayYear(ms.date)} · {ageLongAt(baby.birth_date, ms.date)}</div><h3 className="mt-1 font-display text-2xl font-medium leading-snug">{ms.title}</h3>{ms.category && <span className="mt-2 inline-block rounded-full bg-lilac px-2.5 py-0.5 text-xs font-bold text-lilac-ink">{ms.category}</span>}</div>
-                <button aria-label="Cerrar" onClick={() => setMs(null)} className="flex size-11 flex-none items-center justify-center rounded-full text-muted hover:bg-sand"><Icon name="close" /></button>
+          <Modal title={ms.title} onClose={() => setMs(null)}>
+            <div className="-mt-3 mb-4 flex flex-wrap items-center gap-2"><span className="text-xs font-semibold text-muted">{fmtDayYear(ms.date)} · {ageLongAt(baby.birth_date, ms.date)}</span>{ms.category && <span className="rounded-full bg-lilac px-2.5 py-0.5 text-xs font-bold text-lilac-ink">{ms.category}</span>}</div>
+            {ms.note && <p className="whitespace-pre-line break-words text-[15px] leading-relaxed text-ink/85">{ms.note}</p>}
+            {(ms.photos || []).length > 0 && (
+              <div className={`mt-4 grid gap-2 ${ms.photos.length === 1 ? '' : 'grid-cols-2'}`}>
+                {ms.photos.map(id => photoUrl(id) && <button key={id} type="button" onClick={() => setBig({ id, title: ms.title })} aria-label={`Ampliar foto de ${ms.title}`} className="overflow-hidden rounded-2xl bg-sand"><img src={photoUrl(id)} alt="" loading="lazy" className={`w-full object-cover ${ms.photos.length === 1 ? 'max-h-[360px]' : 'aspect-square'}`} /></button>)}
               </div>
-              {ms.note && <p className="mt-4 whitespace-pre-line text-[15px] leading-relaxed text-ink/85">{ms.note}</p>}
-              {(ms.photos || []).length > 0 && (
-                <div className={`mt-4 grid gap-2 ${ms.photos.length === 1 ? '' : 'grid-cols-2'}`}>
-                  {ms.photos.map(id => photoUrl(id) && <button key={id} type="button" onClick={() => setBig({ id, title: ms.title })} aria-label={`Ampliar foto de ${ms.title}`} className="overflow-hidden rounded-2xl bg-sand"><img src={photoUrl(id)} alt="" loading="lazy" className={`w-full object-cover ${ms.photos.length === 1 ? 'max-h-[360px]' : 'aspect-square'}`} /></button>)}
-                </div>
-              )}
-            </div>
-          </div>
+            )}
+          </Modal>
         )}
 
         {big && (
