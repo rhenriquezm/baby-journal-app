@@ -110,7 +110,7 @@ export default function PublicPage({ baby, milestones, milestonesTotal, growth, 
         {blog && blog.items.length > 0 && (
           <Section title="Blog" icon="book" t={5}>
             <div className="grid gap-3 sm:grid-cols-2">
-              {blog.items.map((p, i) => <PostCard key={p.id} p={p} compact ink={tone(i + 5).ink} photoUrl={photoUrl} to={preview || !slug ? null : `/b/${slug}/blog/${p.id}`} />)}
+              {blog.items.map((p, i) => <div key={p.id} className={i === 0 && blog.items.length > 1 ? 'sm:col-span-2' : ''}><PostCard p={p} compact featured={i === 0 && blog.items.length > 1 && !preview} ink={tone(i + 5).ink} photoUrl={photoUrl} to={preview || !slug ? null : `/b/${slug}/blog/${p.id}`} /></div>)}
             </div>
             {blog.total > blog.items.length && !preview && slug && <a href={`/b/${slug}/blog`} className="mt-3 inline-flex min-h-11 items-center font-bold text-brand underline">Ver las {blog.total} entradas</a>}
             {blog.total > blog.items.length && (preview || !slug) && <p className="mt-2 text-xs text-muted">Y {blog.total - blog.items.length} entradas más en la página del blog.</p>}
