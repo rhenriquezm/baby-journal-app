@@ -5,7 +5,7 @@ import { useApp } from '../lib/store.jsx';
 import { Icon, Modal, initial } from './ui.jsx';
 import AddMilestone from './AddMilestone.jsx';
 import PasswordModal from './PasswordModal.jsx';
-import { Doodles, Logo } from './Brand.jsx';
+import { PageDoodles, Logo } from './Brand.jsx';
 
 const BORN_NAV = [
   { to: '/', label: 'Inicio', icon: 'home', end: true },
@@ -116,7 +116,7 @@ export default function Layout() {
       </aside>
 
       <main id="contenido" ref={main} tabIndex={-1} className="min-w-0 flex-1 pb-[calc(7rem+env(safe-area-inset-bottom))] outline-none lg:pb-12">
-        <div className="group/page relative mx-auto w-full max-w-[1080px] px-5 pt-8 lg:px-12 lg:pt-12"><Doodles className="group-has-[[data-page-actions]]/page:!hidden absolute right-5 top-6 hidden h-24 w-32 sm:block lg:right-12 lg:top-10" /><Outlet context={{ openAdd: () => setAdding(true) }} /></div>
+        <div className="relative mx-auto w-full max-w-[1080px] px-5 pt-8 lg:px-12 lg:pt-12"><PageDoodles /><div className="relative"><Outlet context={{ openAdd: () => setAdding(true) }} /></div></div>
         <Toasts feed={feed} />
       </main>
 

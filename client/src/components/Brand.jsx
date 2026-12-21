@@ -40,3 +40,18 @@ export function Doodles({ className = '' }) {
     </div>
   );
 }
+
+// Constelación de fondo de las páginas internas: ocupa la franja superior derecha, a la izquierda de los botones
+// de cabecera y en el margen sobre ellos, por debajo del contenido, para que se vea sin chocar con los controles.
+export function PageDoodles() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute right-5 top-3 hidden h-32 w-[22rem] select-none sm:block lg:right-12 lg:top-5 print:hidden">
+      <Star fill="#FFD36E" className="dh-float absolute right-[13.5rem] top-1 size-11 opacity-90" />
+      <Star fill="#FFB3C8" className="dh-float absolute right-[17.5rem] top-12 size-7 opacity-80 [animation-delay:1.5s]" />
+      <Star fill="#CDB8F5" className="dh-float absolute right-1 top-0 size-5 opacity-80 [animation-delay:2.5s]" />
+      <span className="dh-float absolute right-[20.5rem] top-3 size-3 rounded-full bg-[#BFDDF8] [animation-delay:3s]" />
+      <span className="dh-float absolute right-[11rem] top-[3.75rem] size-2.5 rounded-full bg-[#CDB8F5] [animation-delay:2s]" />
+      <span className="dh-float absolute right-[15rem] top-[5.5rem] size-2 rounded-full bg-[#FFD36E] [animation-delay:1s]" />
+    </div>
+  );
+}

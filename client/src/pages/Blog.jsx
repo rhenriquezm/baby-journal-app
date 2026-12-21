@@ -82,6 +82,7 @@ export default function Blog() {
             className={`min-h-11 rounded-full border px-3.5 text-[13px] ${tag === t.name ? 'border-brand bg-brand font-bold text-white' : 'border-field bg-white font-semibold text-ink hover:bg-sand'}`}>{t.name} <span className="opacity-70">{t.n}</span></button>)}
         </div>
       )}
+      {owner && <p className="mb-4 text-xs leading-relaxed text-muted">La estrella de las entradas públicas las destaca: la portada de la página pública muestra hasta 6 (las destacadas primero y, si faltan, las más recientes).</p>}
       {note && <p role="status" className="mb-4 rounded-2xl bg-mint px-4 py-2.5 text-sm font-bold text-mint-ink">{note}</p>}
       {err && <p role="alert" className="mb-4 text-sm font-medium text-red-700">{err}</p>}
 
@@ -94,51 +95,52 @@ export default function Blog() {
                 {canEdit && <Button className="mt-5" onClick={() => nav('/blog/nuevo')}>Escribir la primera</Button>}</>}
           </Card>
         ) : (
-          <ul className={`overflow-hidden rounded-[22px] border border-line bg-white shadow-[0_10px_28px_-16px_rgba(110,90,190,0.4)] ${loading ? 'opacity-70' : ''}`}>
+          <div className={`grid gap-4 sm:grid-cols-2 xl:grid-cols-3 ${loading ? 'opacity-70' : ''}`}>
             {data.items.map(p => {
               const live = p.status === 'published';
               return (
-                <li key={p.id} className="relative flex items-stretch border-b border-line last:border-b-0 hover:bg-sand/40">
-                  <Link to={`/blog/${p.id}`} className="group flex min-w-0 flex-1 gap-3 p-3 sm:gap-4 sm:p-4">
+                <div key={p.id} className="relative">
+                  <Link to={`/blog/${p.id}`} className="group flex h-full flex-col overflow-hidden rounded-[22px] border border-line bg-white shadow-[0_10px_28px_-16px_rgba(110,90,190,0.4)] transition-shadow hover:shadow-[0_14px_32px_-14px_rgba(110,90,190,0.55)]">
                     {p.cover_id
-                      ? <FramedImg src={photoSrc(baby.id, p.cover_id)} frame={p.cover_frame} loading="lazy" className="size-20 flex-none rounded-2xl bg-sand sm:h-24 sm:w-32" />
-                      : <div className="flex size-20 flex-none items-center justify-center rounded-2xl bg-lilac/60 text-lilac-ink sm:h-24 sm:w-32"><Icon name="book" size={30} /></div>}
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <h2 className="line-clamp-2 font-display text-[17px] font-medium leading-snug group-hover:text-brand sm:text-lg">{p.title}</h2>
-                      {p.excerpt && <p className="mt-0.5 hidden line-clamp-1 text-[14px] text-muted sm:block">{p.excerpt}</p>}
-                      <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1.5 text-xs text-muted">
-                        {canEdit && <Pill tone={live ? 'mint' : 'butter'}>{live ? (p.is_public ? 'Pública' : 'Publicada') : 'Borrador'}</Pill>}
-                        {p.is_featured && <Pill tone="butter" className="inline-flex items-center gap-1" title="Destacada en el sitio público"><Icon name="star" size={12} className="fill-butter-ink" />Destacada</Pill>}
+                      ? <FramedImg src={photoSrc(baby.id, p.cover_id)} frame={p.cover_frame} loading="lazy" className="h-44 w-full" />
+                      : <div className="flex h-44 w-full items-center justify-center bg-lilac/60 text-lilac-ink"><Icon name="book" size={40} /></div>}
+                    <div className="flex flex-1 flex-col px-4 pb-4 pt-3.5">
+                      <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
                         <span>{fmtDayYear(p.post_date)}</span>
-                        <span className="hidden sm:inline">· {ageShort(baby.birth_date, p.post_date)}</span>
-                        {p.likes > 0 && <span className="inline-flex items-center gap-1 font-semibold" title="Me gusta de visitantes"><Icon name="heart" size={14} />{p.likes}</span>}
-                        {p.photo_count > 0 && <span className="inline-flex items-center gap-1 font-semibold"><Icon name="image" size={14} />{p.photo_count}</span>}
-                        {p.tags.slice(0, 2).map(t => <Pill key={t} tone="lilac" className="hidden sm:inline-block">{t}</Pill>)}
+                        {canEdit && <Pill tone={live ? 'mint' : 'butter'}>{live ? (p.is_public ? 'Pública' : 'Publicada') : 'Borrador'}</Pill>}
+                      </div>
+                      <h2 className="mt-1.5 font-display text-xl font-medium leading-snug group-hover:text-brand">{p.title}</h2>
+                      {p.excerpt && <p className="mt-1.5 line-clamp-2 text-[14px] leading-relaxed text-muted">{p.excerpt}</p>}
+                      <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3">
+                        <Pill tone="peach">{ageShort(baby.birth_date, p.post_date)}</Pill>
+                        {p.tags.slice(0, 3).map(t => <Pill key={t} tone="lilac">{t}</Pill>)}
+                        {p.likes > 0 && <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-muted" title="Me gusta de visitantes"><Icon name="heart" size={15} />{p.likes}</span>}
+                        {p.photo_count > 0 && <span className={`${p.likes > 0 ? '' : 'ml-auto '}inline-flex items-center gap-1 text-xs font-semibold text-muted`}><Icon name="image" size={15} />{p.photo_count}</span>}
                       </div>
                     </div>
                   </Link>
+                  {owner && p.is_public && live && (
+                    <button type="button" onClick={() => toggleFeatured(p)} aria-pressed={!!p.is_featured}
+                      aria-label={p.is_featured ? `Quitar «${p.title}» de las destacadas` : `Destacar «${p.title}» en la portada pública`}
+                      className={`absolute right-2 top-2 flex size-11 items-center justify-center rounded-full bg-white/90 shadow-sm ${p.is_featured ? 'text-butter-ink' : 'text-muted hover:text-ink'}`}><Icon name="star" size={22} className={p.is_featured ? 'fill-butter' : ''} /></button>
+                  )}
                   {canEdit && (
-                    <div data-rowmenu className="relative flex-none py-1.5 pr-1.5">
+                    <div data-rowmenu className="absolute left-2 top-2">
                       <button type="button" onClick={() => setMenu(menu === p.id ? null : p.id)} aria-haspopup="menu" aria-expanded={menu === p.id} aria-label={`Más acciones para «${p.title}»`}
-                        className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sand hover:text-ink"><Icon name="more" size={22} /></button>
+                        className="flex size-11 items-center justify-center rounded-full bg-white/90 text-muted shadow-sm hover:text-ink"><Icon name="more" size={22} /></button>
                       {menu === p.id && (
-                        <div role="menu" className="absolute right-1.5 top-12 z-20 w-56 rounded-2xl border border-line bg-white p-1.5 shadow-[0_14px_32px_-12px_rgba(60,40,140,0.35)]">
+                        <div role="menu" className="absolute left-0 top-12 z-20 w-56 rounded-2xl border border-line bg-white p-1.5 shadow-[0_14px_32px_-12px_rgba(60,40,140,0.35)]">
                           <button role="menuitem" className={itemBtn} onClick={() => nav(`/blog/${p.id}/editar`)}><Icon name="edit" size={18} />Editar</button>
-                          {owner && p.is_public && live && (
-                            <button role="menuitem" className={itemBtn} onClick={() => { setMenu(null); toggleFeatured(p); }}>
-                              <Icon name="star" size={18} className={p.is_featured ? 'fill-butter text-butter-ink' : ''} />{p.is_featured ? 'Quitar de destacadas' : 'Destacar en el sitio público'}
-                            </button>
-                          )}
                           <button role="menuitem" className={itemBtn} onClick={() => toggleStatus(p)}><Icon name={live ? 'lock' : 'globe'} size={18} />{live ? 'Pasar a borrador' : 'Publicar'}</button>
                           <button role="menuitem" className={`${itemBtn} !text-red-700`} onClick={() => { setMenu(null); setDelPost(p); }}><Icon name="trash" size={18} />Eliminar…</button>
                         </div>
                       )}
                     </div>
                   )}
-                </li>
+                </div>
               );
             })}
-          </ul>
+          </div>
         )}
       {data && data.page < data.pages && (
         <div className="mt-6 flex justify-center">
