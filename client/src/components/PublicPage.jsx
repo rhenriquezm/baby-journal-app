@@ -1,26 +1,17 @@
 import { useState } from 'react';
 import { ageLong, ageLongAt, cm, fmtDay, fmtDayYear, kg } from '../lib/dates.js';
 import { fmtHours } from '../lib/sleep.js';
-import { Icon, Modal } from './ui.jsx';
+import { Icon } from './ui.jsx';
 import { PersonAvatar } from './PersonAvatar.jsx';
 import FamilyTree from './FamilyTree.jsx';
 import { Doodles, LogoMark } from './Brand.jsx';
 import { FramedImg } from './Framed.jsx';
 import Lightbox from './Lightbox.jsx';
+import { MilestoneCard, MilestoneDetail, tone } from './MilestoneCards.jsx';
 
 const REL = { madre: 'Mamá', padre: 'Papá', abuela_materna: 'Abuela materna', abuelo_materno: 'Abuelo materno', abuela_paterna: 'Abuela paterna', abuelo_paterno: 'Abuelo paterno', padrino: 'Padrino', madrina: 'Madrina', otro: 'Familiar' };
 const ORDER = ['madre', 'padre', 'hermano', 'abuela_materna', 'abuelo_materno', 'abuela_paterna', 'abuelo_paterno', 'tio', 'padrino', 'madrina', 'otro'];
 const relLabel = (p) => p.relation === 'hermano' ? (p.sex === 'f' ? 'Hermana' : 'Hermano') : p.relation === 'tio' ? (p.sex === 'f' ? 'Tía' : p.sex === 'm' ? 'Tío' : 'Tío/a') : REL[p.relation];
-// Estilo sobrio: tarjetas blancas con borde suave; el color queda solo en detalles pequeños
-const TONES = [
-  { bg: 'border border-line bg-peach/30', ink: 'text-peach-ink', dot: 'bg-peach text-peach-ink' },
-  { bg: 'border border-line bg-mist/40', ink: 'text-mist-ink', dot: 'bg-mist text-mist-ink' },
-  { bg: 'border border-line bg-mint/40', ink: 'text-mint-ink', dot: 'bg-mint text-mint-ink' },
-  { bg: 'border border-line bg-butter/45', ink: 'text-butter-ink', dot: 'bg-butter text-butter-ink' },
-  { bg: 'border border-line bg-pink/35', ink: 'text-pink-ink', dot: 'bg-pink text-pink-ink' },
-  { bg: 'border border-line bg-lilac/45', ink: 'text-lilac-ink', dot: 'bg-lilac text-lilac-ink' },
-];
-const tone = (i = 0) => TONES[i % TONES.length];
 const Section = ({ title, icon, t = 0, children }) => <><h2 className="mb-3 mt-9 flex items-center gap-2.5 font-display text-xl font-semibold"><span className={`flex size-8 flex-none items-center justify-center rounded-full ${tone(t).dot}`}><Icon name={icon} size={17} /></span>{title}</h2>{children}</>;
 const Stat = ({ label, value, wide, t = 0 }) => <div className={`rounded-2xl px-3.5 py-3 ${tone(t).bg} ${wide ? 'col-span-2 sm:col-span-1' : ''}`}><div className={`text-xs font-bold ${tone(t).ink}`}>{label}</div><div className="mt-0.5 text-lg font-semibold text-ink">{value}</div></div>;
 
@@ -28,13 +19,14 @@ const Stat = ({ label, value, wide, t = 0 }) => <div className={`rounded-2xl px-
 // Miniaturas visibles del álbum: 6 = 2 filas completas en la grilla de 3 columnas
 const ALBUM_PREVIEW = 6;
 
-export default function PublicPage({ baby, milestones, growth, extras = {}, slug, preview = false, photoUrl = () => null, relativePhotoUrl = () => null }) {
+export default function PublicPage({ baby, milestones, milestonesTotal, growth, extras = {}, slug, preview = false, photoUrl = () => null, relativePhotoUrl = () => null }) {
   const [view, setView] = useState(null); // álbum abierto: { items, index }
   const [ms, setMs] = useState(null); // hito abierto
   const { message, birth, family, gallery, sleep, blog } = extras;
   const TREE = ['madre', 'padre', 'abuela_materna', 'abuelo_materno', 'abuela_paterna', 'abuelo_paterno'];
   const others = (family || []).filter(p => !TREE.includes(p.relation)).sort((a, b) => ORDER.indexOf(a.relation) - ORDER.indexOf(b.relation) || a.id - b.id);
   const shown = (gallery || []).filter(g => photoUrl(g.id));
+  const total = milestonesTotal ?? milestones.length;
   const cover = baby.cover_photo_id ? photoUrl(baby.cover_photo_id, true) : null;
   return (
     <div className="relative min-h-full overflow-x-clip bg-cream bg-[radial-gradient(520px_360px_at_0%_28%,#FFE6EF99_0%,transparent_70%),radial-gradient(480px_340px_at_100%_52%,#E1F0FF99_0%,transparent_70%),radial-gradient(520px_380px_at_0%_80%,#E5F7EC99_0%,transparent_70%),radial-gradient(520px_380px_at_100%_100%,#FFF1C999_0%,transparent_70%)] font-sans text-ink">
@@ -54,30 +46,11 @@ export default function PublicPage({ baby, milestones, growth, extras = {}, slug
         {milestones.length > 0 && <>
           <h2 className="mb-3 mt-8 flex items-center gap-2.5 font-display text-xl font-semibold"><span className="flex size-8 flex-none items-center justify-center rounded-full bg-butter text-butter-ink"><Icon name="star" size={17} /></span>Momentos favoritos</h2>
           <div className={`grid grid-cols-2 gap-3 ${preview ? '' : 'md:grid-cols-3'}`}>
-            {milestones.map((m, i) => {
-              const T = tone(i + 3), n = m.photos?.length || (m.photo_id ? 1 : 0);
-              const hasPhoto = !!(m.photo_id && photoUrl(m.photo_id));
-              const more = hasPhoto || n > 0 || (m.note || '').length > 90 || (m.note || '').includes('\n');
-              const body = <>
-                <span className="relative block w-full">
-                  {hasPhoto
-                    ? <img src={photoUrl(m.photo_id)} alt="" loading="lazy" className="h-[110px] w-full object-cover md:h-40" />
-                    : <span className={`flex h-[110px] w-full items-center justify-center bg-white/60 md:h-40 ${T.ink}`}><Icon name="star" size={26} /></span>}
-                  {n > 1 && <span className="absolute bottom-1.5 right-1.5 rounded-full bg-ink/70 px-2 py-0.5 text-xs font-bold text-white">{n} fotos</span>}
-                </span>
-                <span className="block px-3 pb-3 pt-2.5">
-                  <span className="block text-sm font-bold leading-snug">{m.title}</span>
-                  <span className={`mt-0.5 block text-xs font-semibold ${T.ink}`}>{fmtDay(m.date)} · {ageLongAt(baby.birth_date, m.date)}</span>
-                  {m.note && <span className="mt-1.5 line-clamp-3 text-[13px] leading-snug text-ink/80">{m.note}</span>}
-                  {more && <span className={`mt-1.5 block text-xs font-bold ${T.ink}`}>Ver detalle</span>}
-                </span>
-              </>;
-              const cls = `flex h-full flex-col overflow-hidden rounded-2xl ${T.bg} text-left`;
-              return more
-                ? <button key={m.id} type="button" onClick={() => setMs(m)} aria-label={`Ver detalle de ${m.title}`} className={`${cls} transition-shadow hover:shadow-md`}>{body}</button>
-                : <div key={m.id} className={cls}>{body}</div>;
-            })}
+            {milestones.map((m, i) => <MilestoneCard key={m.id} m={m} baby={baby} tone={tone(i + 3)} photoUrl={photoUrl} onOpen={setMs} />)}
           </div>
+          {total > milestones.length && (preview || !slug
+            ? <p className="mt-2 text-xs text-muted">Y {total - milestones.length} momentos más en la página de momentos.</p>
+            : <a href={`/b/${encodeURIComponent(slug)}/momentos`} className="mt-3 inline-flex min-h-11 items-center font-bold text-brand underline">Ver los {total} momentos</a>)}
         </>}
 
         {birth && (
@@ -173,17 +146,7 @@ export default function PublicPage({ baby, milestones, growth, extras = {}, slug
           </Section>
         )}
 
-        {ms && (
-          <Modal title={ms.title} onClose={() => setMs(null)}>
-            <div className="-mt-3 mb-4 flex flex-wrap items-center gap-2"><span className="text-xs font-semibold text-muted">{fmtDayYear(ms.date)} · {ageLongAt(baby.birth_date, ms.date)}</span>{ms.category && <span className="rounded-full bg-lilac px-2.5 py-0.5 text-xs font-bold text-lilac-ink">{ms.category}</span>}</div>
-            {ms.note && <p className="whitespace-pre-line break-words text-[15px] leading-relaxed text-ink/85">{ms.note}</p>}
-            {(ms.photos || []).length > 0 && (
-              <div className={`mt-4 grid gap-2 ${ms.photos.length === 1 ? '' : 'grid-cols-2'}`}>
-                {ms.photos.map(id => photoUrl(id) && <button key={id} type="button" onClick={() => setView({ items: ms.photos.filter(x => photoUrl(x)).map(x => ({ id: x, title: ms.title })), index: ms.photos.filter(x => photoUrl(x)).indexOf(id) })} aria-label={`Ampliar foto de ${ms.title}`} className="overflow-hidden rounded-2xl bg-sand"><img src={photoUrl(id)} alt="" loading="lazy" className={`w-full object-cover ${ms.photos.length === 1 ? 'max-h-[360px]' : 'aspect-square'}`} /></button>)}
-              </div>
-            )}
-          </Modal>
-        )}
+        {ms && <MilestoneDetail m={ms} baby={baby} photoUrl={photoUrl} onClose={() => setMs(null)} onPhotos={setView} />}
 
         {view && <Lightbox items={view.items} index={view.index} onIndex={(i) => setView(v => ({ ...v, index: i }))} onClose={() => setView(null)} src={(id) => photoUrl(id, true)} />}
 

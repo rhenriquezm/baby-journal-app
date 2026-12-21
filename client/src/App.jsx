@@ -13,6 +13,7 @@ import Blog from './pages/Blog.jsx';
 import BlogPost from './pages/BlogPost.jsx';
 import BlogEdit from './pages/BlogEdit.jsx';
 import PublicBlog from './pages/PublicBlog.jsx';
+import PublicMilestones from './pages/PublicMilestones.jsx';
 import Alerta from './pages/Alerta.jsx';
 import Familia from './pages/Familia.jsx';
 import Publico from './pages/Publico.jsx';
@@ -69,6 +70,7 @@ export default function App() {
       <Routes>
         <Route path="/rsvp/:token" element={<PublicRsvp />} />
         <Route path="/b/:slug" element={<PublicView />} />
+        <Route path="/b/:slug/momentos" element={<PublicMilestones />} />
         <Route path="/b/:slug/blog" element={<PublicBlog />} />
         <Route path="/b/:slug/blog/:id" element={<PublicBlog />} />
         <Route path="*" element={<Private />} />

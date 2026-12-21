@@ -41,6 +41,7 @@ export default function Publico() {
     try { await uploadPhoto(baby.id, f, null, null, true); await loadData(); } catch (er) { setErr(er.message); } finally { setUpCover(false); }
   };
   const toggleMilestone = async (m) => { await api(`/babies/${baby.id}/milestones/${m.id}`, 'PATCH', { is_public: !m.is_public }); loadData(); };
+  const toggleFavorite = async (m) => { setErr(''); try { await api(`/babies/${baby.id}/milestones/${m.id}`, 'PATCH', { is_favorite: !m.is_favorite }); await loadData(); } catch (e) { setErr(e.message); } };
   const url = pub.slug ? `${location.origin}/b/${pub.slug}` : '';
   const copy = async () => { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); };
   const shown = milestones.filter(m => m.is_public);
@@ -123,14 +124,19 @@ export default function Publico() {
             <div className="mt-3 flex max-h-[360px] flex-col gap-1 overflow-y-auto">
               {milestones.length === 0 && <p className="text-sm text-muted">Aún no hay hitos. Agrega uno desde Inicio.</p>}
               {milestones.map(m => (
-                <label key={m.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-2 hover:bg-sand">
-                  <input type="checkbox" className="size-5 accent-brand" disabled={!owner} checked={!!m.is_public} onChange={() => toggleMilestone(m)} />
-                  <span className="flex-1 text-[15px] font-semibold">{m.title}</span>
-                  {!!m.is_public && <Pill>Público</Pill>}
-                </label>
+                <div key={m.id} className="flex min-h-11 items-center gap-1 rounded-xl px-2 hover:bg-sand">
+                  <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3">
+                    <input type="checkbox" className="size-5 accent-brand" disabled={!owner} checked={!!m.is_public} onChange={() => toggleMilestone(m)} />
+                    <span className="flex-1 text-[15px] font-semibold">{m.title}</span>
+                    {!!m.is_public && <Pill>Público</Pill>}
+                  </label>
+                  {!!m.is_public && <button type="button" disabled={!owner} onClick={() => toggleFavorite(m)} aria-pressed={!!m.is_favorite} aria-label={m.is_favorite ? `Quitar «${m.title}» de los favoritos` : `Marcar «${m.title}» como favorito`}
+                    className={`flex size-11 flex-none items-center justify-center rounded-full disabled:opacity-50 ${m.is_favorite ? 'text-butter-ink' : 'text-muted hover:text-ink'}`}><Icon name="star" size={22} className={m.is_favorite ? 'fill-butter' : ''} /></button>}
+                </div>
               ))}
             </div>
-            <p className="mt-5 text-xs leading-relaxed text-muted">Cada hito público muestra su fecha, su nota y todas sus fotos. Las fotos se guardan sin metadatos (EXIF/GPS).</p>
+            <p className="mt-3 text-xs leading-relaxed text-muted">La estrella marca los favoritos: la portada muestra hasta 6 (los favoritos primero y, si faltan, los más recientes). La página de momentos muestra todos los públicos.</p>
+            <p className="mt-3 text-xs leading-relaxed text-muted">Cada hito público muestra su fecha, su nota y todas sus fotos. Las fotos se guardan sin metadatos (EXIF/GPS).</p>
           </Card>
 
           <Card className="p-5 lg:p-6">
@@ -165,7 +171,7 @@ export default function Publico() {
         <div className="min-w-0 lg:sticky lg:top-6">
           <div className="mb-3 text-[13px] font-semibold text-muted">Vista previa</div>
           <div className="max-h-[720px] overflow-y-auto rounded-[28px] border-[6px] border-ink/90 bg-cream">
-            {prev && <PublicPage preview baby={prev.baby} milestones={prev.milestones} growth={prev.growth} extras={prev.extras} slug={pub.slug} photoUrl={(id, full) => photoSrc(baby.id, id, full ? 'file' : 'thumb')} relativePhotoUrl={(p) => relativePhotoSrc(baby.id, p.id, 'x')} />}
+            {prev && <PublicPage preview baby={prev.baby} milestones={prev.milestones} milestonesTotal={prev.milestones_total} growth={prev.growth} extras={prev.extras} slug={pub.slug} photoUrl={(id, full) => photoSrc(baby.id, id, full ? 'file' : 'thumb')} relativePhotoUrl={(p) => relativePhotoSrc(baby.id, p.id, 'x')} />}
           </div>
         </div>
       </div>

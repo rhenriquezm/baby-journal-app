@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const { rateLimit } = require('express-rate-limit');
 const db = require('../config/db');
-const { build, normSections, publicPosts, blogCover } = require('../services/publicPayload');
+const { build, publicMilestones, normSections, publicPosts, blogCover } = require('../services/publicPayload');
 const { loadFrames } = require('../services/frame');
 const storage = require('../services/storage');
 const { parseTags } = require('../services/blogText');
@@ -14,6 +14,18 @@ router.get('/:slug', async (req, res, next) => {
     const [[pg]] = await db.query('SELECT baby_id, sections FROM public_pages WHERE slug = ? AND active = 1', [req.params.slug]);
     if (!pg) return res.status(404).json({ error: 'No encontrado' });
     res.json(await build(pg.baby_id, pg.sections));
+  } catch (e) { next(e); }
+});
+
+// Todos los hitos públicos (página propia de momentos): mismos campos que la portada, sin la marca de favorito
+router.get('/:slug/milestones', async (req, res, next) => {
+  try {
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+    const [[pg]] = await db.query('SELECT baby_id FROM public_pages WHERE slug = ? AND active = 1', [req.params.slug]);
+    if (!pg) return res.status(404).json({ error: 'No encontrado' });
+    const [[baby]] = await db.query('SELECT name, birth_date FROM babies WHERE id = ?', [pg.baby_id]);
+    const milestones = (await publicMilestones(pg.baby_id)).map(({ is_favorite, ...m }) => m);
+    res.json({ baby, milestones });
   } catch (e) { next(e); }
 });
 

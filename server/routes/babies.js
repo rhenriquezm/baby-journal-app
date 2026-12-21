@@ -56,7 +56,7 @@ router.delete('/:babyId', requireMembership(['owner']), wrap(async (req, res) =>
 
 // ---- Hitos
 router.get('/:babyId/milestones', requireMembership(), wrap(async (req, res) => {
-  const [rows] = await db.query('SELECT id, date, title, note, category, is_public FROM milestones WHERE baby_id = ? ORDER BY date DESC, id DESC', [+req.params.babyId]);
+  const [rows] = await db.query('SELECT id, date, title, note, category, is_public, is_favorite FROM milestones WHERE baby_id = ? ORDER BY date DESC, id DESC', [+req.params.babyId]);
   res.json(rows);
 }));
 
@@ -65,21 +65,23 @@ router.post('/:babyId/milestones', requireMembership(EDIT), wrap(async (req, res
   if (!p.success) return bad(res);
   const d = p.data;
   const [r] = await db.query('INSERT INTO milestones (baby_id, date, title, note, category) VALUES (?, ?, ?, ?, ?)', [+req.params.babyId, d.date, d.title, d.note ?? null, d.category ?? null]);
-  res.status(201).json({ id: r.insertId, ...d, is_public: 0 });
+  res.status(201).json({ id: r.insertId, ...d, is_public: 0, is_favorite: 0 });
 }));
 
 // Editar un hito. Título, fecha, nota y categoría: dueño y editores. Visibilidad pública: solo el dueño.
 router.patch('/:babyId/milestones/:id', requireMembership(EDIT), wrap(async (req, res) => {
   const p = z.object({
     date: date.optional(), title: z.string().trim().min(1).max(200).optional(),
-    note: z.string().max(5000).nullish(), category: z.string().max(60).nullish(), is_public: z.boolean().optional(),
+    note: z.string().max(5000).nullish(), category: z.string().max(60).nullish(), is_public: z.boolean().optional(), is_favorite: z.boolean().optional(),
   }).strict().safeParse(req.body);
   if (!p.success) return bad(res);
   const d = p.data;
   if (d.is_public !== undefined && req.role !== 'owner') return res.status(403).json({ error: 'Solo el dueño puede cambiar lo que es público' });
+  if (d.is_favorite !== undefined && req.role !== 'owner') return res.status(403).json({ error: 'Solo el dueño puede elegir los favoritos' });
   const sets = [], vals = [];
   for (const k of ['date', 'title', 'note', 'category']) if (d[k] !== undefined) { sets.push(`${k} = ?`); vals.push(d[k] === '' ? null : d[k]); }
   if (d.is_public !== undefined) { sets.push('is_public = ?'); vals.push(d.is_public ? 1 : 0); }
+  if (d.is_favorite !== undefined) { sets.push('is_favorite = ?'); vals.push(d.is_favorite ? 1 : 0); }
   if (!sets.length) return bad(res);
   const [r] = await db.query(`UPDATE milestones SET ${sets.join(', ')} WHERE id = ? AND baby_id = ?`, [...vals, +req.params.id, +req.params.babyId]);
   if (!r.affectedRows) return res.status(404).json({ error: 'No encontrado' });

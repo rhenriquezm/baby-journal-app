@@ -64,17 +64,29 @@ async function blogCover(babyId) {
   return fr[b.id] ? { id: b.id, frame: fr[b.id] } : null;
 }
 
+// Hitos que el dueño marcó como públicos, con todas sus fotos (la destacada primero). Nunca incluye campos privados.
+const HOME_MILESTONES = 6;
+async function publicMilestones(babyId) {
+  const [rows] = await db.query(`SELECT m.id, m.date, m.title, m.note, m.category, m.is_favorite,
+    (SELECT p.id FROM photos p WHERE p.milestone_id = m.id ORDER BY p.featured DESC, p.id LIMIT 1) AS photo_id
+    FROM milestones m WHERE m.baby_id = ? AND m.is_public = 1 ORDER BY m.date DESC, m.id DESC`, [babyId]);
+  if (rows.length) {
+    const [mp] = await db.query('SELECT id, milestone_id FROM photos WHERE milestone_id IN (?) ORDER BY featured DESC, id', [rows.map(m => m.id)]);
+    for (const m of rows) { m.is_favorite = !!m.is_favorite; m.date = String(m.date).slice(0, 10); m.photos = mp.filter(x => x.milestone_id === m.id).map(x => x.id); }
+  }
+  return rows;
+}
+
 async function build(babyId, rawSections) {
   const sections = normSections(rawSections);
   const [[baby]] = await db.query('SELECT name, birth_date, sex, cover_photo_id, birth_time, birth_weight_g, birth_length_cm, birth_head_cm, birth_gestation_weeks FROM babies WHERE id = ?', [babyId]);
-  const [milestones] = await db.query(`SELECT m.id, m.date, m.title, m.note, m.category,
-    (SELECT p.id FROM photos p WHERE p.milestone_id = m.id ORDER BY p.featured DESC, p.id LIMIT 1) AS photo_id
-    FROM milestones m WHERE m.baby_id = ? AND m.is_public = 1 ORDER BY m.date DESC, m.id DESC`, [babyId]);
-  // Todas las fotos de cada hito público (la destacada primero)
-  if (milestones.length) {
-    const [mp] = await db.query('SELECT id, milestone_id FROM photos WHERE milestone_id IN (?) ORDER BY featured DESC, id', [milestones.map(m => m.id)]);
-    for (const m of milestones) m.photos = mp.filter(x => x.milestone_id === m.id).map(x => x.id);
-  }
+  const all = await publicMilestones(babyId);
+  // Portada: favoritos marcados primero (hasta HOME_MILESTONES) y se completa con los más recientes; se muestran por fecha
+  const favs = all.filter(m => m.is_favorite).slice(0, HOME_MILESTONES);
+  const chosen = new Set(favs.map(m => m.id));
+  const picked = [...favs, ...all.filter(m => !chosen.has(m.id)).slice(0, HOME_MILESTONES - favs.length)];
+  const milestones = all.filter(m => picked.includes(m)).map(({ is_favorite, ...m }) => m);
+  const milestonesTotal = all.length;
   let growth = null;
   if (sections.growth) {
     const [[c]] = await db.query('SELECT date, weight_kg, height_cm, head_cm FROM checkups WHERE baby_id = ? ORDER BY date DESC, id DESC LIMIT 1', [babyId]);
@@ -105,7 +117,7 @@ async function build(babyId, rawSections) {
   if (sections.sleep) extras.sleep = await sleepSummary(babyId) || {};
   const { birth_time, birth_weight_g, birth_length_cm, birth_head_cm, birth_gestation_weeks, ...pub } = baby;
   pub.cover_frame = pub.cover_photo_id ? (await loadFrames(db, [pub.cover_photo_id]))[pub.cover_photo_id] || null : null;
-  return { baby: pub, milestones, growth, extras };
+  return { baby: pub, milestones, milestones_total: milestonesTotal, growth, extras };
 }
 
 // Qué hay disponible para cada sección (solo para el dueño, en la pantalla de ajustes)
@@ -129,4 +141,4 @@ async function availability(babyId) {
   };
 }
 
-module.exports = { build, normSections, publicPosts, availability, blogCover };
+module.exports = { build, publicMilestones, normSections, publicPosts, availability, blogCover };
