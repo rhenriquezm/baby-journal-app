@@ -62,6 +62,9 @@ html { -webkit-tap-highlight-color: transparent; scroll-padding-top: 5rem; }
 @keyframes dh-float { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-6px) rotate(4deg); } }
 .dh-float { animation: dh-float 6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .dh-float { animation: none; } }
+@keyframes dh-like-pop { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.dh-like-pop { animation: dh-like-pop .35s ease-out; }
+@media (prefers-reduced-motion: reduce) { .dh-like-pop { animation: none; } }
 @media print {
   @page { size: A4; margin: 0; }
   body { background: #fff !important; background-image: none !important; }

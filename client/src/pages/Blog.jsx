@@ -122,7 +122,8 @@ export default function Blog() {
                   <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3">
                     <Pill tone="peach">{ageShort(baby.birth_date, p.post_date)}</Pill>
                     {p.tags.slice(0, 3).map(t => <Pill key={t} tone="lilac">{t}</Pill>)}
-                    {p.photo_count > 0 && <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-muted"><Icon name="image" size={15} />{p.photo_count}</span>}
+                    {p.likes > 0 && <span className={`inline-flex items-center gap-1 text-xs font-semibold text-muted ml-auto`} title="Me gusta de visitantes"><Icon name="heart" size={15} />{p.likes}</span>}
+                    {p.photo_count > 0 && <span className={`${p.likes > 0 ? '' : 'ml-auto '}inline-flex items-center gap-1 text-xs font-semibold text-muted`}><Icon name="image" size={15} />{p.photo_count}</span>}
                   </div>
                 </div>
               </Link>

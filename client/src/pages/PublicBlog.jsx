@@ -6,6 +6,7 @@ import Markdown, { photoIdsIn } from '../components/Markdown.jsx';
 import { Icon, Pill } from '../components/ui.jsx';
 import { LogoMark } from '../components/Brand.jsx';
 import { FramedImg } from '../components/Framed.jsx';
+import LikeButton from '../components/LikeButton.jsx';
 import { PostCard } from '../components/BlogCards.jsx';
 
 const readMin = (body = '') => Math.max(1, Math.round(body.split(/\s+/).filter(Boolean).length / 200)); // ~200 palabras por minuto
@@ -64,6 +65,7 @@ export default function PublicBlog() {
         <h1 className="mt-2 font-display text-[34px] font-medium leading-tight text-balance md:text-5xl">{p.title}</h1>
         {p.tags.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{p.tags.map(t => <Pill key={t} tone="lilac">{t}</Pill>)}</div>}
         <Markdown source={p.body} photoUrl={photo} className="mt-8 border-t border-line pt-8 md:text-[18px] md:leading-[1.8]" />
+        <LikeButton slug={slug} id={p.id} initial={p.likes} />
         {rest.length > 0 && <><h2 className="mb-1 mt-9 font-display text-xl font-medium">Más fotos</h2><Markdown source={rest.map(x => `![](photo:${x})`).join('\n')} photoUrl={photo} /></>}
         <Link to={`${back}/blog`} className="mt-10 flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-field bg-white px-6 text-[15px] font-bold text-brand hover:bg-sand"><Icon name="back" size={18} />Ver más entradas de {d.baby.name}</Link>
         {foot}

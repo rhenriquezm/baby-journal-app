@@ -43,6 +43,7 @@ router.get('/', requireMembership(), wrap(async (req, res) => {
   const W = where.join(' AND ');
   const [[{ total }]] = await db.query(`SELECT COUNT(*) AS total FROM blog_posts p WHERE ${W}`, args);
   const [rows] = await db.query(`SELECT p.id, p.title, p.body, p.post_date, p.status, p.is_public, p.is_featured, p.tags,
+      (SELECT COUNT(*) FROM blog_post_likes l WHERE l.post_id = p.id) AS likes,
       (SELECT ph.id FROM photos ph WHERE ph.id = p.cover_photo_id AND ph.post_id = p.id) AS cover_ok,
       (SELECT ph.id FROM photos ph WHERE ph.post_id = p.id ORDER BY ph.id LIMIT 1) AS first_photo,
       (SELECT COUNT(*) FROM photos ph WHERE ph.post_id = p.id) AS photo_count
@@ -54,7 +55,7 @@ router.get('/', requireMembership(), wrap(async (req, res) => {
   const frames = await loadFrames(db, rows.map(r => r.cover_ok || r.first_photo));
   res.json({
     cover: await blogCover(babyId), // portada propia del blog
-    items: rows.map(r => { const cid = r.cover_ok || r.first_photo || null; return { ...asRow(r), excerpt: excerpt(r.body), cover_id: cid, cover_frame: frames[cid] || null, photo_count: r.photo_count }; }),
+    items: rows.map(r => { const cid = r.cover_ok || r.first_photo || null; return { ...asRow(r), excerpt: excerpt(r.body), cover_id: cid, cover_frame: frames[cid] || null, photo_count: r.photo_count, likes: +r.likes || 0 }; }),
     total, page, pages: Math.max(1, Math.ceil(total / per)),
     tags: [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 30).map(([name, n]) => ({ name, n })),
   });

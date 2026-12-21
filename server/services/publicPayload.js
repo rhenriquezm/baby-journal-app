@@ -51,9 +51,10 @@ const POST_PUBLIC = "p.baby_id = ? AND p.status = 'published' AND p.is_public = 
 const HOME_POSTS = 6;
 async function shapePosts(rows, excerptLen) {
   const frames = await loadFrames(db, rows.map(r => r.cover_ok || r.first_photo));
-  return rows.map(r => { const cid = r.cover_ok || r.first_photo || null; return { id: r.id, title: r.title, post_date: String(r.post_date).slice(0, 10), tags: parseTags(r.tags), excerpt: excerpt(r.body, excerptLen), cover_id: cid, cover_frame: frames[cid] || null }; });
+  return rows.map(r => { const cid = r.cover_ok || r.first_photo || null; return { id: r.id, title: r.title, post_date: String(r.post_date).slice(0, 10), tags: parseTags(r.tags), excerpt: excerpt(r.body, excerptLen), likes: +r.likes || 0, cover_id: cid, cover_frame: frames[cid] || null }; });
 }
 const POST_COLS = `p.id, p.title, LEFT(p.body, 2000) AS body, p.post_date, p.tags,
+      (SELECT COUNT(*) FROM blog_post_likes l WHERE l.post_id = p.id) AS likes,
       (SELECT ph.id FROM photos ph WHERE ph.id = p.cover_photo_id AND ph.post_id = p.id) AS cover_ok,
       (SELECT ph.id FROM photos ph WHERE ph.post_id = p.id ORDER BY ph.id LIMIT 1) AS first_photo`;
 // Lista con límite/desplazamiento y etiqueta opcional (los valores ya vienen validados)

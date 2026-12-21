@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { fmtDayYear } from '../lib/dates.js';
 import { Icon, Pill } from './ui.jsx';
 import { FramedImg } from './Framed.jsx';
+import { LikeCount } from './LikeButton.jsx';
 
 // Tarjeta de una entrada pública (portada y página del blog): portada, fecha, título, extracto y etiquetas.
 // Sin `to` (vista previa) se muestra sin enlace. `compact` la hace más baja para la portada;
@@ -21,7 +22,7 @@ export function PostCard({ p, to, photoUrl, compact = false, featured = false, i
       <h3 className={`mt-0.5 line-clamp-2 break-words font-display font-medium leading-snug ${featured ? 'text-2xl md:text-[28px]' : compact ? 'text-lg' : 'text-xl'}`}>{p.title}</h3>
       {p.excerpt && <p className={`mt-1.5 break-words leading-relaxed text-muted ${featured ? 'line-clamp-3 text-[15px]' : 'line-clamp-2 text-[14px]'}`}>{p.excerpt}</p>}
       {p.tags?.length > 0 && <div className="mt-auto flex flex-wrap gap-1.5 pt-2.5">{p.tags.slice(0, featured ? 3 : 2).map(t => <Pill key={t} tone="lilac">{t}</Pill>)}</div>}
-      {to && <span className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-brand">Leer entrada<Icon name="chevron" size={16} className="transition-transform group-hover:translate-x-0.5" /></span>}
+      {to && <div className="mt-3 flex items-center justify-between gap-2"><span className="inline-flex items-center gap-1 text-sm font-bold text-brand">Leer entrada<Icon name="chevron" size={16} className="transition-transform group-hover:translate-x-0.5" /></span><LikeCount id={p.id} n={p.likes} /></div>}
     </div>
   </>;
   const cls = `group flex h-full overflow-hidden rounded-[22px] border border-line bg-white ${featured ? 'flex-col sm:flex-row' : 'flex-col'}`;

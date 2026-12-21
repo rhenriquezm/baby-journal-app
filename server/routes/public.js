@@ -5,6 +5,7 @@ const { build, publicMilestones, normSections, publicPosts, publicTags, blogCove
 const { loadFrames } = require('../services/frame');
 const storage = require('../services/storage');
 const { parseTags } = require('../services/blogText');
+const { likeRoutes } = require('../services/likes');
 
 router.use(rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false }));
 
@@ -87,7 +88,9 @@ router.get('/:slug/blog/:id', async (req, res, next) => {
     const [[baby]] = await db.query('SELECT name, birth_date FROM babies WHERE id = ?', [pg.baby_id]);
     const coverId = photos.some(x => x.id === p.cover_photo_id) ? p.cover_photo_id : (photos[0]?.id || null);
     const frames = await loadFrames(db, [coverId]);
-    res.json({ baby, post: { id: p.id, title: p.title, body: p.body, post_date: String(p.post_date).slice(0, 10), tags: parseTags(p.tags), cover_id: coverId, cover_frame: frames[coverId] || null, photos: photos.map(x => x.id) } });
+    const [[{ likes }]] = await db.query('SELECT COUNT(*) AS likes FROM blog_post_likes WHERE post_id = ?', [p.id]);
+    res.json({ baby, post: { id: p.id, title: p.title, body: p.body, likes: +likes, post_date: String(p.post_date).slice(0, 10), tags: parseTags(p.tags), cover_id: coverId, cover_frame: frames[coverId] || null, photos: photos.map(x => x.id) } });
   } catch (e) { next(e); }
 });
+likeRoutes(router, db);
 module.exports = router;
