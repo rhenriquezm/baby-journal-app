@@ -39,8 +39,8 @@ const TONES = {
 const TONE_KEYS = ['lilac', 'mint', 'butter', 'pink', 'mist', 'peach'];
 // Un color pastel estable por texto (p. ej. por categoría)
 export const toneFor = (s = '') => TONE_KEYS[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % TONE_KEYS.length];
-export const Pill = ({ tone = 'mist', className = '', children }) => (
-  <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-[3px] text-xs font-bold ${TONES[tone] || TONES.mist} ${className}`}>{children}</span>
+export const Pill = ({ tone = 'mist', className = '', children, ...rest }) => (
+  <span {...rest} className={`inline-block whitespace-nowrap rounded-full px-2.5 py-[3px] text-xs font-bold ${TONES[tone] || TONES.mist} ${className}`}>{children}</span>
 );
 export const IconBox = ({ name, tone = 'mist' }) => (
   <div className={`flex size-10 flex-none items-center justify-center rounded-2xl ${tone === 'peach' ? 'bg-white text-peach-ink' : 'bg-mist text-mist-ink'}`}><Icon name={name} size={22} /></div>
@@ -52,7 +52,7 @@ export const PageHeader = ({ title, subtitle, children }) => (
         <h1 className="font-display text-[32px] font-semibold leading-[1.1] lg:text-5xl">{title}</h1>
         {subtitle && <p className="mt-2 text-sm leading-relaxed text-muted lg:text-base">{subtitle}</p>}
       </div>
-      {children && <div className="relative z-10 flex-none">{children}</div>}
+      {children && <div data-page-actions className="relative z-10 flex-none">{children}</div>}
     </div>
   </header>
 );

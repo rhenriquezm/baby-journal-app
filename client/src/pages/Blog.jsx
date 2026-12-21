@@ -108,6 +108,7 @@ export default function Blog() {
                       {p.excerpt && <p className="mt-0.5 hidden line-clamp-1 text-[14px] text-muted sm:block">{p.excerpt}</p>}
                       <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1.5 text-xs text-muted">
                         {canEdit && <Pill tone={live ? 'mint' : 'butter'}>{live ? (p.is_public ? 'Pública' : 'Publicada') : 'Borrador'}</Pill>}
+                        {p.is_featured && <Pill tone="butter" className="inline-flex items-center gap-1" title="Destacada en el sitio público"><Icon name="star" size={12} className="fill-butter-ink" />Destacada</Pill>}
                         <span>{fmtDayYear(p.post_date)}</span>
                         <span className="hidden sm:inline">· {ageShort(baby.birth_date, p.post_date)}</span>
                         {p.likes > 0 && <span className="inline-flex items-center gap-1 font-semibold" title="Me gusta de visitantes"><Icon name="heart" size={14} />{p.likes}</span>}
@@ -117,17 +118,17 @@ export default function Blog() {
                     </div>
                   </Link>
                   {canEdit && (
-                    <div data-rowmenu className="relative flex flex-none items-start gap-0.5 py-1.5 pr-1.5">
-                      {owner && p.is_public && live && (
-                        <button type="button" onClick={() => toggleFeatured(p)} aria-pressed={!!p.is_featured}
-                          aria-label={p.is_featured ? `Quitar «${p.title}» de las destacadas` : `Destacar «${p.title}» en la portada pública`} title={p.is_featured ? 'Destacada' : 'Destacar'}
-                          className={`flex size-11 items-center justify-center rounded-full ${p.is_featured ? 'text-butter-ink' : 'text-muted hover:text-ink'}`}><Icon name="star" size={21} className={p.is_featured ? 'fill-butter' : ''} /></button>
-                      )}
+                    <div data-rowmenu className="relative flex-none py-1.5 pr-1.5">
                       <button type="button" onClick={() => setMenu(menu === p.id ? null : p.id)} aria-haspopup="menu" aria-expanded={menu === p.id} aria-label={`Más acciones para «${p.title}»`}
                         className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-sand hover:text-ink"><Icon name="more" size={22} /></button>
                       {menu === p.id && (
                         <div role="menu" className="absolute right-1.5 top-12 z-20 w-56 rounded-2xl border border-line bg-white p-1.5 shadow-[0_14px_32px_-12px_rgba(60,40,140,0.35)]">
                           <button role="menuitem" className={itemBtn} onClick={() => nav(`/blog/${p.id}/editar`)}><Icon name="edit" size={18} />Editar</button>
+                          {owner && p.is_public && live && (
+                            <button role="menuitem" className={itemBtn} onClick={() => { setMenu(null); toggleFeatured(p); }}>
+                              <Icon name="star" size={18} className={p.is_featured ? 'fill-butter text-butter-ink' : ''} />{p.is_featured ? 'Quitar de destacadas' : 'Destacar en el sitio público'}
+                            </button>
+                          )}
                           <button role="menuitem" className={itemBtn} onClick={() => toggleStatus(p)}><Icon name={live ? 'lock' : 'globe'} size={18} />{live ? 'Pasar a borrador' : 'Publicar'}</button>
                           <button role="menuitem" className={`${itemBtn} !text-red-700`} onClick={() => { setMenu(null); setDelPost(p); }}><Icon name="trash" size={18} />Eliminar…</button>
                         </div>
