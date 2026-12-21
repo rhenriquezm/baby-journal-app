@@ -1,4 +1,4 @@
-import { ageLongAt, fmtDay, fmtDayYear } from '../lib/dates.js';
+import { ageParts, fmtDay, fmtDayYear } from '../lib/dates.js';
 import { Icon, Modal } from './ui.jsx';
 
 // Estilo sobrio: tarjetas con borde suave; el color queda solo en detalles pequeños
@@ -12,41 +12,65 @@ export const TONES = [
 ];
 export const tone = (i = 0) => TONES[i % TONES.length];
 
-// Tarjeta de un hito público: extracto y, si hay más que mostrar, se abre el detalle con un clic
-export function MilestoneCard({ m, baby, tone: T, photoUrl, onOpen }) {
+// Edad del bebé en la fecha del hito, en palabras: "Recién nacido" · "3 semanas" · "4 meses"
+export function edadEn(birth, at) {
+  const { months, days } = ageParts(birth, at);
+  if (months > 0) return months === 1 ? '1 mes' : `${months} meses`;
+  const w = Math.floor(days / 7);
+  if (days === 0) return 'Recién nacido';
+  return w ? (w === 1 ? '1 semana' : `${w} semanas`) : (days === 1 ? '1 día' : `${days} días`);
+}
+
+const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
+
+// Tarjeta de un hito público: foto de portada con la edad del bebé, título, fecha y extracto homogéneo (3 líneas).
+// Si hay más que mostrar se abre el detalle con un clic. `featured` la muestra grande (foto y texto lado a lado desde sm).
+export function MilestoneCard({ m, baby, tone: T, photoUrl, onOpen, featured = false }) {
   const n = m.photos?.length || (m.photo_id ? 1 : 0);
   const hasPhoto = !!(m.photo_id && photoUrl(m.photo_id));
   const more = hasPhoto || n > 0 || (m.note || '').length > 90 || (m.note || '').includes('\n');
+  const h = featured ? 'aspect-[4/3] sm:aspect-auto sm:h-full sm:min-h-[240px]' : 'aspect-[4/3]';
   const body = <>
-    <span className="relative block w-full">
+    <span className={`relative block w-full overflow-hidden bg-sand ${featured ? 'sm:w-1/2 sm:flex-none' : ''}`}>
       {hasPhoto
-        ? <img src={photoUrl(m.photo_id)} alt="" loading="lazy" className="h-[110px] w-full object-cover md:h-40" />
-        : <span className={`flex h-[110px] w-full items-center justify-center bg-white/60 md:h-40 ${T.ink}`}><Icon name="star" size={26} /></span>}
-      {n > 1 && <span className="absolute bottom-1.5 right-1.5 rounded-full bg-ink/70 px-2 py-0.5 text-xs font-bold text-white">{n} fotos</span>}
+        ? <img src={photoUrl(m.photo_id)} alt="" loading="lazy" className={`${h} w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]`} />
+        : <span className={`flex ${h} w-full items-center justify-center bg-gradient-to-br from-white/80 to-white/30 ${T.ink}`}><Icon name="star" size={featured ? 44 : 30} /></span>}
+      <span className={`absolute left-2 top-2 rounded-full px-2.5 py-[3px] text-xs font-bold shadow-sm ${T.dot}`}>{edadEn(baby.birth_date, m.date)}</span>
+      {n > 1 && <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-ink/70 px-2 py-0.5 text-xs font-bold text-white"><Icon name="image" size={13} />{n}</span>}
     </span>
-    <span className="block px-3 pb-3 pt-2.5">
-      <span className="block text-sm font-bold leading-snug">{m.title}</span>
-      <span className={`mt-0.5 block text-xs font-semibold ${T.ink}`}>{fmtDay(m.date)} · {ageLongAt(baby.birth_date, m.date)}</span>
-      {m.note && <span className="mt-1.5 line-clamp-3 text-[13px] leading-snug text-ink/80">{m.note}</span>}
-      {more && <span className={`mt-1.5 block text-xs font-bold ${T.ink}`}>Ver detalle</span>}
+    <span className={`flex flex-1 flex-col px-3.5 pb-3.5 pt-3 ${featured ? 'sm:justify-center sm:px-6 sm:py-6' : ''}`}>
+      {featured && <span className="mb-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-butter px-2.5 py-[3px] text-xs font-bold text-butter-ink"><Icon name="star" size={13} />Lo más reciente</span>}
+      <span className={`block text-xs font-semibold ${T.ink}`}>{fmtDayYear(m.date)}</span>
+      <span className={`mt-0.5 block font-display font-medium leading-snug ${featured ? 'text-2xl' : 'line-clamp-2 text-[17px]'}`}>{m.title}</span>
+      {m.note && <span className={`mt-1.5 block leading-snug text-ink/75 ${featured ? 'line-clamp-5 text-[15px]' : 'line-clamp-3 text-[13px]'}`}>{m.note}</span>}
+      {more && <span className={`mt-auto inline-flex items-center gap-0.5 pt-2.5 text-xs font-bold ${T.ink}`}>Ver momento<Icon name="chevron" size={14} className="transition-transform group-hover:translate-x-0.5" /></span>}
     </span>
   </>;
-  const cls = `flex h-full flex-col overflow-hidden rounded-2xl ${T.bg} text-left`;
+  const cls = `group flex h-full overflow-hidden rounded-[22px] border border-line bg-white text-left ${featured ? 'flex-col sm:flex-row' : 'flex-col'}`;
   return more
-    ? <button type="button" onClick={() => onOpen(m)} aria-label={`Ver detalle de ${m.title}`} className={`${cls} transition-shadow hover:shadow-md`}>{body}</button>
+    ? <button type="button" onClick={() => onOpen(m)} aria-label={`Ver detalle de ${m.title}`} className={`${cls} shadow-sm transition-shadow hover:shadow-md ${FOCUS}`}>{body}</button>
     : <div className={cls}>{body}</div>;
 }
 
-// Detalle de un hito (ventana): nota completa y fotos, que se amplían en el visor
+// Detalle de un hito (ventana): foto principal, edad y fecha, nota completa y galería que se amplía en el visor
 export function MilestoneDetail({ m, baby, photoUrl, onClose, onPhotos }) {
   const ids = (m.photos || []).filter(id => photoUrl(id));
+  const open = (i) => onPhotos({ items: ids.map(x => ({ id: x, title: m.title })), index: i });
+  const [hero, ...rest] = ids;
   return (
     <Modal title={m.title} onClose={onClose}>
-      <div className="-mt-3 mb-4 flex flex-wrap items-center gap-2"><span className="text-xs font-semibold text-muted">{fmtDayYear(m.date)} · {ageLongAt(baby.birth_date, m.date)}</span>{m.category && <span className="rounded-full bg-lilac px-2.5 py-0.5 text-xs font-bold text-lilac-ink">{m.category}</span>}</div>
-      {m.note && <p className="whitespace-pre-line break-words text-[15px] leading-relaxed text-ink/85">{m.note}</p>}
-      {ids.length > 0 && (
-        <div className={`mt-4 grid gap-2 ${ids.length === 1 ? '' : 'grid-cols-2'}`}>
-          {ids.map((id, i) => <button key={id} type="button" onClick={() => onPhotos({ items: ids.map(x => ({ id: x, title: m.title })), index: i })} aria-label={`Ampliar foto de ${m.title}`} className="overflow-hidden rounded-2xl bg-sand"><img src={photoUrl(id)} alt="" loading="lazy" className={`w-full object-cover ${ids.length === 1 ? 'max-h-[360px]' : 'aspect-square'}`} /></button>)}
+      <div className="-mt-3 mb-4 flex flex-wrap items-center gap-2">
+        <span className="rounded-full bg-peach px-2.5 py-0.5 text-xs font-bold text-peach-ink">{edadEn(baby.birth_date, m.date)}</span>
+        <span className="text-xs font-semibold text-muted">{fmtDayYear(m.date)}</span>
+        {m.category && <span className="rounded-full bg-lilac px-2.5 py-0.5 text-xs font-bold text-lilac-ink">{m.category}</span>}
+      </div>
+      {hero && <button type="button" onClick={() => open(0)} aria-label={`Ampliar foto de ${m.title}`} className={`mb-4 block w-full overflow-hidden rounded-2xl bg-sand ${FOCUS}`}><img src={photoUrl(hero)} alt="" className="max-h-[340px] w-full object-cover" /></button>}
+      {m.note
+        ? <p className="whitespace-pre-line break-words text-[15px] leading-relaxed text-ink/85">{m.note}</p>
+        : !hero && <p className="text-sm text-muted">Un momento para recordar.</p>}
+      {rest.length > 0 && (
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          {rest.map((id, i) => <button key={id} type="button" onClick={() => open(i + 1)} aria-label={`Ampliar foto ${i + 2} de ${m.title}`} className={`overflow-hidden rounded-xl bg-sand ${FOCUS}`}><img src={photoUrl(id)} alt="" loading="lazy" className="aspect-square w-full object-cover" /></button>)}
         </div>
       )}
     </Modal>

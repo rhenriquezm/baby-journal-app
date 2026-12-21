@@ -47,7 +47,7 @@ export default function PublicPage({ baby, milestones, milestonesTotal, growth, 
         {milestones.length > 0 && <>
           <h2 className="mb-3 mt-8 flex items-center gap-2.5 font-display text-xl font-semibold"><span className="flex size-8 flex-none items-center justify-center rounded-full bg-butter text-butter-ink"><Icon name="star" size={17} /></span>Momentos favoritos</h2>
           <div className={`grid grid-cols-2 gap-3 ${preview ? '' : 'md:grid-cols-3'}`}>
-            {milestones.map((m, i) => <MilestoneCard key={m.id} m={m} baby={baby} tone={tone(i + 3)} photoUrl={photoUrl} onOpen={setMs} />)}
+            {milestones.map((m, i) => <div key={m.id} className={i === 0 && milestones.length > 1 && !preview ? 'col-span-2 md:col-span-3' : ''}><MilestoneCard m={m} baby={baby} tone={tone(i + 3)} photoUrl={photoUrl} onOpen={setMs} featured={i === 0 && milestones.length > 1 && !preview} /></div>)}
           </div>
           {total > milestones.length && (preview || !slug
             ? <p className="mt-2 text-xs text-muted">Y {total - milestones.length} momentos más en la página de momentos.</p>
