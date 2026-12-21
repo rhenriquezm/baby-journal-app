@@ -25,6 +25,9 @@ const Section = ({ title, icon, t = 0, children }) => <><h2 className="mb-3 mt-9
 const Stat = ({ label, value, wide, t = 0 }) => <div className={`rounded-2xl px-3.5 py-3 ${tone(t).bg} ${wide ? 'col-span-2 sm:col-span-1' : ''}`}><div className={`text-xs font-bold ${tone(t).ink}`}>{label}</div><div className="mt-0.5 text-lg font-semibold text-ink">{value}</div></div>;
 
 // Vista de la página pública (la ve cualquiera con el enlace). Mockup 4.
+// Miniaturas visibles del álbum: 6 = 2 filas completas en la grilla de 3 columnas
+const ALBUM_PREVIEW = 6;
+
 export default function PublicPage({ baby, milestones, growth, extras = {}, slug, preview = false, photoUrl = () => null, relativePhotoUrl = () => null }) {
   const [view, setView] = useState(null); // álbum abierto: { items, index }
   const [ms, setMs] = useState(null); // hito abierto
@@ -113,12 +116,19 @@ export default function PublicPage({ baby, milestones, growth, extras = {}, slug
 
         {gallery && gallery.length > 0 && (
           <Section title="Álbum" icon="image" t={1}>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-              {gallery.map((g, i) => photoUrl(g.id) && (
-                <button key={g.id} type="button" onClick={() => setView({ items: shown, index: shown.findIndex(x => x.id === g.id) })} aria-label={`Ver foto ${i + 1} de ${gallery.length}: ${g.title}`} className="aspect-square overflow-hidden rounded-xl bg-sand ">
-                  <img src={photoUrl(g.id)} alt={g.title} loading="lazy" className="size-full object-cover" />
-                </button>
-              ))}
+            <div className="grid grid-cols-3 gap-2">
+              {shown.slice(0, ALBUM_PREVIEW).map((g, i) => {
+                const rest = shown.length - ALBUM_PREVIEW;
+                const more = rest > 0 && i === ALBUM_PREVIEW - 1;
+                return (
+                  <button key={g.id} type="button" onClick={() => setView({ items: shown, index: i })}
+                    aria-label={more ? `Ver las ${shown.length} fotos del álbum` : `Ver foto ${i + 1} de ${shown.length}: ${g.title}`}
+                    className="relative aspect-square overflow-hidden rounded-xl bg-sand">
+                    <img src={photoUrl(g.id)} alt={more ? '' : g.title} loading="lazy" className="size-full object-cover" />
+                    {more && <span className="absolute inset-0 flex flex-col items-center justify-center bg-ink/60 text-white"><span className="text-2xl font-extrabold">+{rest}</span><span className="text-xs font-bold">Ver álbum</span></span>}
+                  </button>
+                );
+              })}
             </div>
           </Section>
         )}
