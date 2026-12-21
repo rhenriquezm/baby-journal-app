@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { useApp } from '../lib/store.jsx';
 import { ageLong, ageShort, cap, daysBetween, fmtDay, fmtWeekday, mes, today } from '../lib/dates.js';
@@ -32,16 +32,31 @@ export function NextCheckup({ className = '' }) {
 const PAGE = 20;
 
 export default function Home() {
-  const { baby, milestones, canEdit, photos, photosOf, featuredOf, loadData } = useApp();
+  const { baby, milestones, canEdit, photos, loadData } = useApp();
   const [deleting, setDeleting] = useState(null);
   const [editing, setEditing] = useState(null);
   const [viewing, setViewing] = useState(null);
   const { openAdd } = useOutletContext();
   const [q, setQ] = useState('');
+  const [qInput, setQInput] = useState('');
   const [year, setYear] = useState('');
   const [month, setMonth] = useState('');
   const [limit, setLimit] = useState(PAGE);
 
+  // Fotos por hito, indexadas una sola vez (evita filtrar la lista completa por tarjeta)
+  const byMilestone = useMemo(() => {
+    const m = new Map();
+    for (const p of photos) { if (!m.has(p.milestone_id)) m.set(p.milestone_id, []); m.get(p.milestone_id).push(p); }
+    return m;
+  }, [photos]);
+  const photosOf = (mid) => byMilestone.get(mid) || [];
+  const featuredOf = (mid) => { const l = photosOf(mid); return l.find(p => p.featured) || l[0] || null; };
+  // Búsqueda con debounce: el filtrado corre ~200 ms después de dejar de escribir
+  useEffect(() => {
+    if (qInput === q) return;
+    const t = setTimeout(() => { setQ(qInput); setLimit(PAGE); }, 200);
+    return () => clearTimeout(t);
+  }, [qInput, q]);
   // La línea de tiempo muestra solo hitos
   const all = useMemo(() => milestones.map(m => ({ id: 'm' + m.id, date: m.date, m, text: [m.title, m.note, m.category].join(' ') }))
     .sort((a, b) => b.date.localeCompare(a.date)), [milestones]);
@@ -54,7 +69,7 @@ export default function Home() {
   const filtering = q.trim() || year || month;
   const activeCount = (q.trim() ? 1 : 0) + (year ? 1 : 0) + (month ? 1 : 0);
   const [showFilters, setShowFilters] = useState(false);
-  const clear = () => { setQ(''); setYear(''); setMonth(''); setLimit(PAGE); };
+  const clear = () => { setQ(''); setQInput(''); setYear(''); setMonth(''); setLimit(PAGE); };
   const change = (fn) => (v) => { fn(v); setLimit(PAGE); };
   // Miga de pan: el mes que está a la vista al hacer scroll
   const [here, setHere] = useState('');
@@ -82,6 +97,16 @@ export default function Home() {
     return out;
   }, [items, limit]);
 
+  // Scroll infinito: al acercarse al final suma otra tanda. Se reengancha tras cada render (dependencia: limit)
+  const hasMore = items.length > limit;
+  const sentinel = useRef(null);
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!hasMore || !el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver((es) => { if (es.some(e => e.isIntersecting)) { io.disconnect(); setLimit(l => l + PAGE); } }, { rootMargin: '600px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, limit]);
   const order = useMemo(() => { const m = new Map(); let n = 0; for (const g of groups) for (const i of g.items) m.set(i.id, n++); return m; }, [groups]);
   const milestoneCard = (i) => (
     <Card className="overflow-hidden text-left">
@@ -139,7 +164,7 @@ export default function Home() {
           </div>
           {all.length > 0 && showFilters && (
             <div id="filtros-linea" className="mb-4 flex flex-col gap-2.5 rounded-[22px] border border-line bg-white p-3.5" role="group" aria-label="Filtrar línea de tiempo">
-              <input type="search" value={q} onChange={e => change(setQ)(e.target.value)} placeholder="Buscar hitos" aria-label="Buscar en la línea de tiempo" className={`${inputCls} min-w-0`} />
+              <input type="search" value={qInput} onChange={e => setQInput(e.target.value)} placeholder="Buscar hitos" aria-label="Buscar en la línea de tiempo" className={`${inputCls} min-w-0`} />
               <div className="grid grid-cols-2 gap-2.5">
                 <select aria-label="Año" value={year} onChange={e => change(setYear)(e.target.value)} className={`${inputCls} min-w-0`}><option value="">Todos los años</option>{years.map(y => <option key={y} value={y}>{y}</option>)}</select>
                 <select aria-label="Mes" value={month} onChange={e => change(setMonth)(e.target.value)} className={`${inputCls} min-w-0`}><option value="">Todos los meses</option>{Array.from({ length: 12 }, (_, k) => <option key={k} value={String(k + 1).padStart(2, '0')}>{cap(mes(`2000-${String(k + 1).padStart(2, '0')}-01`))}</option>)}</select>
@@ -190,7 +215,10 @@ export default function Home() {
                   })}
                 </div>)}
               </div>
-              {items.length > limit && <button onClick={() => setLimit(limit + PAGE)} className="min-h-12 self-center rounded-full border border-field bg-white px-6 text-[15px] font-bold text-ink hover:bg-sand">Ver más ({items.length - limit} {items.length - limit === 1 ? 'restante' : 'restantes'})</button>}
+              {hasMore ? <>
+                <div ref={sentinel} aria-hidden="true" className="h-px" />
+                <button onClick={() => setLimit(limit + PAGE)} className="min-h-12 self-center rounded-full border border-field bg-white px-6 text-[15px] font-bold text-ink hover:bg-sand">Ver más ({items.length - limit} {items.length - limit === 1 ? 'restante' : 'restantes'})</button>
+              </> : items.length > PAGE && <p className="pb-2 text-center text-sm text-muted">Eso es todo</p>}
             </div>
           )}
         </section>
