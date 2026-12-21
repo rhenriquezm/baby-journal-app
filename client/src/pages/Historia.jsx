@@ -18,11 +18,12 @@ const GROUPS = [
 const comma = (v) => String(v).replace('.', ',');
 const num = (v) => v === '' ? null : Number(String(v).replace(',', '.'));
 
-function Dato({ label, children }) {
+const DATO_TONE = { peach: 'bg-peach text-peach-ink', mint: 'bg-mint text-mint-ink', lilac: 'bg-lilac text-lilac-ink', pink: 'bg-pink text-pink-ink' };
+function Dato({ label, tone = 'peach', children }) {
   return (
-    <div className="min-w-0 rounded-2xl bg-sand/60 p-3.5">
-      <div className="text-xs font-semibold text-muted">{label}</div>
-      <div className="mt-0.5 break-words text-[17px] font-bold">{children}</div>
+    <div className={`min-w-0 rounded-2xl p-3.5 ${DATO_TONE[tone]}`}>
+      <div className="text-xs font-bold opacity-80">{label}</div>
+      <div className="mt-0.5 break-words font-display text-xl font-semibold text-ink">{children}</div>
     </div>
   );
 }
@@ -202,21 +203,39 @@ export default function Historia() {
               <H2>Datos del nacimiento</H2>
               {canEdit && <button onClick={() => setBirthOpen(true)} className="flex min-h-11 items-center gap-1.5 px-1 text-sm font-bold text-brand"><Icon name="edit" size={18} />{hasBirth ? 'Editar' : 'Agregar datos'}</button>}
             </div>
-            <Card className="p-5 lg:p-6">
-              <div className="text-sm text-muted">Nací el</div>
-              <div className="mt-0.5 font-display text-2xl font-semibold leading-snug">{fmtLong(baby.birth_date)}{b.birth_time && <span className="text-muted"> · {b.birth_time} h</span>}</div>
+            <Card className="overflow-hidden">
+              <div className="flex items-center gap-4 bg-gradient-to-br from-peach via-butter/60 to-pink/50 p-5 lg:p-6">
+                <div className="flex size-14 flex-none items-center justify-center rounded-full bg-white/80 text-pink-ink" aria-hidden="true"><Icon name="heart" size={28} /></div>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-ink/70">Nací el</div>
+                  <div className="font-display text-2xl font-semibold leading-snug">{fmtLong(baby.birth_date)}{b.birth_time && <span className="text-ink/60"> · {b.birth_time} h</span>}</div>
+                  {b.birth_place && <div className="mt-1 text-[15px] font-bold text-ink/80">En {b.birth_place}</div>}
+                </div>
+              </div>
               {hasBirth ? (
-                <>
-                  {b.birth_place && <div className="mt-4 flex items-start gap-2 text-[15px]"><span className="font-semibold text-muted">En</span><span className="font-bold">{b.birth_place}</span></div>}
-                  <div className="mt-5 grid grid-cols-2 gap-3">
-                    {b.birth_weight_g != null && <Dato label="Peso">{comma(b.birth_weight_g / 1000)} kg</Dato>}
-                    {b.birth_length_cm != null && <Dato label="Talla">{comma(b.birth_length_cm)} cm</Dato>}
-                    {b.birth_head_cm != null && <Dato label="Cabeza">{comma(b.birth_head_cm)} cm</Dato>}
-                    {b.birth_gestation_weeks != null && <Dato label="Gestación">{b.birth_gestation_weeks} semanas</Dato>}
-                  </div>
-                  {b.birth_notes && <p className="mt-5 whitespace-pre-line text-[15px] leading-relaxed text-ink/80">{b.birth_notes}</p>}
-                </>
-              ) : <p className="mt-4 text-sm leading-relaxed text-muted">Aún no hay datos. Agrega el lugar, el peso, la talla y cómo fue el día.</p>}
+                <div className="p-5 lg:p-6">
+                  {(b.birth_weight_g != null || b.birth_length_cm != null || b.birth_head_cm != null || b.birth_gestation_weeks != null) && (
+                    <div className="grid grid-cols-2 gap-3">
+                      {b.birth_weight_g != null && <Dato label="Peso" tone="peach">{comma(b.birth_weight_g / 1000)} kg</Dato>}
+                      {b.birth_length_cm != null && <Dato label="Talla" tone="mint">{comma(b.birth_length_cm)} cm</Dato>}
+                      {b.birth_head_cm != null && <Dato label="Cabeza" tone="lilac">{comma(b.birth_head_cm)} cm</Dato>}
+                      {b.birth_gestation_weeks != null && <Dato label="Gestación" tone="pink">{b.birth_gestation_weeks} semanas</Dato>}
+                    </div>
+                  )}
+                  {b.birth_notes && (
+                    <div className="mt-5 rounded-2xl bg-butter/50 p-4">
+                      <div className="text-xs font-bold text-butter-ink">Cómo fue</div>
+                      <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed text-ink/85">{b.birth_notes}</p>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="p-5 text-center lg:p-6">
+                  <p className="font-display text-lg font-semibold">Cuenta cómo fue mi llegada</p>
+                  <p className="mx-auto mt-1 max-w-sm text-sm leading-relaxed text-muted">Dónde nací, cuánto pesé y medí, quién estuvo ahí… Son los detalles que más te van a gustar recordar.</p>
+                  {canEdit && <Button className="mt-4" onClick={() => setBirthOpen(true)}>Agregar los datos</Button>}
+                </div>
+              )}
             </Card>
           </section>}
 
@@ -236,7 +255,7 @@ export default function Historia() {
                     <H2>{title}</H2>
                     {canEdit && <button onClick={() => setRel({ defaultRelation: keys[0] })} className="flex min-h-11 items-center gap-1.5 px-1 text-sm font-bold text-brand"><Icon name="plus" size={18} stroke={2.2} />Agregar familiar</button>}
                   </div>
-                  {list.length === 0 ? <p className="rounded-2xl border border-dashed border-field px-4 py-5 text-sm text-muted">Nadie agregado todavía.</p> : (
+                  {list.length === 0 ? <div className="rounded-2xl bg-lilac/40 px-4 py-5 text-center"><p className="font-display text-base font-semibold">Aquí va el resto de la familia</p><p className="mt-1 text-sm text-muted">{canEdit ? 'Hermanos, tíos y padrinos: agrégalos para que también estén en la historia.' : 'Todavía no hay nadie agregado.'}</p></div> : (
                     <div className="flex flex-col gap-3">
                       {list.map(r => (
                         <Card key={r.id} className="flex items-start gap-3.5 px-4 py-3.5">
