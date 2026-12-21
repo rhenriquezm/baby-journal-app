@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ageLong, ageLongAt, cm, fmtDay, fmtDayYear, kg } from '../lib/dates.js';
 import { fmtHours } from '../lib/sleep.js';
 import { Icon, Modal } from './ui.jsx';
@@ -6,6 +6,7 @@ import { PersonAvatar } from './PersonAvatar.jsx';
 import FamilyTree from './FamilyTree.jsx';
 import { Doodles, LogoMark } from './Brand.jsx';
 import { FramedImg } from './Framed.jsx';
+import Lightbox from './Lightbox.jsx';
 
 const REL = { madre: 'Mamá', padre: 'Papá', abuela_materna: 'Abuela materna', abuelo_materno: 'Abuelo materno', abuela_paterna: 'Abuela paterna', abuelo_paterno: 'Abuelo paterno', padrino: 'Padrino', madrina: 'Madrina', otro: 'Familiar' };
 const ORDER = ['madre', 'padre', 'hermano', 'abuela_materna', 'abuelo_materno', 'abuela_paterna', 'abuelo_paterno', 'tio', 'padrino', 'madrina', 'otro'];
@@ -25,17 +26,12 @@ const Stat = ({ label, value, wide, t = 0 }) => <div className={`rounded-2xl px-
 
 // Vista de la página pública (la ve cualquiera con el enlace). Mockup 4.
 export default function PublicPage({ baby, milestones, growth, extras = {}, slug, preview = false, photoUrl = () => null, relativePhotoUrl = () => null }) {
-  const [big, setBig] = useState(null);
+  const [view, setView] = useState(null); // álbum abierto: { items, index }
   const [ms, setMs] = useState(null); // hito abierto
-  useEffect(() => { // Escape cierra primero la foto ampliada
-    if (!big) return;
-    const k = (e) => { if (e.key === 'Escape') { e.stopPropagation(); setBig(null); } };
-    window.addEventListener('keydown', k, true);
-    return () => window.removeEventListener('keydown', k, true);
-  }, [big]);
   const { message, birth, family, gallery, sleep, blog } = extras;
   const TREE = ['madre', 'padre', 'abuela_materna', 'abuelo_materno', 'abuela_paterna', 'abuelo_paterno'];
   const others = (family || []).filter(p => !TREE.includes(p.relation)).sort((a, b) => ORDER.indexOf(a.relation) - ORDER.indexOf(b.relation) || a.id - b.id);
+  const shown = (gallery || []).filter(g => photoUrl(g.id));
   const cover = baby.cover_photo_id ? photoUrl(baby.cover_photo_id, true) : null;
   return (
     <div className="relative min-h-full overflow-x-clip bg-cream bg-[radial-gradient(520px_360px_at_0%_28%,#FFE6EF99_0%,transparent_70%),radial-gradient(480px_340px_at_100%_52%,#E1F0FF99_0%,transparent_70%),radial-gradient(520px_380px_at_0%_80%,#E5F7EC99_0%,transparent_70%),radial-gradient(520px_380px_at_100%_100%,#FFF1C999_0%,transparent_70%)] font-sans text-ink">
@@ -118,8 +114,8 @@ export default function PublicPage({ baby, milestones, growth, extras = {}, slug
         {gallery && gallery.length > 0 && (
           <Section title="Álbum" icon="image" t={1}>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-              {gallery.map(g => photoUrl(g.id) && (
-                <button key={g.id} onClick={() => setBig(g)} aria-label={`Ampliar foto: ${g.title}`} className="aspect-square overflow-hidden rounded-xl bg-sand ">
+              {gallery.map((g, i) => photoUrl(g.id) && (
+                <button key={g.id} type="button" onClick={() => setView({ items: shown, index: shown.findIndex(x => x.id === g.id) })} aria-label={`Ver foto ${i + 1} de ${gallery.length}: ${g.title}`} className="aspect-square overflow-hidden rounded-xl bg-sand ">
                   <img src={photoUrl(g.id)} alt={g.title} loading="lazy" className="size-full object-cover" />
                 </button>
               ))}
@@ -173,18 +169,13 @@ export default function PublicPage({ baby, milestones, growth, extras = {}, slug
             {ms.note && <p className="whitespace-pre-line break-words text-[15px] leading-relaxed text-ink/85">{ms.note}</p>}
             {(ms.photos || []).length > 0 && (
               <div className={`mt-4 grid gap-2 ${ms.photos.length === 1 ? '' : 'grid-cols-2'}`}>
-                {ms.photos.map(id => photoUrl(id) && <button key={id} type="button" onClick={() => setBig({ id, title: ms.title })} aria-label={`Ampliar foto de ${ms.title}`} className="overflow-hidden rounded-2xl bg-sand"><img src={photoUrl(id)} alt="" loading="lazy" className={`w-full object-cover ${ms.photos.length === 1 ? 'max-h-[360px]' : 'aspect-square'}`} /></button>)}
+                {ms.photos.map(id => photoUrl(id) && <button key={id} type="button" onClick={() => setView({ items: ms.photos.filter(x => photoUrl(x)).map(x => ({ id: x, title: ms.title })), index: ms.photos.filter(x => photoUrl(x)).indexOf(id) })} aria-label={`Ampliar foto de ${ms.title}`} className="overflow-hidden rounded-2xl bg-sand"><img src={photoUrl(id)} alt="" loading="lazy" className={`w-full object-cover ${ms.photos.length === 1 ? 'max-h-[360px]' : 'aspect-square'}`} /></button>)}
               </div>
             )}
           </Modal>
         )}
 
-        {big && (
-          <div role="dialog" aria-modal="true" aria-label="Foto ampliada" onClick={() => setBig(null)} className="fixed inset-0 z-50 flex items-center justify-center bg-ink/85 p-4">
-            <img src={photoUrl(big.id, true)} alt={big.title} className="max-h-full max-w-full rounded-2xl object-contain" />
-            <button aria-label="Cerrar" onClick={() => setBig(null)} className="absolute right-4 top-4 flex size-11 items-center justify-center rounded-full bg-white/90 text-ink"><Icon name="close" /></button>
-          </div>
-        )}
+        {view && <Lightbox items={view.items} index={view.index} onIndex={(i) => setView(v => ({ ...v, index: i }))} onClose={() => setView(null)} src={(id) => photoUrl(id, true)} />}
 
         <div className="flex flex-col items-center gap-2 pb-10 pt-8 text-center text-xs leading-normal text-muted"><LogoMark size={36} /><p>Solo se muestra lo que su familia eligió compartir.<br />Hecho con Diario de mi bebé</p></div>
       </div>
