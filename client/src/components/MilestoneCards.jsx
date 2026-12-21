@@ -21,14 +21,17 @@ export function edadEn(birth, at) {
   return w ? (w === 1 ? '1 semana' : `${w} semanas`) : (days === 1 ? '1 día' : `${days} días`);
 }
 
+// Extracto corto en una sola línea de texto (sin saltos) y con tope de caracteres; el texto completo está en el detalle
+const resumen = (t, max) => { const s = String(t).replace(/\s+/g, ' ').trim(); return s.length > max ? s.slice(0, max).trimEnd() + '…' : s; };
+
 const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 
-// Tarjeta de un hito público: foto de portada con la edad del bebé, título, fecha y extracto homogéneo (3 líneas).
+// Tarjeta de un hito público: foto de portada con la edad del bebé, título, fecha y extracto corto (2-3 líneas).
 // Si hay más que mostrar se abre el detalle con un clic. `featured` la muestra grande (foto y texto lado a lado desde sm).
 export function MilestoneCard({ m, baby, tone: T, photoUrl, onOpen, featured = false }) {
   const n = m.photos?.length || (m.photo_id ? 1 : 0);
   const hasPhoto = !!(m.photo_id && photoUrl(m.photo_id));
-  const more = hasPhoto || n > 0 || (m.note || '').length > 90 || (m.note || '').includes('\n');
+  const more = hasPhoto || n > 0 || (m.note || '').length > 60 || (m.note || '').includes('\n');
   const h = featured ? 'aspect-[4/3] sm:aspect-auto sm:h-full sm:min-h-[240px]' : 'aspect-[4/3]';
   const body = <>
     <span className={`relative block w-full overflow-hidden bg-sand ${featured ? 'sm:w-1/2 sm:flex-none' : ''}`}>
@@ -41,8 +44,8 @@ export function MilestoneCard({ m, baby, tone: T, photoUrl, onOpen, featured = f
     <span className={`flex flex-1 flex-col px-3.5 pb-3.5 pt-3 ${featured ? 'sm:justify-center sm:px-6 sm:py-6' : ''}`}>
       {featured && <span className="mb-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-butter px-2.5 py-[3px] text-xs font-bold text-butter-ink"><Icon name="star" size={13} />Lo más reciente</span>}
       <span className={`block text-xs font-semibold ${T.ink}`}>{fmtDayYear(m.date)}</span>
-      <span className={`mt-0.5 block font-display font-medium leading-snug ${featured ? 'text-2xl' : 'line-clamp-2 text-[17px]'}`}>{m.title}</span>
-      {m.note && <span className={`mt-1.5 block leading-snug text-ink/75 ${featured ? 'line-clamp-5 text-[15px]' : 'line-clamp-3 text-[13px]'}`}>{m.note}</span>}
+      <span className={`mt-0.5 line-clamp-2 break-words font-display font-medium leading-snug ${featured ? 'text-2xl' : 'text-[17px]'}`}>{m.title}</span>
+      {m.note && <span className={`mt-1.5 break-words leading-snug text-ink/75 ${featured ? 'line-clamp-3 text-[15px]' : 'line-clamp-2 text-[13px]'}`}>{resumen(m.note, featured ? 160 : 100)}</span>}
       {more && <span className={`mt-auto inline-flex items-center gap-0.5 pt-2.5 text-xs font-bold ${T.ink}`}>Ver momento<Icon name="chevron" size={14} className="transition-transform group-hover:translate-x-0.5" /></span>}
     </span>
   </>;

@@ -118,7 +118,7 @@ export default function Blog() {
                     {p.is_public && <Pill tone="mint">Pública</Pill>}
                   </div>
                   <h2 className="mt-1.5 font-display text-xl font-medium leading-snug group-hover:text-brand">{p.title}</h2>
-                  {p.excerpt && <p className="mt-1.5 line-clamp-3 text-[14px] leading-relaxed text-muted">{p.excerpt}</p>}
+                  {p.excerpt && <p className="mt-1.5 line-clamp-2 text-[14px] leading-relaxed text-muted">{p.excerpt}</p>}
                   <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3">
                     <Pill tone="peach">{ageShort(baby.birth_date, p.post_date)}</Pill>
                     {p.tags.slice(0, 3).map(t => <Pill key={t} tone="lilac">{t}</Pill>)}

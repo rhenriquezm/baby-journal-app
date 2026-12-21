@@ -18,8 +18,8 @@ export function PostCard({ p, to, photoUrl, compact = false, featured = false, i
     <div className={`flex flex-1 flex-col px-4 pb-4 pt-3 ${featured ? 'sm:justify-center sm:px-6 sm:py-6' : ''}`}>
       {featured && <span className="mb-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-butter px-2.5 py-[3px] text-xs font-bold text-butter-ink"><Icon name="star" size={13} />Lo más reciente</span>}
       <div className={`text-[13px] font-semibold ${ink}`}>{fmtDayYear(p.post_date)}</div>
-      <h3 className={`mt-0.5 font-display font-medium leading-snug ${featured ? 'text-2xl md:text-[28px]' : compact ? 'text-lg' : 'text-xl'}`}>{p.title}</h3>
-      {p.excerpt && <p className={`mt-1.5 leading-relaxed text-muted ${featured ? 'line-clamp-4 text-[15px] sm:line-clamp-5' : `text-[14px] ${compact ? 'line-clamp-2' : 'line-clamp-3'}`}`}>{p.excerpt}</p>}
+      <h3 className={`mt-0.5 line-clamp-2 break-words font-display font-medium leading-snug ${featured ? 'text-2xl md:text-[28px]' : compact ? 'text-lg' : 'text-xl'}`}>{p.title}</h3>
+      {p.excerpt && <p className={`mt-1.5 break-words leading-relaxed text-muted ${featured ? 'line-clamp-3 text-[15px]' : 'line-clamp-2 text-[14px]'}`}>{p.excerpt}</p>}
       {p.tags?.length > 0 && <div className="mt-auto flex flex-wrap gap-1.5 pt-2.5">{p.tags.slice(0, featured ? 3 : 2).map(t => <Pill key={t} tone="lilac">{t}</Pill>)}</div>}
       {to && <span className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-brand">Leer entrada<Icon name="chevron" size={16} className="transition-transform group-hover:translate-x-0.5" /></span>}
     </div>
