@@ -52,6 +52,8 @@ export default function Home() {
     return all.filter(i => (!year || i.date.startsWith(year)) && (!month || i.date.slice(5, 7) === month) && (!nq || norm(i.text).includes(nq)));
   }, [all, q, year, month]);
   const filtering = q.trim() || year || month;
+  const activeCount = (q.trim() ? 1 : 0) + (year ? 1 : 0) + (month ? 1 : 0);
+  const [showFilters, setShowFilters] = useState(false);
   const clear = () => { setQ(''); setYear(''); setMonth(''); setLimit(PAGE); };
   const change = (fn) => (v) => { fn(v); setLimit(PAGE); };
   // Miga de pan: el mes que está a la vista al hacer scroll
@@ -126,15 +128,23 @@ export default function Home() {
         <div className="lg:sticky lg:top-6 lg:order-last lg:col-start-2 lg:row-span-2 lg:row-start-1"><HomeSummary /></div>
 
         <section className="mx-auto w-full min-w-0 max-w-[900px] lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:mx-0">
-          <H2 className="mb-3">Línea de tiempo</H2>
-          {all.length > 0 && (
-            <div className="mb-4 flex flex-col gap-2.5 rounded-[22px] border border-line bg-white p-3.5 sm:flex-row sm:items-center" role="group" aria-label="Filtrar línea de tiempo">
-              <input type="search" value={q} onChange={e => change(setQ)(e.target.value)} placeholder="Buscar hitos" aria-label="Buscar en la línea de tiempo" className={`${inputCls} sm:flex-1`} />
-              <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-none">
-                <select aria-label="Año" value={year} onChange={e => change(setYear)(e.target.value)} className={`${inputCls} sm:w-auto`}><option value="">Todos los años</option>{years.map(y => <option key={y} value={y}>{y}</option>)}</select>
-                <select aria-label="Mes" value={month} onChange={e => change(setMonth)(e.target.value)} className={`${inputCls} sm:w-auto`}><option value="">Todos los meses</option>{Array.from({ length: 12 }, (_, k) => <option key={k} value={String(k + 1).padStart(2, '0')}>{cap(mes(`2000-${String(k + 1).padStart(2, '0')}-01`))}</option>)}</select>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3">
+            <H2>Línea de tiempo</H2>
+            {all.length > 0 && <div className="flex items-center gap-1 text-sm">
+              {filtering && !showFilters && <><span className="text-muted" role="status">{items.length} {items.length === 1 ? 'resultado' : 'resultados'}</span><button onClick={clear} className="min-h-11 rounded-full px-3 font-bold text-brand hover:bg-sand">Limpiar</button></>}
+              <button onClick={() => setShowFilters(v => !v)} aria-expanded={showFilters} aria-controls="filtros-linea" className={`flex min-h-11 items-center gap-2 rounded-full border px-4 font-bold ${filtering || showFilters ? 'border-brand text-brand' : 'border-line text-muted'} bg-white hover:bg-sand`}>
+                Filtrar{activeCount > 0 && <span className="flex size-5 items-center justify-center rounded-full bg-brand text-xs text-white" aria-label={`${activeCount} ${activeCount === 1 ? 'filtro activo' : 'filtros activos'}`}>{activeCount}</span>}
+              </button>
+            </div>}
+          </div>
+          {all.length > 0 && showFilters && (
+            <div id="filtros-linea" className="mb-4 flex flex-col gap-2.5 rounded-[22px] border border-line bg-white p-3.5" role="group" aria-label="Filtrar línea de tiempo">
+              <input type="search" value={q} onChange={e => change(setQ)(e.target.value)} placeholder="Buscar hitos" aria-label="Buscar en la línea de tiempo" className={`${inputCls} min-w-0`} />
+              <div className="grid grid-cols-2 gap-2.5">
+                <select aria-label="Año" value={year} onChange={e => change(setYear)(e.target.value)} className={`${inputCls} min-w-0`}><option value="">Todos los años</option>{years.map(y => <option key={y} value={y}>{y}</option>)}</select>
+                <select aria-label="Mes" value={month} onChange={e => change(setMonth)(e.target.value)} className={`${inputCls} min-w-0`}><option value="">Todos los meses</option>{Array.from({ length: 12 }, (_, k) => <option key={k} value={String(k + 1).padStart(2, '0')}>{cap(mes(`2000-${String(k + 1).padStart(2, '0')}-01`))}</option>)}</select>
               </div>
-              {filtering && <div className="flex items-center justify-between gap-3 text-sm sm:flex-none"><span className="text-muted" role="status">{items.length} {items.length === 1 ? 'resultado' : 'resultados'}</span><button onClick={clear} className="min-h-11 font-bold text-brand">Limpiar</button></div>}
+              {filtering && <div className="flex items-center justify-between gap-3 text-sm"><span className="text-muted" role="status">{items.length} {items.length === 1 ? 'resultado' : 'resultados'}</span><button onClick={clear} className="min-h-11 font-bold text-brand">Limpiar</button></div>}
             </div>
           )}
 
