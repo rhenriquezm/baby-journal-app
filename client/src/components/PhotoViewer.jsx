@@ -4,7 +4,7 @@ import { useApp } from '../lib/store.jsx';
 import { Button, ConfirmModal, ErrorText, Modal } from './ui.jsx';
 
 export default function PhotoViewer({ milestone, onClose }) {
-  const { baby, photosOf, coverId, canEdit, loadData } = useApp();
+  const { baby, photosOf, canEdit, loadData } = useApp();
   const list = photosOf(milestone.id);
   const [sel, setSel] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -39,9 +39,6 @@ export default function PhotoViewer({ milestone, onClose }) {
             {cur && (
               <div className="flex flex-wrap gap-3">
                 {!cur.featured && <button className={chip} disabled={busy} onClick={() => act(() => api(`/babies/${baby.id}/photos/${cur.id}`, 'PATCH', { featured: true }))}>Hacer destacada</button>}
-                {coverId !== cur.id
-                  ? <button className={chip} disabled={busy} onClick={() => act(() => api(`/babies/${baby.id}/photos/${cur.id}`, 'PATCH', { cover: true }))}>Usar como portada</button>
-                  : <span className="flex min-h-11 items-center rounded-xl bg-mist px-4 text-sm font-bold text-mist-ink">Es la portada</span>}
                 <button className={`${chip} !text-red-700`} disabled={busy} onClick={() => setAskDel(true)}>Eliminar</button>
               </div>
             )}

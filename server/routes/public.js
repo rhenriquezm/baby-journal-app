@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const { rateLimit } = require('express-rate-limit');
 const db = require('../config/db');
-const { build, publicMilestones, normSections, publicPosts, publicTags, blogCover } = require('../services/publicPayload');
+const { build, publicMilestones, normSections, publicPosts, publicTags } = require('../services/publicPayload');
 const { loadFrames } = require('../services/frame');
 const storage = require('../services/storage');
 const { parseTags } = require('../services/blogText');
@@ -42,7 +42,7 @@ router.get('/:slug/photo/:id', async (req, res, next) => {
       LEFT JOIN blog_posts bp ON bp.id = p.post_id
       JOIN babies b ON b.id = p.baby_id
       WHERE p.id = ? AND p.baby_id = ? AND (b.cover_photo_id = p.id OR m.is_public = 1
-        OR (? AND (b.blog_cover_photo_id = p.id OR (bp.status = 'published' AND bp.is_public = 1))))`, [+req.params.id, pg.baby_id, sec.blog ? 1 : 0]);
+        OR (? AND ((bp.status = 'published' AND bp.is_public = 1))))`, [+req.params.id, pg.baby_id, sec.blog ? 1 : 0]);
     if (!ph) return res.status(404).end();
     res.set({ 'Cache-Control': 'public, max-age=3600', 'X-Robots-Tag': 'noindex' });
     res.type('jpeg').sendFile(storage.filePath(req.query.full ? 'photo' : 'thumb', ph.file), (e) => { if (e && !res.headersSent) res.status(404).end(); });
@@ -74,7 +74,7 @@ router.get('/:slug/blog', async (req, res, next) => {
     const { items, total } = await publicPosts(pg.baby_id, { limit, offset, tag: t.trim() });
     const first = offset === 0;
     const [[baby]] = await db.query('SELECT name, birth_date FROM babies WHERE id = ?', [pg.baby_id]);
-    res.json({ baby, ...(first && { cover: await blogCover(pg.baby_id), tags: await publicTags(pg.baby_id) }), items, total, offset, has_more: offset + items.length < total });
+    res.json({ baby, ...(first && { tags: await publicTags(pg.baby_id) }), items, total, offset, has_more: offset + items.length < total });
   } catch (e) { next(e); }
 });
 router.get('/:slug/blog/:id', async (req, res, next) => {

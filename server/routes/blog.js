@@ -6,7 +6,6 @@ const storage = require('../services/storage');
 const { parseTags, excerpt, tagLike } = require('../services/blogText');
 const { requireAuth, requireMembership } = require('../middleware/auth');
 const { loadFrames } = require('../services/frame');
-const { blogCover } = require('../services/publicPayload');
 
 const EDIT = ['owner', 'editor'];
 const wrap = (fn) => (req, res, next) => fn(req, res).catch(next);
@@ -54,7 +53,6 @@ router.get('/', requireMembership(), wrap(async (req, res) => {
   for (const r of tr) for (const x of parseTags(r.tags)) counts.set(x, (counts.get(x) || 0) + 1);
   const frames = await loadFrames(db, rows.map(r => r.cover_ok || r.first_photo));
   res.json({
-    cover: await blogCover(babyId), // portada propia del blog
     items: rows.map(r => { const cid = r.cover_ok || r.first_photo || null; return { ...asRow(r), excerpt: excerpt(r.body), cover_id: cid, cover_frame: frames[cid] || null, photo_count: r.photo_count, likes: +r.likes || 0 }; }),
     total, page, pages: Math.max(1, Math.ceil(total / per)),
     tags: [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 30).map(([name, n]) => ({ name, n })),
@@ -68,19 +66,6 @@ async function load(req) {
   const frames = await loadFrames(db, photos.map(x => x.id));
   return { ...asRow(p), body: p.body, cover_photo_id: photos.some(x => x.id === p.cover_photo_id) ? p.cover_photo_id : null, photos: photos.map(x => x.id), frames, updated_at: p.updated_at };
 }
-// Quitar la portada propia del blog (borra su foto)
-router.delete('/cover', requireMembership(EDIT), wrap(async (req, res) => {
-  const babyId = +req.params.babyId;
-  const [[b]] = await db.query('SELECT blog_cover_photo_id AS id FROM babies WHERE id = ?', [babyId]);
-  await db.query('UPDATE babies SET blog_cover_photo_id = NULL WHERE id = ?', [babyId]);
-  if (b?.id) {
-    const [[o]] = await db.query('SELECT file FROM photos WHERE id = ? AND baby_id = ? AND milestone_id IS NULL AND post_id IS NULL AND belly_date IS NULL AND event_id IS NULL', [b.id, babyId]);
-    const [[other]] = await db.query('SELECT cover_photo_id FROM babies WHERE id = ?', [babyId]);
-    if (o && other.cover_photo_id !== b.id) { await db.query('DELETE FROM photos WHERE id = ?', [b.id]); await storage.remove(o.file).catch(() => {}); }
-  }
-  res.json({ ok: true });
-}));
-
 router.get('/:id', requireMembership(), wrap(async (req, res) => {
   const p = await load(req);
   if (!p) return res.status(404).json({ error: 'No encontrada' });

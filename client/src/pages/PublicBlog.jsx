@@ -75,7 +75,6 @@ export default function PublicBlog() {
   return (
     <div className="min-h-screen bg-cream font-sans text-ink"><div className="mx-auto max-w-4xl px-4 pt-5">
       <Link to={back} className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand"><Icon name="back" size={18} />La historia de {d.baby.name}</Link>
-      {d.cover && <FramedImg src={photo(d.cover.id, true)} frame={d.cover.frame} alt={`Portada del blog de ${d.baby.name}`} className="mb-5 aspect-[2/1] w-full rounded-[28px] bg-sand sm:aspect-[3/1]" />}
       <h1 className="font-display text-[34px] font-medium leading-tight md:text-5xl">El blog de {d.baby.name}</h1>
       <p className="mt-1 text-[15px] text-muted">Historias, recuerdos y fotos de su día a día.</p>
       {d.tags?.length > 0 && (

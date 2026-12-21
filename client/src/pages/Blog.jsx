@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { api, photoSrc, saveFrame, uploadPhoto } from '../lib/api.js';
+import { api, photoSrc } from '../lib/api.js';
 import { useApp } from '../lib/store.jsx';
 import { ageShort, fmtDayYear } from '../lib/dates.js';
-import { Button, Card, ConfirmModal, ErrorText, Icon, PageHeader, Pill, inputCls, Loading } from '../components/ui.jsx';
-import { FrameEditor, FramedImg } from '../components/Framed.jsx';
+import { Button, Card, ConfirmModal, Icon, PageHeader, Pill, inputCls, Loading } from '../components/ui.jsx';
+import { FramedImg } from '../components/Framed.jsx';
 
 const STATUS = [['', 'Todas'], ['published', 'Publicadas'], ['draft', 'Borradores']];
 
@@ -17,13 +17,8 @@ export default function Blog() {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState('');
   const timer = useRef(null);
-  const [framing, setFraming] = useState(false);
-  const [removing, setRemoving] = useState(false);
-  const [upCover, setUpCover] = useState(false);
-  const [coverErr, setCoverErr] = useState('');
   const [menu, setMenu] = useState(null); // id de la entrada con el menú abierto
   const [delPost, setDelPost] = useState(null);
-  const [showCover, setShowCover] = useState(false);
   const [note, setNote] = useState('');
 
   const fetchPage = useCallback(async (page, append) => {
@@ -65,14 +60,6 @@ export default function Blog() {
   const itemBtn = 'flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-semibold text-ink hover:bg-sand';
   const filtering = q.trim() || tag || status;
   const clear = () => { setQ(''); setTag(''); setStatus(''); };
-  const cover = data?.cover;
-  const pickCover = async (e) => {
-    const f = e.target.files?.[0]; e.target.value = '';
-    if (!f) return;
-    setCoverErr(''); setUpCover(true);
-    try { await uploadPhoto(baby.id, f, null, null, false, true); await fetchPage(1, false); } catch (er) { setCoverErr(er.message); } finally { setUpCover(false); }
-  };
-  const pickBtn = 'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-bold text-ink hover:bg-field';
 
   return (
     <div>
@@ -80,36 +67,6 @@ export default function Blog() {
         {canEdit && <Button className="hidden sm:block" onClick={() => nav('/blog/nuevo')}>Nueva entrada</Button>}
       </PageHeader>
       {canEdit && <Button className="mb-5 w-full sm:hidden" onClick={() => nav('/blog/nuevo')}>Nueva entrada</Button>}
-
-      {data && (cover || canEdit) && (
-        <div className="mb-5">
-          <button type="button" onClick={() => setShowCover(v => !v)} aria-expanded={showCover} className="flex min-h-11 w-full items-center gap-3 rounded-2xl border border-line bg-white px-3 text-left hover:bg-sand/50">
-            {cover ? <FramedImg src={photoSrc(baby.id, cover.id)} frame={cover.frame} alt="" className="size-8 flex-none rounded-lg bg-sand" /> : <Icon name="image" size={20} className="flex-none text-brand" />}
-            <span className="flex-1 text-sm font-bold">Portada del blog</span>
-            <span className="text-xs text-muted">{cover ? (showCover ? 'Ocultar' : 'Ver y cambiar') : 'Sin portada'}</span>
-            <Icon name="chevron" size={16} className={`flex-none text-muted transition-transform ${showCover ? 'rotate-90' : ''}`} />
-          </button>
-          {showCover && (
-            <div className="mt-3">
-              {cover
-                ? <FramedImg src={photoSrc(baby.id, cover.id, 'file')} frame={cover.frame} alt={`Portada del blog de ${baby.name}`} className="aspect-[2/1] w-full rounded-[22px] bg-sand sm:aspect-[3/1]" />
-                : <label className={`flex min-h-32 cursor-pointer flex-col items-center justify-center gap-1 rounded-[22px] border-2 border-dashed border-field bg-white/60 p-4 text-center text-sm font-bold text-brand hover:bg-white ${upCover ? 'pointer-events-none opacity-60' : ''}`}>
-                    <Icon name="image" size={26} />{upCover ? 'Subiendo…' : 'Agregar foto de portada'}
-                    <span className="text-xs font-medium text-muted">Se muestra arriba de las entradas. Luego podrás encuadrarla.</span>
-                    <input type="file" accept="image/*" className="sr-only" onChange={pickCover} />
-                  </label>}
-              {cover && canEdit && (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <button type="button" onClick={() => setFraming(true)} className={pickBtn}><Icon name="image" size={18} />Encuadrar</button>
-                  <label className={`${pickBtn} ${upCover ? 'pointer-events-none opacity-60' : ''}`}>{upCover ? 'Subiendo…' : 'Cambiar foto'}<input type="file" accept="image/*" className="sr-only" onChange={pickCover} /></label>
-                  <button type="button" onClick={() => setRemoving(true)} className="min-h-11 px-3 text-sm font-bold text-brand">Quitar portada</button>
-                </div>
-              )}
-            </div>
-          )}
-          <ErrorText>{coverErr}</ErrorText>
-        </div>
-      )}
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar en el blog" aria-label="Buscar en el blog" className={`${inputCls} sm:max-w-sm`} />
@@ -189,10 +146,6 @@ export default function Blog() {
       )}
       {data && data.total > 0 && <p className="mt-4 text-center text-xs text-muted">{data.total} {data.total === 1 ? 'entrada' : 'entradas'}{filtering ? ' con este filtro' : ''}</p>}
       {delPost && <ConfirmModal title="¿Eliminar esta entrada?" onClose={() => setDelPost(null)} onConfirm={async () => { await api(`/babies/${baby.id}/blog/${delPost.id}`, 'DELETE'); setNote('Entrada eliminada'); await fetchPage(1, false); }}>Se eliminará <strong>«{delPost.title}»</strong>{delPost.photo_count > 0 && <> y sus {delPost.photo_count} {delPost.photo_count === 1 ? 'foto' : 'fotos'}</>}. Esta acción no se puede deshacer.</ConfirmModal>}
-      {framing && cover && <FrameEditor title="Encuadrar la portada del blog" src={photoSrc(baby.id, cover.id, 'file')} frame={cover.frame} aspect={3 / 2}
-        previews={[{ label: 'En el celular', aspect: 2 / 1 }, { label: 'En computador', aspect: 3 / 1 }]}
-        onSave={async (fr) => { await saveFrame(baby.id, cover.id, fr); await fetchPage(1, false); }} onClose={() => setFraming(false)} />}
-      {removing && <ConfirmModal title="Quitar la portada del blog" confirmLabel="Quitar portada" busyLabel="Quitando…" onConfirm={async () => { await api(`/babies/${baby.id}/blog/cover`, 'DELETE'); await fetchPage(1, false); }} onClose={() => setRemoving(false)}>Se quitará la foto de portada del blog y se eliminará su archivo. Las entradas no cambian.</ConfirmModal>}
     </div>
   );
 }

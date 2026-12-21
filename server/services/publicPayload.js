@@ -79,14 +79,6 @@ async function publicTags(babyId) {
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 30).map(([name, n]) => ({ name, n }));
 }
 
-// Portada propia del blog con su encuadre (null si no hay)
-async function blogCover(babyId) {
-  const [[b]] = await db.query('SELECT blog_cover_photo_id AS id FROM babies WHERE id = ?', [babyId]);
-  if (!b || !b.id) return null;
-  const fr = await loadFrames(db, [b.id]);
-  return fr[b.id] ? { id: b.id, frame: fr[b.id] } : null;
-}
-
 // Hitos que el dueño marcó como públicos, con todas sus fotos (la destacada primero). Nunca incluye campos privados.
 const HOME_MILESTONES = 6;
 async function publicMilestones(babyId) {
@@ -134,7 +126,7 @@ async function build(babyId, rawSections) {
   }
   if (sections.blog) {
     const [[{ total }]] = await db.query("SELECT COUNT(*) AS total FROM blog_posts WHERE baby_id = ? AND status = 'published' AND is_public = 1", [babyId]);
-    extras.blog = { total, items: await homePosts(babyId), cover: await blogCover(babyId) };
+    extras.blog = { total, items: await homePosts(babyId) };
   }
   if (sections.sleep) extras.sleep = await sleepSummary(babyId) || {};
   const { birth_time, birth_weight_g, birth_length_cm, birth_head_cm, birth_gestation_weeks, ...pub } = baby;
@@ -163,4 +155,4 @@ async function availability(babyId) {
   };
 }
 
-module.exports = { build, publicMilestones, normSections, publicPosts, publicTags, availability, blogCover };
+module.exports = { build, publicMilestones, normSections, publicPosts, publicTags, availability };
