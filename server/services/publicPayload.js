@@ -1,7 +1,7 @@
 // Contenido de la página pública. Solo datos que el dueño activó, y nunca notas privadas ni el lugar del parto.
 const db = require('../config/db');
 
-const { excerpt, parseTags } = require('./blogText');
+const { excerpt, parseTags, tagLike } = require('./blogText');
 const { loadFrames } = require('./frame');
 const FLAGS = ['growth', 'birth', 'family', 'sleep', 'gallery', 'blog'];
 function normSections(raw) {
@@ -46,14 +46,36 @@ async function sleepSummary(babyId) {
   };
 }
 
-// Entradas visibles en la página pública: publicadas y marcadas como públicas
-async function publicPosts(babyId, page, per) {
-  const [rows] = await db.query(`SELECT p.id, p.title, p.body, p.post_date, p.tags,
-      (SELECT ph.id FROM photos ph WHERE ph.id = p.cover_photo_id AND ph.post_id = p.id) AS cover_ok,
-      (SELECT ph.id FROM photos ph WHERE ph.post_id = p.id ORDER BY ph.id LIMIT 1) AS first_photo
-    FROM blog_posts p WHERE p.baby_id = ? AND p.status = 'published' AND p.is_public = 1 ORDER BY p.post_date DESC, p.id DESC LIMIT ? OFFSET ?`, [babyId, per, (page - 1) * per]);
+// Entradas visibles en la página pública: publicadas y marcadas como públicas. Nunca devuelve el cuerpo completo ni is_featured.
+const POST_PUBLIC = "p.baby_id = ? AND p.status = 'published' AND p.is_public = 1";
+const HOME_POSTS = 6;
+async function shapePosts(rows, excerptLen) {
   const frames = await loadFrames(db, rows.map(r => r.cover_ok || r.first_photo));
-  return rows.map(r => { const cid = r.cover_ok || r.first_photo || null; return { id: r.id, title: r.title, post_date: String(r.post_date).slice(0, 10), tags: parseTags(r.tags), excerpt: excerpt(r.body), cover_id: cid, cover_frame: frames[cid] || null }; });
+  return rows.map(r => { const cid = r.cover_ok || r.first_photo || null; return { id: r.id, title: r.title, post_date: String(r.post_date).slice(0, 10), tags: parseTags(r.tags), excerpt: excerpt(r.body, excerptLen), cover_id: cid, cover_frame: frames[cid] || null }; });
+}
+const POST_COLS = `p.id, p.title, LEFT(p.body, 2000) AS body, p.post_date, p.tags,
+      (SELECT ph.id FROM photos ph WHERE ph.id = p.cover_photo_id AND ph.post_id = p.id) AS cover_ok,
+      (SELECT ph.id FROM photos ph WHERE ph.post_id = p.id ORDER BY ph.id LIMIT 1) AS first_photo`;
+// Lista con límite/desplazamiento y etiqueta opcional (los valores ya vienen validados)
+async function publicPosts(babyId, { limit, offset = 0, tag = '' }) {
+  const where = [POST_PUBLIC], args = [babyId];
+  if (tag) { where.push('p.tags LIKE ?'); args.push(tagLike(tag)); }
+  const [rows] = await db.query(`SELECT ${POST_COLS} FROM blog_posts p WHERE ${where.join(' AND ')} ORDER BY p.post_date DESC, p.id DESC LIMIT ? OFFSET ?`, [...args, limit, offset]);
+  const [[{ total }]] = await db.query(`SELECT COUNT(*) AS total FROM blog_posts p WHERE ${where.join(' AND ')}`, args);
+  return { items: await shapePosts(rows, 170), total };
+}
+// Portada: las destacadas primero y se completa con las más recientes; se muestran por fecha
+async function homePosts(babyId) {
+  const [rows] = await db.query(`SELECT ${POST_COLS} FROM blog_posts p WHERE ${POST_PUBLIC} ORDER BY p.is_featured DESC, p.post_date DESC, p.id DESC LIMIT ?`, [babyId, HOME_POSTS]);
+  rows.sort((a, b) => (String(b.post_date) > String(a.post_date) ? 1 : String(b.post_date) < String(a.post_date) ? -1 : b.id - a.id));
+  return shapePosts(rows, 120);
+}
+// Etiquetas de las entradas públicas con su cantidad
+async function publicTags(babyId) {
+  const [tr] = await db.query(`SELECT p.tags FROM blog_posts p WHERE ${POST_PUBLIC} AND p.tags IS NOT NULL LIMIT 1000`, [babyId]);
+  const counts = new Map();
+  for (const r of tr) for (const x of parseTags(r.tags)) counts.set(x, (counts.get(x) || 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 30).map(([name, n]) => ({ name, n }));
 }
 
 // Portada propia del blog con su encuadre (null si no hay)
@@ -111,8 +133,7 @@ async function build(babyId, rawSections) {
   }
   if (sections.blog) {
     const [[{ total }]] = await db.query("SELECT COUNT(*) AS total FROM blog_posts WHERE baby_id = ? AND status = 'published' AND is_public = 1", [babyId]);
-    const rows = await publicPosts(babyId, 1, 4);
-    extras.blog = { total, items: rows, cover: await blogCover(babyId) };
+    extras.blog = { total, items: await homePosts(babyId), cover: await blogCover(babyId) };
   }
   if (sections.sleep) extras.sleep = await sleepSummary(babyId) || {};
   const { birth_time, birth_weight_g, birth_length_cm, birth_head_cm, birth_gestation_weeks, ...pub } = baby;
@@ -141,4 +162,4 @@ async function availability(babyId) {
   };
 }
 
-module.exports = { build, publicMilestones, normSections, publicPosts, availability, blogCover };
+module.exports = { build, publicMilestones, normSections, publicPosts, publicTags, availability, blogCover };

@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const { rateLimit } = require('express-rate-limit');
 const db = require('../config/db');
-const { build, publicMilestones, normSections, publicPosts, blogCover } = require('../services/publicPayload');
+const { build, publicMilestones, normSections, publicPosts, publicTags, blogCover } = require('../services/publicPayload');
 const { loadFrames } = require('../services/frame');
 const storage = require('../services/storage');
 const { parseTags } = require('../services/blogText');
@@ -59,16 +59,21 @@ router.get('/:slug/relative/:id/photo', async (req, res, next) => {
     res.type('jpeg').sendFile(storage.filePath('thumb', r.photo_file), (e) => { if (e && !res.headersSent) res.status(404).end(); });
   } catch (e) { next(e); }
 });
-// Blog público: lista paginada y entrada completa (solo con la sección activa)
+// Blog público: lista por tandas (limit/offset validados, etiqueta opcional) y entrada completa (solo con la sección activa)
+const BLOG_MAX = 24;
 router.get('/:slug/blog', async (req, res, next) => {
   try {
     res.set('X-Robots-Tag', 'noindex, nofollow');
+    const { limit: l = '12', offset: o = '0', tag: t = '' } = req.query;
+    if ([l, o, t].some(v => typeof v !== 'string') || !/^\d{1,3}$/.test(l) || !/^\d{1,5}$/.test(o) || t.length > 30) return res.status(400).json({ error: 'Parámetros inválidos' });
+    const limit = +l, offset = +o;
+    if (limit < 1 || limit > BLOG_MAX) return res.status(400).json({ error: 'Parámetros inválidos' });
     const [[pg]] = await db.query('SELECT baby_id, sections FROM public_pages WHERE slug = ? AND active = 1', [req.params.slug]);
     if (!pg || !normSections(pg.sections).blog) return res.status(404).json({ error: 'No encontrado' });
-    const per = 12, page = Math.max(1, +req.query.page || 1);
-    const [[{ total }]] = await db.query("SELECT COUNT(*) AS total FROM blog_posts WHERE baby_id = ? AND status = 'published' AND is_public = 1", [pg.baby_id]);
+    const { items, total } = await publicPosts(pg.baby_id, { limit, offset, tag: t.trim() });
+    const first = offset === 0;
     const [[baby]] = await db.query('SELECT name, birth_date FROM babies WHERE id = ?', [pg.baby_id]);
-    res.json({ baby, cover: await blogCover(pg.baby_id), items: await publicPosts(pg.baby_id, page, per), total, page, pages: Math.max(1, Math.ceil(total / per)) });
+    res.json({ baby, ...(first && { cover: await blogCover(pg.baby_id), tags: await publicTags(pg.baby_id) }), items, total, offset, has_more: offset + items.length < total });
   } catch (e) { next(e); }
 });
 router.get('/:slug/blog/:id', async (req, res, next) => {

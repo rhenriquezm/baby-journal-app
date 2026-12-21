@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../lib/api.js';
-import { ageLongAt, fmtDayYear, fmtLong } from '../lib/dates.js';
+import { ageLongAt, cap, fmtLong, mes, parse } from '../lib/dates.js';
 import Markdown, { photoIdsIn } from '../components/Markdown.jsx';
 import { Icon, Pill } from '../components/ui.jsx';
 import { LogoMark } from '../components/Brand.jsx';
 import { FramedImg } from '../components/Framed.jsx';
+import { PostCard } from '../components/BlogCards.jsx';
+
+const PER = 12; // entradas por tanda
 
 // Blog público: lista de entradas (/b/:slug/blog) o una entrada (/b/:slug/blog/:id)
 export default function PublicBlog() {
@@ -13,20 +16,36 @@ export default function PublicBlog() {
   const [d, setD] = useState(null);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [tag, setTag] = useState('');
   const photo = (pid, full) => `/api/public/${encodeURIComponent(slug)}/photo/${pid}${full ? '?full=1' : ''}`;
 
   useEffect(() => {
     document.title = 'Diario de mi bebé';
     const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex,nofollow'; document.head.appendChild(m);
-    setD(null); setMissing(false);
-    api(`/public/${encodeURIComponent(slug)}/blog${id ? '/' + id : ''}`).then(setD).catch(() => setMissing(true));
+    setD(null); setMissing(false); setTag('');
+    (id ? api(`/public/${encodeURIComponent(slug)}/blog/${id}`) : list('', 0)).then(setD).catch(() => setMissing(true));
     return () => m.remove();
   }, [slug, id]);
-  const more = async () => {
+  const list = (t, offset) => api(`/public/${encodeURIComponent(slug)}/blog?limit=${PER}&offset=${offset}${t ? `&tag=${encodeURIComponent(t)}` : ''}`);
+  // Filtrar por etiqueta o cargar la siguiente tanda sin recargar la página
+  const pick = async (t) => {
     setBusy(true);
-    try { const n = await api(`/public/${encodeURIComponent(slug)}/blog?page=${d.page + 1}`); setD({ ...n, items: [...d.items, ...n.items] }); } catch { /* sin más páginas */ }
+    try { const n = await list(t, 0); setTag(t); setD(prev => ({ ...prev, items: n.items, total: n.total, has_more: n.has_more })); } catch { /* se queda como estaba */ }
     setBusy(false);
   };
+  const more = async () => {
+    setBusy(true);
+    try { const n = await list(tag, d.items.length); setD(prev => ({ ...prev, items: [...prev.items, ...n.items], total: n.total, has_more: n.has_more })); } catch { /* sin más entradas */ }
+    setBusy(false);
+  };
+  const groups = useMemo(() => {
+    const out = [];
+    for (const p of d?.items || []) {
+      const key = p.post_date.slice(0, 7), last = out[out.length - 1];
+      if (last && last.key === key) last.items.push(p); else out.push({ key, items: [p] });
+    }
+    return out;
+  }, [d]);
 
   if (missing) return <div className="flex min-h-screen items-center justify-center p-6 text-center"><div><h1 className="font-display text-3xl font-semibold">Esta página no está disponible</h1><Link to={`/b/${slug}`} className="mt-3 inline-block font-bold text-brand">Volver</Link></div></div>;
   // Al cambiar entre la lista y una entrada, `d` aún trae los datos de la pantalla anterior hasta que llega la nueva respuesta
@@ -54,17 +73,26 @@ export default function PublicBlog() {
       <Link to={back} className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand"><Icon name="back" size={18} />La historia de {d.baby.name}</Link>
       {d.cover && <FramedImg src={photo(d.cover.id, true)} frame={d.cover.frame} alt={`Portada del blog de ${d.baby.name}`} className="mb-5 aspect-[2/1] w-full rounded-[28px] bg-sand sm:aspect-[3/1]" />}
       <h1 className="font-display text-[34px] font-medium leading-tight md:text-5xl">Blog</h1>
-      {d.items.length === 0 ? <p className="mt-6 text-muted">Todavía no hay entradas.</p> : (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {d.items.map((p, i) => (
-            <Link key={p.id} to={`${back}/blog/${p.id}`} className="flex flex-col overflow-hidden rounded-[22px] border border-line bg-white hover:shadow-md">
-              {p.cover_id ? <FramedImg src={photo(p.cover_id)} frame={p.cover_frame} loading="lazy" className="h-44 w-full" /> : <div className={`flex h-44 w-full items-center justify-center bg-lilac/60 text-lilac-ink`}><Icon name="book" size={40} /></div>}
-              <div className="px-4 pb-4 pt-3.5"><div className="text-[13px] text-muted">{fmtDayYear(p.post_date)}</div><h2 className="mt-1 font-display text-xl font-medium leading-snug">{p.title}</h2>{p.excerpt && <p className="mt-1.5 line-clamp-3 text-[14px] leading-relaxed text-muted">{p.excerpt}</p>}</div>
-            </Link>
-          ))}
+      {d.tags?.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Filtrar por etiqueta">
+          {d.tags.map(t => <button key={t.name} type="button" disabled={busy} aria-pressed={tag === t.name} onClick={() => pick(tag === t.name ? '' : t.name)}
+            className={`min-h-11 rounded-full border px-3.5 text-[13px] disabled:opacity-60 ${tag === t.name ? 'border-brand bg-brand font-bold text-white' : 'border-field bg-white font-semibold text-ink hover:bg-sand'}`}>{t.name} <span className="opacity-70">{t.n}</span></button>)}
         </div>
       )}
-      {d.page < d.pages && <div className="mt-6 flex justify-center"><button disabled={busy} onClick={more} className="min-h-12 rounded-full border border-field bg-white px-6 text-[15px] font-bold hover:bg-sand disabled:opacity-50">Ver más entradas</button></div>}
+      <p className="mt-3 text-sm text-muted" aria-live="polite">{d.total} {d.total === 1 ? 'entrada' : 'entradas'}{tag ? ` con la etiqueta «${tag}»` : ''}</p>
+      {d.items.length === 0 ? <p className="mt-6 text-muted">{tag ? 'Ninguna entrada tiene esa etiqueta.' : 'Todavía no hay entradas.'}</p> : groups.map((g, gi) => (
+        <details key={`${tag}|${g.key}`} open={gi < 3} className="group mt-5">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl [&::-webkit-details-marker]:hidden">
+            <Icon name="chevron" size={18} className="flex-none transition-transform group-open:rotate-90" />
+            <span className="font-display text-xl font-semibold">{cap(mes(g.items[0].post_date))} {parse(g.items[0].post_date).getFullYear()}</span>
+            <span className="text-sm font-semibold text-muted">· {ageLongAt(d.baby.birth_date, g.items[0].post_date)}</span>
+          </summary>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {g.items.map(p => <PostCard key={p.id} p={p} to={`${back}/blog/${p.id}`} photoUrl={photo} />)}
+          </div>
+        </details>
+      ))}
+      {d.has_more && <div className="mt-6 flex justify-center"><button disabled={busy} onClick={more} className="min-h-12 rounded-full border border-field bg-white px-6 text-[15px] font-bold hover:bg-sand disabled:opacity-50">Ver más entradas ({d.total - d.items.length} restantes)</button></div>}
       {foot}
     </div></div>
   );

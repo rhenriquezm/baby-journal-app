@@ -26,7 +26,7 @@ const postSchema = z.object({
 
 // Sin repetidas (ignora mayúsculas) y conserva la primera escritura
 const dedupe = (tags) => { const seen = new Set(); return tags.filter(t => { const k = t.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }); };
-const asRow = (r) => ({ id: r.id, title: r.title, post_date: String(r.post_date).slice(0, 10), status: r.status, is_public: !!r.is_public, tags: parseTags(r.tags) });
+const asRow = (r) => ({ id: r.id, title: r.title, post_date: String(r.post_date).slice(0, 10), status: r.status, is_public: !!r.is_public, is_featured: !!r.is_featured, tags: parseTags(r.tags) });
 const isViewer = (req) => req.role === 'viewer';
 
 // Lista paginada con búsqueda y etiqueta. Los lectores solo ven lo publicado.
@@ -42,7 +42,7 @@ router.get('/', requireMembership(), wrap(async (req, res) => {
   if (t) { where.push('p.tags LIKE ?'); args.push(tagLike(t)); }
   const W = where.join(' AND ');
   const [[{ total }]] = await db.query(`SELECT COUNT(*) AS total FROM blog_posts p WHERE ${W}`, args);
-  const [rows] = await db.query(`SELECT p.id, p.title, p.body, p.post_date, p.status, p.is_public, p.tags,
+  const [rows] = await db.query(`SELECT p.id, p.title, p.body, p.post_date, p.status, p.is_public, p.is_featured, p.tags,
       (SELECT ph.id FROM photos ph WHERE ph.id = p.cover_photo_id AND ph.post_id = p.id) AS cover_ok,
       (SELECT ph.id FROM photos ph WHERE ph.post_id = p.id ORDER BY ph.id LIMIT 1) AS first_photo,
       (SELECT COUNT(*) FROM photos ph WHERE ph.post_id = p.id) AS photo_count
@@ -114,6 +114,15 @@ router.patch('/:id', requireMembership(EDIT), wrap(async (req, res) => {
   await db.query('UPDATE blog_posts SET title = ?, body = ?, post_date = ?, status = ?, is_public = ?, tags = ?, cover_photo_id = ? WHERE id = ? AND baby_id = ?',
     [d.title, d.body, d.post_date, d.status, pub, JSON.stringify(dedupe(d.tags)), d.cover_photo_id || null, id, babyId]);
   res.json(await load(req));
+}));
+
+// Destacar una entrada en la portada pública: solo el dueño
+router.patch('/:id/featured', requireMembership(['owner']), wrap(async (req, res) => {
+  const p = z.object({ is_featured: z.boolean() }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: 'Datos inválidos' });
+  const [r] = await db.query('UPDATE blog_posts SET is_featured = ? WHERE id = ? AND baby_id = ?', [p.data.is_featured ? 1 : 0, +req.params.id, +req.params.babyId]);
+  if (!r.affectedRows) return res.status(404).json({ error: 'No encontrada' });
+  res.json({ ok: true, is_featured: p.data.is_featured });
 }));
 
 router.delete('/:id', requireMembership(EDIT), wrap(async (req, res) => {

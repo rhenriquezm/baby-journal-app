@@ -35,6 +35,11 @@ export default function Blog() {
   // Búsqueda con pequeña espera para no consultar en cada tecla
   useEffect(() => { clearTimeout(timer.current); timer.current = setTimeout(() => fetchPage(1, false), q ? 300 : 0); return () => clearTimeout(timer.current); }, [fetchPage]);
   if (!baby) return null;
+  const owner = baby.role === 'owner';
+  const toggleFeatured = async (p) => {
+    setErr('');
+    try { await api(`/babies/${baby.id}/blog/${p.id}/featured`, 'PATCH', { is_featured: !p.is_featured }); setData(d => ({ ...d, items: d.items.map(x => x.id === p.id ? { ...x, is_featured: !p.is_featured } : x) })); } catch (e) { setErr(e.message); }
+  };
   const filtering = q.trim() || tag || status;
   const clear = () => { setQ(''); setTag(''); setStatus(''); };
   const cover = data?.cover;
@@ -87,6 +92,7 @@ export default function Blog() {
             className={`min-h-11 rounded-full border px-3.5 text-[13px] ${tag === t.name ? 'border-brand bg-brand font-bold text-white' : 'border-field bg-white font-semibold text-ink hover:bg-sand'}`}>{t.name} <span className="opacity-70">{t.n}</span></button>)}
         </div>
       )}
+      {owner && <p className="mb-4 text-xs leading-relaxed text-muted">La estrella de las entradas públicas las destaca: la portada de la página pública muestra hasta 6 (las destacadas primero y, si faltan, las más recientes).</p>}
       {err && <p role="alert" className="mb-4 text-sm font-medium text-red-700">{err}</p>}
 
       {data === null ? <Loading />
@@ -100,7 +106,8 @@ export default function Blog() {
         ) : (
           <div className={`grid gap-4 sm:grid-cols-2 xl:grid-cols-3 ${loading ? 'opacity-70' : ''}`}>
             {data.items.map(p => (
-              <Link key={p.id} to={`/blog/${p.id}`} className="group flex flex-col overflow-hidden rounded-[22px] border border-line bg-white shadow-[0_10px_28px_-16px_rgba(110,90,190,0.4)] transition-shadow hover:shadow-[0_14px_32px_-14px_rgba(110,90,190,0.55)]">
+              <div key={p.id} className="relative">
+              <Link to={`/blog/${p.id}`} className="group h-full flex flex-col overflow-hidden rounded-[22px] border border-line bg-white shadow-[0_10px_28px_-16px_rgba(110,90,190,0.4)] transition-shadow hover:shadow-[0_14px_32px_-14px_rgba(110,90,190,0.55)]">
                 {p.cover_id
                   ? <FramedImg src={photoSrc(baby.id, p.cover_id)} frame={p.cover_frame} loading="lazy" className="h-44 w-full" />
                   : <div className="flex h-44 w-full items-center justify-center bg-lilac/60 text-lilac-ink"><Icon name="book" size={40} /></div>}
@@ -119,6 +126,12 @@ export default function Blog() {
                   </div>
                 </div>
               </Link>
+              {owner && p.is_public && p.status === 'published' && (
+                <button type="button" onClick={() => toggleFeatured(p)} aria-pressed={!!p.is_featured}
+                  aria-label={p.is_featured ? `Quitar «${p.title}» de las destacadas` : `Destacar «${p.title}» en la portada pública`}
+                  className={`absolute right-2 top-2 flex size-11 items-center justify-center rounded-full bg-white/90 shadow-sm ${p.is_featured ? 'text-butter-ink' : 'text-muted hover:text-ink'}`}><Icon name="star" size={22} className={p.is_featured ? 'fill-butter' : ''} /></button>
+              )}
+              </div>
             ))}
           </div>
         )}
