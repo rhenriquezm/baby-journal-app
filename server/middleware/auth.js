@@ -25,13 +25,18 @@ async function loadUser(req, res, next) {
   try {
     const id = parseCookies(req)[COOKIE];
     if (id) {
-      const [[u]] = await db.query('SELECT u.id, u.email FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ? AND s.expires_at > NOW()', [id]);
-      req.user = u || null;
+      const [[u]] = await db.query('SELECT u.id, u.email, u.is_admin, u.last_seen_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ? AND s.expires_at > NOW()', [id]);
+      req.user = u ? { id: u.id, email: u.email, is_admin: !!u.is_admin } : null;
+      // Última actividad (para las métricas del administrador): como mucho una escritura cada 10 minutos por cuenta
+      if (u && (!u.last_seen_at || Date.now() - new Date(String(u.last_seen_at).replace(' ', 'T')).getTime() > 10 * 60 * 1000)) {
+        db.query('UPDATE users SET last_seen_at = NOW() WHERE id = ?', [u.id]).catch(() => {});
+      }
     }
     next();
   } catch (e) { next(e); }
 }
 const requireAuth = (req, res, next) => req.user ? next() : res.status(401).json({ error: 'No autenticado' });
+const requireAdmin = (req, res, next) => !req.user ? res.status(401).json({ error: 'No autenticado' }) : req.user.is_admin ? next() : res.status(403).json({ error: 'Acceso restringido a administradores' });
 
 // Autorización por membresía en cada consulta de un bebé
 const requireMembership = (roles = ['owner', 'editor', 'viewer']) => async (req, res, next) => {
@@ -42,4 +47,4 @@ const requireMembership = (roles = ['owner', 'editor', 'viewer']) => async (req,
     next();
   } catch (e) { next(e); }
 };
-module.exports = { createSession, destroySession, loadUser, requireAuth, requireMembership, destroyOtherSessions };
+module.exports = { createSession, destroySession, loadUser, requireAuth, requireAdmin, requireMembership, destroyOtherSessions };

@@ -23,12 +23,13 @@ import Cumpleanos from './pages/Cumpleanos.jsx';
 import Notificaciones from './pages/Notificaciones.jsx';
 import PublicRsvp from './pages/PublicRsvp.jsx';
 import NewBaby from './pages/NewBaby.jsx';
+import Admin from './pages/Admin.jsx';
 import PublicView from './pages/PublicView.jsx';
 
 function Shell() {
   const { babies, baby } = useApp();
   if (babies === null) return <Loading className="min-h-screen" />;
-  if (babies.length === 0) return <Routes><Route element={<Layout />}><Route path="*" element={<NewBaby />} /></Route></Routes>;
+  if (babies.length === 0) return <Routes><Route element={<Layout />}><Route path="metricas" element={<Admin />} /><Route path="*" element={<NewBaby />} /></Route></Routes>;
   return (
     <Routes>
       <Route element={<Layout />}>
@@ -49,6 +50,7 @@ function Shell() {
         <Route path="familia" element={<Familia />} />
         <Route path="pdf" element={baby && !baby.born ? <Navigate to="/" replace /> : <Pdf />} />
         <Route path="nuevo-bebe" element={<NewBaby />} />
+        <Route path="metricas" element={<Admin />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
@@ -59,7 +61,7 @@ function Private() {
   const [user, setUser] = useState(undefined);
   useEffect(() => { api('/auth/me').then(setUser).catch(() => setUser(null)); }, []);
   if (user === undefined) return <Loading className="min-h-screen" />;
-  if (!user) return <Auth onDone={setUser} />;
+  if (!user) return <Auth onDone={() => api('/auth/me').then(setUser).catch(() => setUser(null))} />;
   const logout = async () => { await api('/auth/logout', 'POST', {}); localStorage.removeItem('babyId'); setUser(null); };
   return <AppProvider user={user} onLogout={logout}><Shell /></AppProvider>;
 }

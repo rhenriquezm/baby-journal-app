@@ -84,8 +84,9 @@ export default function Layout() {
   const moreItems = unborn
     ? [['/historia', 'heart', 'Mi historia'], ['/familia', 'user', 'Familia'], ['/alerta', 'bell', 'Avisos por correo'], ['/notificaciones', 'bell', 'Notificaciones']]
     : [['/blog', 'book', 'Blog'], ['/historia', 'heart', 'Mi historia'], ['/cumpleanos', 'gift', 'Cumpleaños'], ...(hasPreg ? [['/embarazo', 'pregnant', 'Embarazo']] : []), ['/familia', 'user', 'Familia'], ['/publico', 'globe', 'Página pública'], ['/notificaciones', 'bell', 'Notificaciones']];
+  if (user.is_admin) moreItems.push(['/metricas', 'chart', 'Métricas']);
   const moreActive = pathname === '/notificaciones' || moreItems.some(([to]) => to === pathname) || pathname.startsWith('/cumpleanos') || (!unborn && pathname.startsWith('/blog'));
-  const pageName = { '/alerta': 'Avisos por correo', '/notificaciones': 'Notificaciones', '/pdf': 'PDF', '/nuevo-bebe': 'Agregar bebé' }[pathname]
+  const pageName = { '/alerta': 'Avisos por correo', '/notificaciones': 'Notificaciones', '/metricas': 'Métricas', '/pdf': 'PDF', '/nuevo-bebe': 'Agregar bebé' }[pathname]
     || [...BORN_NAV, ...UNBORN_NAV, { to: '/embarazo', label: 'Embarazo' }].find(n => n.to === pathname)?.label
     || (pathname.startsWith('/blog') ? 'Blog' : pathname.startsWith('/cumpleanos') ? 'Cumpleaños' : '');
   // Al cambiar de página: arriba del todo y título del documento acorde
@@ -107,6 +108,7 @@ export default function Layout() {
         <nav aria-label="Navegación principal" className="mt-6 flex flex-none shrink-0 flex-col gap-1">
           {NAV.map(n => <NavLink key={n.to} to={n.to} end={n.end} className={side}><Icon name={n.icon} size={22} />{n.label}</NavLink>)}
           <NavLink to="/notificaciones" className={side}><Icon name="bell" size={22} /><span className="flex-1">Notificaciones</span><Badge n={feed.unread} /></NavLink>
+          {user.is_admin && <NavLink to="/metricas" className={side}><Icon name="chart" size={22} />Métricas</NavLink>}
         </nav>
         {canEdit && <div className="flex-none shrink-0 pt-8"><button onClick={() => setAdding(true)} className="flex w-full min-h-12 items-center justify-center gap-2 rounded-full bg-brand text-[15px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(90,103,216,0.7)] hover:bg-brand-dark"><Icon name="plus" size={20} stroke={2.2} />Agregar hito</button></div>}
         <div className="mt-auto shrink-0 border-t border-line pt-4">

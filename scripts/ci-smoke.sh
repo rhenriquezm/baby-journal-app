@@ -54,6 +54,12 @@ call "archivo falso rechazado → 400" 400 -b "$TMP/a" -F "file=@$TMP/falso.jpg"
 call "miniatura con sesión" 200 -b "$TMP/a" "$B/api/babies/$BID/photos/$PID/thumb"
 call "miniatura sin sesión → 401" 401 "$B/api/babies/$BID/photos/$PID/thumb"
 
+echo "Administración"
+call "métricas sin sesión → 401" 401 "$B/api/admin/metrics"
+call "métricas con usuario normal → 403" 403 -b "$TMP/a" "$B/api/admin/metrics"
+call "/auth/me trae is_admin falso" 200 -b "$TMP/a" "$B/api/auth/me"; pj "assert d['is_admin'] is False and 'password_hash' not in d" "usuario normal sin rol admin"
+call "no se puede volver admin por la API" 400 -b "$TMP/a" -H "$J" -X POST -d '{"current":"x","next":"y","is_admin":true}' "$B/api/auth/password"
+
 echo "Permisos entre cuentas"
 call "registro 2ª cuenta" 201 -c "$TMP/b" -H "$J" -d "{\"email\":\"$EMAIL2\",\"password\":\"$PASS\"}" "$B/api/auth/register"
 call "otra cuenta no ve hitos → 404" 404 -b "$TMP/b" "$B/api/babies/$BID/milestones"
