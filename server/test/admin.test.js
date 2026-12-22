@@ -93,7 +93,8 @@ test('la respuesta no contiene datos privados (correos, nombres, textos)', async
 test('/me expone is_admin solo del propio usuario, como booleano', async () => {
   const { get, close } = await start();
   try {
-    assert.deepEqual((await get('/api/me', 'admin')).json, { id: 1, email: 'admin@example.com', is_admin: true });
+    const me = (await get('/api/me', 'admin')).json;
+    assert.equal(me.is_admin, true); assert.equal(me.email, 'admin@example.com'); assert.ok(!('password_hash' in me));
     assert.equal((await get('/api/me', 'user')).json.is_admin, false);
   } finally { close(); }
 });

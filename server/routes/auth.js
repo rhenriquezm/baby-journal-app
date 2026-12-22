@@ -4,7 +4,7 @@ const { z } = require('zod');
 const { rateLimit } = require('express-rate-limit');
 const db = require('../config/db');
 const { verifyGoogleToken } = require('../services/googleAuth');
-const { createSession, destroySession, destroyOtherSessions, requireAuth } = require('../middleware/auth');
+const { createSession, destroySession, destroyOtherSessions, isRecentSession, displayName, requireAuth } = require('../middleware/auth');
 
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false });
 const creds = z.object({ email: z.string().email().max(255).toLowerCase(), password: z.string().min(10).max(200) });
@@ -37,22 +37,49 @@ router.post('/login', limiter, async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// Cambiar la contraseña estando conectado: exige la actual y cierra las sesiones de otros dispositivos
+// Cambiar (o crear) la contraseña estando conectado: cierra las sesiones de otros dispositivos y conserva la actual.
+// Cuentas que entran solo con Google no tienen contraseña actual: pueden crearla únicamente con una sesión recién iniciada
+// (si alguien robara una cookie vieja no podría fijar una contraseña propia y quedarse con la cuenta).
 const pwLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false });
-const newPw = z.object({ current: z.string().min(1).max(200), next: z.string().min(10).max(200) }).strict();
+const newPw = z.object({ current: z.string().max(200).optional(), next: z.string().min(10).max(200) }).strict();
 router.post('/password', requireAuth, pwLimiter, async (req, res, next) => {
   try {
     const p = newPw.safeParse(req.body);
     if (!p.success) return res.status(400).json({ error: 'La nueva contraseña debe tener al menos 10 caracteres.' });
     const [[u]] = await db.query('SELECT password_hash FROM users WHERE id = ?', [req.user.id]);
-    if (u && !u.password_hash) return res.status(403).json({ error: 'Tu cuenta entra con Google y no tiene contraseña.' });
-    if (!u || !(await argon2.verify(u.password_hash, p.data.current))) return res.status(403).json({ error: 'La contraseña actual no es correcta.' });
-    if (p.data.next === p.data.current) return res.status(400).json({ error: 'La nueva contraseña debe ser distinta de la actual.' });
+    if (!u) return res.status(401).json({ error: 'No autenticado' });
+    const hadPassword = !!u.password_hash;
+    if (hadPassword) {
+      if (!p.data.current || !(await argon2.verify(u.password_hash, p.data.current))) return res.status(403).json({ error: 'La contraseña actual no es correcta.' });
+      if (p.data.next === p.data.current) return res.status(400).json({ error: 'La nueva contraseña debe ser distinta de la actual.' });
+    } else if (!(await isRecentSession(req))) {
+      return res.status(403).json({ error: 'Por seguridad, cierra sesión y vuelve a entrar con Google; luego crea tu contraseña de inmediato.' });
+    }
     const hash = await argon2.hash(p.data.next, { memoryCost: 65536, timeCost: 3 });
     await db.query('UPDATE users SET password_hash = ? WHERE id = ?', [hash, req.user.id]);
     await destroyOtherSessions(req, req.user.id);
-    res.json({ ok: true });
+    res.json({ ok: true, created: !hadPassword });
   } catch (e) { next(e); }
+});
+
+// Perfil: solo el nombre para mostrar (lista cerrada de campos; nada de is_admin ni del correo)
+const profileLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false });
+const profile = z.object({
+  name: z.string().trim().max(60).regex(/^[^<>\u0000-\u001f\u007f]*$/, 'sin símbolos < >').nullable(),
+}).strict();
+router.patch('/profile', requireAuth, profileLimiter, async (req, res, next) => {
+  try {
+    const p = profile.safeParse(req.body);
+    if (!p.success) return res.status(400).json({ error: 'El nombre puede tener hasta 60 caracteres y no puede incluir < ni >.' });
+    const name = p.data.name || null;
+    await db.query('UPDATE users SET display_name = ? WHERE id = ?', [name, req.user.id]);
+    res.json({ ...req.user, name: displayName(name, req.user.email), display_name: name });
+  } catch (e) { next(e); }
+});
+
+// Cerrar sesión en todos los demás dispositivos
+router.post('/sessions/revoke-others', requireAuth, profileLimiter, async (req, res, next) => {
+  try { res.json({ ok: true, closed: await destroyOtherSessions(req, req.user.id) }); } catch (e) { next(e); }
 });
 
 // Login con Google (Google Identity Services): el navegador entrega un ID token y aquí se verifica

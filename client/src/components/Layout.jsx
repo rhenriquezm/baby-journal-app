@@ -4,7 +4,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../lib/store.jsx';
 import { Icon, Modal, initial } from './ui.jsx';
 import AddMilestone from './AddMilestone.jsx';
-import PasswordModal from './PasswordModal.jsx';
+import UserMenu, { Avatar } from './UserMenu.jsx';
 import { PageDoodles, Logo } from './Brand.jsx';
 
 const BORN_NAV = [
@@ -60,21 +60,10 @@ function BabySwitcher({ align = 'right' }) {
 }
 export { BabySwitcher };
 
-function AccountActions({ onPwd, onLogout }) {
-  const row = 'flex min-h-11 w-full items-center gap-3 rounded-2xl px-3.5 text-sm font-semibold text-muted transition-colors hover:bg-white/70 hover:text-ink';
-  return (
-    <div className="flex flex-col gap-1">
-      <button onClick={onPwd} className={row}><Icon name="lock" size={18} />Cambiar contraseña</button>
-      <button onClick={onLogout} className={row}><Icon name="out" size={18} />Cerrar sesión</button>
-    </div>
-  );
-}
-
 export default function Layout() {
   const { baby, canEdit, user, onLogout } = useApp();
   const [adding, setAdding] = useState(false);
   const [more, setMore] = useState(false);
-  const [pwd, setPwd] = useState(false);
   const feed = useNotificationFeed(baby);
   const { pathname } = useLocation();
   const main = useRef(null);
@@ -84,8 +73,8 @@ export default function Layout() {
   const moreItems = unborn
     ? [['/historia', 'heart', 'Mi historia'], ['/familia', 'user', 'Familia'], ['/alerta', 'bell', 'Avisos por correo'], ['/notificaciones', 'bell', 'Notificaciones']]
     : [['/blog', 'book', 'Blog'], ['/historia', 'heart', 'Mi historia'], ['/cumpleanos', 'gift', 'Cumpleaños'], ...(hasPreg ? [['/embarazo', 'pregnant', 'Embarazo']] : []), ['/familia', 'user', 'Familia'], ['/publico', 'globe', 'Página pública'], ['/notificaciones', 'bell', 'Notificaciones']];
-  const moreActive = pathname === '/notificaciones' || moreItems.some(([to]) => to === pathname) || pathname.startsWith('/cumpleanos') || (!unborn && pathname.startsWith('/blog'));
-  const pageName = { '/alerta': 'Avisos por correo', '/notificaciones': 'Notificaciones', '/metricas': 'Métricas', '/pdf': 'PDF', '/nuevo-bebe': 'Agregar bebé' }[pathname]
+  const moreActive = pathname === '/notificaciones' || moreItems.some(([to]) => to === pathname) || pathname === '/cuenta' || pathname.startsWith('/cumpleanos') || (!unborn && pathname.startsWith('/blog'));
+  const pageName = { '/cuenta': 'Mi cuenta', '/alerta': 'Avisos por correo', '/notificaciones': 'Notificaciones', '/metricas': 'Métricas', '/pdf': 'PDF', '/nuevo-bebe': 'Agregar bebé' }[pathname]
     || [...BORN_NAV, ...UNBORN_NAV, { to: '/embarazo', label: 'Embarazo' }].find(n => n.to === pathname)?.label
     || (pathname.startsWith('/blog') ? 'Blog' : pathname.startsWith('/cumpleanos') ? 'Cumpleaños' : '');
   // Al cambiar de página: arriba del todo y título del documento acorde
@@ -110,8 +99,7 @@ export default function Layout() {
         </nav>
         {canEdit && <div className="flex-none shrink-0 pt-8"><button onClick={() => setAdding(true)} className="flex w-full min-h-12 items-center justify-center gap-2 rounded-full bg-brand text-[15px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(90,103,216,0.7)] hover:bg-brand-dark"><Icon name="plus" size={20} stroke={2.2} />Agregar hito</button></div>}
         <div className="mt-auto shrink-0 border-t border-line pt-4">
-          <div className="truncate px-3.5 pb-1 text-[13px] text-muted" title={user.email}>{user.email}</div>
-          <AccountActions onPwd={() => setPwd(true)} onLogout={onLogout} />
+          <UserMenu user={user} onLogout={onLogout} />
         </div>
       </aside>
 
@@ -137,13 +125,16 @@ export default function Layout() {
               <NavLink key={to} to={to} onClick={() => setMore(false)} className={({ isActive }) => `flex min-h-12 items-center gap-3 rounded-2xl px-3.5 text-base font-semibold ${isActive ? 'bg-white text-brand' : 'text-ink hover:bg-white/70'}`}><Icon name={icon} size={22} /><span className="flex-1">{label}</span>{to === '/notificaciones' && <Badge n={feed.unread} />}</NavLink>
             ))}
             <div className="mt-3 border-t border-line pt-4">
-              <div className="truncate px-3.5 pb-1 text-[13px] text-muted" title={user.email}>{user.email}</div>
-              <AccountActions onPwd={() => { setMore(false); setPwd(true); }} onLogout={onLogout} />
+              <NavLink to="/cuenta" onClick={() => setMore(false)} className={({ isActive }) => `flex min-h-14 items-center gap-3 rounded-2xl px-3.5 ${isActive ? 'bg-white' : 'hover:bg-white/70'}`}>
+                <Avatar name={user.name} />
+                <span className="min-w-0 flex-1"><span className="block truncate text-base font-bold">{user.name}</span><span className="block truncate text-[13px] text-muted">Mi cuenta · {user.email}</span></span>
+                <Icon name="chevron" size={18} />
+              </NavLink>
+              <button onClick={onLogout} className="mt-1 flex min-h-12 w-full items-center gap-3 rounded-2xl px-3.5 text-base font-semibold text-muted hover:bg-white/70 hover:text-ink"><Icon name="out" size={22} />Cerrar sesión</button>
             </div>
           </nav>
         </Modal>
       )}
-      {pwd && <PasswordModal onClose={() => setPwd(false)} />}
       {adding && <AddMilestone onClose={() => setAdding(false)} />}
     </div>
   );

@@ -5,7 +5,7 @@ import { today } from './dates.js';
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
 
-export function AppProvider({ user, onLogout, children }) {
+export function AppProvider({ user, onUser, onLogout, children }) {
   const [babies, setBabies] = useState(null);
   const [babyId, setBabyId] = useState(() => +localStorage.getItem('babyId') || null);
   const [data, setData] = useState({ loaded: false, milestones: [], checkups: [], reminders: [], members: [], photos: [], coverId: null, coverFrame: null });
@@ -31,5 +31,5 @@ export function AppProvider({ user, onLogout, children }) {
   const photosOf = (mid) => data.photos.filter(p => p.milestone_id === mid);
   const featuredOf = (mid) => { const l = photosOf(mid); return l.find(p => p.featured) || l[0] || null; };
 
-  return <Ctx.Provider value={{ user, onLogout, babies, baby, selectBaby, loadBabies, loadData, canEdit, upcoming, photosOf, featuredOf, ...data }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ user, updateUser: onUser, onLogout, babies, baby, selectBaby, loadBabies, loadData, canEdit, upcoming, photosOf, featuredOf, ...data }}>{children}</Ctx.Provider>;
 }
