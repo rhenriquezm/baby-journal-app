@@ -3,7 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { fmtDay } from '../lib/dates.js';
 import { useApp } from '../lib/store.jsx';
-import { Card, H2, Loading, PageHeader } from '../components/ui.jsx';
+import { Card, H2, Loading } from '../components/ui.jsx';
 
 const PERIODS = [7, 30, 90];
 const nf = new Intl.NumberFormat('es-CL');
@@ -15,17 +15,17 @@ const INK = { mist: 'text-mist-ink', mint: 'text-mint-ink', lilac: 'text-lilac-i
 function Delta({ t }) {
   const d = t.current - t.previous;
   if (!t.previous && !t.current) return <span className="text-xs text-muted">Sin movimiento</span>;
-  const txt = t.previous === 0 ? `+${nf.format(d)} (nuevo)` : `${d > 0 ? '+' : ''}${Math.round((d / t.previous) * 100)} %`;
+  const txt = t.previous === 0 ? `+${nf.format(d)} nuevo` : `${d > 0 ? '+' : ''}${Math.round((d / t.previous) * 100)} %`;
   const tone = d > 0 ? 'text-mint-ink' : d < 0 ? 'text-pink-ink' : 'text-muted';
-  return <span className={`text-xs font-bold ${tone}`}><span aria-hidden="true">{d > 0 ? '▲' : d < 0 ? '▼' : '='} </span>{txt} <span className="font-medium text-muted">vs. periodo anterior</span></span>;
+  return <span className={`whitespace-nowrap text-xs font-bold ${tone}`} title="Frente al periodo anterior de la misma duración"><span aria-hidden="true">{d > 0 ? '▲' : d < 0 ? '▼' : '='} </span>{txt}{t.previous !== 0 && <span className="font-medium text-muted"> vs. anterior</span>}</span>;
 }
 
 function Kpi({ label, value, tone = 'mist', trend, hint }) {
   return (
-    <div className={`rounded-[22px] p-4 ${BG[tone]}`}>
-      <div className={`text-[13px] font-bold ${INK[tone]}`}>{label}</div>
-      <div className="mt-1 font-display text-[34px] font-semibold leading-none text-ink">{nf.format(value)}</div>
-      <div className="mt-2 min-h-4">{trend ? <Delta t={trend} /> : hint && <span className="text-xs text-muted">{hint}</span>}</div>
+    <div className={`flex flex-col rounded-[20px] px-3.5 py-3 lg:rounded-[22px] lg:p-4 ${BG[tone]}`}>
+      <div className={`text-[13px] font-bold leading-tight ${INK[tone]}`}>{label}</div>
+      <div className="mt-auto pt-1.5 font-display text-[30px] font-semibold leading-none text-ink lg:text-[34px]">{nf.format(value)}</div>
+      <div className="mt-1 min-h-4">{trend ? <Delta t={trend} /> : hint && <span className="text-xs text-muted">{hint}</span>}</div>
     </div>
   );
 }
@@ -36,7 +36,7 @@ function SignupsChart({ series }) {
   const first = series[0].date, last = series[series.length - 1].date;
   return (
     <figure>
-      <svg role="img" aria-label={`Altas de usuarios por día entre ${fmtDay(first)} y ${fmtDay(last)}: ${total} en total, máximo ${max} en un día.`} viewBox={`0 0 ${W} ${H + 4}`} preserveAspectRatio="none" className="h-40 w-full">
+      <svg role="img" aria-label={`Altas de usuarios por día entre ${fmtDay(first)} y ${fmtDay(last)}: ${total} en total, máximo ${max} en un día.`} viewBox={`0 0 ${W} ${H + 4}`} preserveAspectRatio="none" className="block h-36 w-full lg:h-40">
         {[0.5, 1].map(f => <line key={f} x1="0" x2={W} y1={H - (H - 6) * f} y2={H - (H - 6) * f} stroke="#F0E4EC" strokeWidth="1" vectorEffect="non-scaling-stroke" />)}
         <line x1="0" x2={W} y1={H} y2={H} stroke="#D9CCDC" strokeWidth="1" vectorEffect="non-scaling-stroke" />
         {series.map((s, i) => {
@@ -44,7 +44,7 @@ function SignupsChart({ series }) {
           return <rect key={s.date} x={i * (bw + gap)} y={H - h} width={bw} height={h} rx="2" fill="#5A67D8"><title>{`${fmtDay(s.date)}: ${s.count}`}</title></rect>;
         })}
       </svg>
-      <figcaption className="mt-1 flex justify-between text-xs text-muted"><span>{fmtDay(first)}</span><span>Máximo por día: {max}</span><span>{fmtDay(last)}</span></figcaption>
+      <figcaption className="mt-1.5 flex justify-between gap-2 text-xs text-muted"><span>{fmtDay(first)}</span><span className="text-center">Máx. por día: {max}</span><span>{fmtDay(last)}</span></figcaption>
       <table className="sr-only"><caption>Altas por día</caption><thead><tr><th>Día</th><th>Altas</th></tr></thead><tbody>{series.map(s => <tr key={s.date}><td>{s.date}</td><td>{s.count}</td></tr>)}</tbody></table>
     </figure>
   );
@@ -72,19 +72,25 @@ export default function Admin() {
   if (!user.is_admin) return <Navigate to="/" replace />;
 
   const picker = (
-    <div role="group" aria-label="Periodo" className="inline-flex rounded-full bg-white p-1 shadow-[0_0_0_1px_var(--color-line)]">
-      {PERIODS.map(p => <button key={p} type="button" aria-pressed={days === p} onClick={() => setDays(p)} className={`min-h-10 rounded-full px-4 text-sm font-bold ${days === p ? 'bg-brand text-white' : 'text-muted hover:text-ink'}`}>{p} días</button>)}
+    <div role="group" aria-label="Periodo" className="grid w-full grid-cols-3 rounded-full bg-white p-1 sm:inline-grid sm:w-auto shadow-[0_0_0_1px_var(--color-line)]">
+      {PERIODS.map(p => <button key={p} type="button" aria-pressed={days === p} onClick={() => setDays(p)} className={`min-h-11 rounded-full px-4 text-sm font-bold ${days === p ? 'bg-brand text-white' : 'text-muted hover:text-ink'}`}>{p} días</button>)}
     </div>
   );
 
   return (
     <div>
-      <PageHeader title="Métricas" subtitle="Uso del sitio en conjunto. Solo cantidades: no se muestra contenido de las familias.">{picker}</PageHeader>
-      {err && <Card className="p-5"><p role="alert" className="text-sm font-medium text-red-700">{err}</p><button type="button" onClick={() => setTick(t => t + 1)} className="mt-3 min-h-11 rounded-full bg-brand px-5 text-sm font-bold text-white">Reintentar</button></Card>}
+      <header className="mb-5 flex flex-col gap-4 lg:mb-9 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
+        <div className="min-w-0">
+          <h1 className="font-display text-[32px] font-semibold leading-[1.1] lg:text-5xl">Métricas</h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted lg:text-base">Uso del sitio en conjunto, solo cantidades.</p>
+        </div>
+        <div className="flex-none">{picker}</div>
+      </header>
+      {err && <Card className="p-4 sm:p-5"><p role="alert" className="text-sm font-medium text-red-700">{err}</p><button type="button" onClick={() => setTick(t => t + 1)} className="mt-3 min-h-11 rounded-full bg-brand px-5 text-sm font-bold text-white">Reintentar</button></Card>}
       {!err && !m && <Loading />}
       {!err && m && (
-        <div className="flex flex-col gap-6">
-          <section aria-label="Resumen" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="flex flex-col gap-4 lg:gap-6">
+          <section aria-label="Resumen" className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
             <Kpi label="Usuarios registrados" value={m.users.total} tone="lilac" hint={`${m.users.new_today} hoy`} />
             <Kpi label={`Altas en ${days} días`} value={m.users.new_period.current} tone="mint" trend={m.users.new_period} />
             <Kpi label={`Activos en ${days} días`} value={m.activity.active_period.current} tone="mist" trend={m.activity.active_period} />
@@ -95,14 +101,14 @@ export default function Admin() {
             <Kpi label="Páginas públicas activas" value={m.content.public_pages} tone="mist" />
           </section>
 
-          <Card className="p-5">
+          <Card className="p-4 sm:p-5">
             <H2>Altas de usuarios</H2>
             <p className="mb-3 mt-1 text-sm text-muted">Nuevas cuentas por día, últimos {days} días.</p>
             {m.users.signups_series.every(s => s.count === 0) ? <p className="rounded-2xl bg-sand p-4 text-sm text-muted">Nadie se registró en este periodo.</p> : <SignupsChart series={m.users.signups_series} />}
           </Card>
 
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Card className="p-5">
+          <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
+            <Card className="p-4 sm:p-5">
               <H2>Usuarios</H2>
               <dl className="mt-2">
                 <Stat label="Nuevos hoy" value={m.users.new_today} />
@@ -117,7 +123,7 @@ export default function Admin() {
               </dl>
               <p className="mt-2 text-xs text-muted">Una cuenta puede tener varios roles según el bebé.</p>
             </Card>
-            <Card className="p-5">
+            <Card className="p-4 sm:p-5">
               <H2>Actividad</H2>
               <dl className="mt-2">
                 <Stat label="Activos en 24 horas" value={m.activity.active_1d} />
@@ -126,7 +132,7 @@ export default function Admin() {
               </dl>
               <p className="mt-2 text-xs text-muted">«Activo» = entró al diario. Se mide desde que existe este panel; cuentas medidas hasta ahora: {nf.format(m.activity.tracked_users)}.</p>
             </Card>
-            <Card className="p-5">
+            <Card className="p-4 sm:p-5">
               <H2>Contenido</H2>
               <dl className="mt-2">
                 <Stat label="Controles de salud" value={m.content.checkups} />
@@ -137,7 +143,7 @@ export default function Admin() {
                 <Stat label="«Me gusta» recibidos" value={m.content.likes} />
               </dl>
             </Card>
-            <Card className="p-5">
+            <Card className="p-4 sm:p-5">
               <H2>Eventos y avisos</H2>
               <dl className="mt-2">
                 <Stat label="Eventos creados" value={m.events.total} />
@@ -150,19 +156,19 @@ export default function Admin() {
             </Card>
           </div>
 
-          <Card className="p-5">
+          <Card className="p-4 sm:p-5">
             <H2>Actividad reciente</H2>
             <p className="mb-3 mt-1 text-sm text-muted">Últimos 7 días, por día.</p>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[520px] text-left text-sm">
+            <div className="-mx-1 overflow-x-auto px-1">
+              <table className="w-full text-left text-[13px] sm:text-sm">
                 <thead><tr className="border-b border-line text-xs text-muted">
-                  <th scope="col" className="py-2 pr-3 font-bold">Día</th><th scope="col" className="px-2 text-right font-bold">Altas</th><th scope="col" className="px-2 text-right font-bold">Usuarios (última visita)</th>
-                  <th scope="col" className="px-2 text-right font-bold">Entradas</th><th scope="col" className="px-2 text-right font-bold">Eventos</th><th scope="col" className="pl-2 text-right font-bold">Notificaciones</th>
+                  <th scope="col" className="py-2 pr-2 font-bold">Día</th>
+                  {[['Altas', 'Altas'], ['Activos', 'Usuarios activos (última visita)'], ['Entradas', 'Entradas de blog'], ['Eventos', 'Eventos'], ['Avisos', 'Notificaciones']].map(([t, full]) => <th key={t} scope="col" className="px-1.5 text-right font-bold"><abbr title={full} className="no-underline"><span aria-hidden="true">{t}</span><span className="sr-only">{full}</span></abbr></th>)}
                 </tr></thead>
                 <tbody>{m.activity.recent_days.map(r => (
                   <tr key={r.date} className="border-b border-line last:border-0">
-                    <th scope="row" className="py-2 pr-3 font-semibold">{fmtDay(r.date)}</th>
-                    {[r.signups, r.active_users, r.blog_posts, r.events, r.notifications].map((v, i) => <td key={i} className={`px-2 text-right tabular-nums ${v ? 'font-bold' : 'text-muted'}`}>{v}</td>)}
+                    <th scope="row" className="py-2.5 pr-2 font-semibold whitespace-nowrap">{fmtDay(r.date)}</th>
+                    {[r.signups, r.active_users, r.blog_posts, r.events, r.notifications].map((v, i) => <td key={i} className={`px-1.5 text-right tabular-nums ${v ? 'font-bold' : 'text-muted'}`}>{v}</td>)}
                   </tr>))}</tbody>
               </table>
             </div>
